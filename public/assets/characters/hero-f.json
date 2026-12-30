@@ -1,0 +1,90 @@
+{
+  "id": "hero-f",
+  "frameSize": 256,
+  "anchor": {
+    "x": 0.5,
+    "y": 0.69
+  },
+  "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+  ],
+  "clips": {
+    "idle": {
+      "frames": 12,
+      "loop": true,
+      "fps": 8.0
+    },
+    "walk": {
+      "frames": 12,
+      "loop": true,
+      "fps": 15.0,
+      "strideLength": 88
+    },
+    "run": {
+      "frames": 10,
+      "loop": true,
+      "fps": 16.13,
+      "strideLength": 142
+    },
+    "attack1": {
+      "frames": 12,
+      "loop": false,
+      "fps": 33.33,
+      "activeFrame": 3,
+      "recoveryFrame": 7
+    },
+    "attack2": {
+      "frames": 12,
+      "loop": false,
+      "fps": 33.33,
+      "activeFrame": 3,
+      "recoveryFrame": 7
+    },
+    "thrust": {
+      "frames": 12,
+      "loop": false,
+      "fps": 26.09,
+      "activeFrame": 4,
+      "recoveryFrame": 7
+    },
+    "cast": {
+      "frames": 12,
+      "loop": false,
+      "fps": 24.0,
+      "activeFrame": 6,
+      "recoveryFrame": 8
+    },
+    "dodge": {
+      "frames": 11,
+      "loop": false,
+      "fps": 26.19
+    },
+    "block": {
+      "frames": 8,
+      "loop": true,
+      "fps": 8.89
+    },
+    "hit": {
+      "frames": 7,
+      "loop": false,
+      "fps": 23.33
+    },
+    "death": {
+      "frames": 12,
+      "loop": false,
+      "fps": 13.95
+    }
+  },
+  "body": {
+    "image": "hero-f-body.webp",
+    "atlas": "hero-f-body.json"
+  },
+  "weapon": {
+    "image": "hero-f-sword.webp",
+    "atlas": "hero-f-sword.json"
+  }
+}

@@ -43,8 +43,10 @@ class Pano:
             b = IDX[b]; out = out + ((r - P0[b]) @ RR[b].T + PP[b]) * np.repeat(np.asarray(w, float), s.nv)[:, None]
         return out
 
-    def simula(s, amostra, P0, colisores, T, tempos, laco, vel, pre=3, dt=1 / 240., fase=0.0):
-        """amostra(t s)->(RR,PP); tempos: instantes de saída (s); vel(t): velocidade do personagem no espaço local"""
+    def simula(s, amostra, P0, colisores, T, tempos, laco, vel, pre=3, dt=1 / 240., fase=0.0, sob=None):
+        """amostra(t s)->(RR,PP); tempos: instantes de saída (s); vel(t): velocidade do personagem no espaço local;
+        sob: pano já simulado que fica por baixo deste (a capa não atravessa a saia)"""
+        s.hist = {}
         g = np.array([0, 0, -620.0]) * s.massa
         ini = -pre * T if laco else -0.8
         n0 = int(np.floor(ini / dt)); n1 = int(np.ceil(max(tempos) / dt)) + 1
@@ -69,9 +71,18 @@ class Pano:
                     d = X[b] - X[a]; l = np.linalg.norm(d, axis=1); w = s.w[a] + s.w[b]
                     c = (rig * (l - r) / np.maximum(l * np.maximum(w, 1e-9), 1e-9))[:, None] * d
                     X[a] += c * s.w[a][:, None]; X[b] -= c * s.w[b][:, None]
-                if k % 3 == 1 or k == s.iters - 1: X = s._colide(X, RR, PP, P0, colisores)
+                if k % 3 == 1 or k == s.iters - 1:
+                    X = s._colide(X, RR, PP, P0, colisores)
+                    if sob is not None: X = s._sobre(X, sob, n)
+            s.hist[n] = X.copy()
             if n in quer: saida[quer[n]] = X.copy()
         return np.array([saida[i] for i in range(len(tempos))])
+
+    def _sobre(s, X, sob, n):
+        S = sob.hist[n].reshape(sob.nu, sob.nv, 3); N = S - S.mean(0); N /= np.linalg.norm(N, axis=2)[..., None]
+        S, N = S.reshape(-1, 3), N.reshape(-1, 3); D = np.linalg.norm(X[:, None] - S[None], axis=2); j = D.argmin(1); i = np.arange(len(X))
+        f = 3.6 - ((X - S[j]) * N[j]).sum(1); m = (f > 0) & (D[i, j] < 13) & (s.w > 0) & (N[j, 1] > -.2); X[m] += (N[j] * f[:, None])[m]
+        return X
 
     def _colide(s, X, RR, PP, P0, cols):
         for (ba, la, bb, lb, ra, rb) in cols:

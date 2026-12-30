@@ -1,0 +1,55 @@
+{
+  "id": "goblin",
+  "frameSize": 256,
+  "anchor": {
+    "x": 0.5,
+    "y": 0.69
+  },
+  "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+  ],
+  "clips": {
+    "idle": {
+      "frames": 10,
+      "loop": true,
+      "fps": 7.69
+    },
+    "walk": {
+      "frames": 10,
+      "loop": true,
+      "fps": 13.16,
+      "strideLength": 46
+    },
+    "run": {
+      "frames": 8,
+      "loop": true,
+      "fps": 15.38,
+      "strideLength": 78
+    },
+    "attack1": {
+      "frames": 16,
+      "loop": false,
+      "fps": 16.0,
+      "activeFrame": 7,
+      "recoveryFrame": 10
+    },
+    "hit": {
+      "frames": 6,
+      "loop": false,
+      "fps": 20.0
+    },
+    "death": {
+      "frames": 11,
+      "loop": false,
+      "fps": 15.71
+    }
+  },
+  "body": {
+    "image": "goblin-body.webp",
+    "atlas": "goblin-body.json"
+  }
+}

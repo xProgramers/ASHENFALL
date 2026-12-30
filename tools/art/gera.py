@@ -35,7 +35,9 @@ def simula(P, C, d):
     am = amostrador(P, C, d); T = C.T / 1000; ts = [t / 1000 for t in C.tempos]
     n0 = int(np.floor((-C.pre * T if C.laco else -.8) * 240)); [am(n / 240) for n in range(n0, int(max(ts) * 240) + 3)]
     vel = lambda t: (0, -C.vel / ESCALA, 0) if C.laco or 0 <= t else (0, 0, 0)
-    X = [p.simula(am, P.sk.P0, P.m['cols'], T, ts, C.laco, vel, C.pre, fase=i * 1.7) for i, p in enumerate(P.m['panos'])]
+    X = []
+    for i, p in enumerate(P.m['panos']):
+        X.append(p.simula(am, P.sk.P0, P.m['cols'], T, ts, C.laco, vel, C.pre, fase=i * 1.7, sob=P.m['panos'][0] if p.nome == 'capa' else None))
     return [(*am(t), [x[i] for x in X]) for i, t in enumerate(ts)]
 
 if __name__ == '__main__':

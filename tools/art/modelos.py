@@ -10,7 +10,7 @@ def troca(b): return b[:-1] + 'R' if b.endswith('L') else b
 CORES = {
     'hero-m': dict(pele='#e9b38a', rubor='#d97a5e', cabelo='#7a4326', cabelo2='#c07a45', olho='#2f6f8a', tunica='#3f7480', tunica2='#2c5260',
                    manga='#dfcda6', couro='#8a5430', couro2='#573524', calca='#6a5d4e', bota='#6b4029', bota2='#93603a', ouro='#d9ab55',
-                   metal='#8496a8', capa='#b8432b', capa2='#33292f', luva='#6e4529'),
+                   metal='#8496a8', capa='#a93a2b', capa2='#33292f', luva='#6e4529'),
     'hero-f': dict(pele='#f0bf9a', rubor='#e07f6c', cabelo='#e2c07c', cabelo2='#fbe9b4', olho='#4d8a4a', tunica='#8c2f49', tunica2='#5f2140',
                    manga='#e9dcc3', couro='#6b4432', couro2='#452d2b', calca='#4b4760', bota='#523634', bota2='#80553f', ouro='#d8b268',
                    metal='#8d9bae', capa='#2b7f80', capa2='#27303c', luva='#5a3a30'),
@@ -75,14 +75,14 @@ def cabeca_heroi(c, fem):
         casca = lambda p: ssub(2, elip(p, C(0, 2.6, 5), (16.4, 16.8, 15.6)), caixa(p, C(0, -14, -7), (18, 14.5, 13.5), 3))
         casca2 = lambda p: np.maximum(casca(p), -(p[..., 2] - (hz - 8)))
     else:
-        M = [((4, -11, 16), (-4, -20.5, 16), (-13.6, -17, 2), 4.2, .5), ((5, -10, 17), (0, -20.5, 15), (-6, -19.5, 6.5), 3.6, .4),
+        M = [((4, -11, 16), (-4, -20.5, 16), (-13, -16.5, 4.5), 4.0, .4), ((5, -10, 17), (0, -20.5, 15), (-6, -19.5, 6.5), 3.6, .4),
              ((5, -10, 16.5), (13, -20, 15), (14.5, -15, 1), 4.2, .4), ((6, -9, 17), (6, -21, 14), (9, -19, 6.8), 3.0, .4),
-             ((12, -7, 10), (20, -13, -2), (13.6, -14.5, -17), 3.7, .4), ((-12, -7, 10), (-20, -13, -3), (-13.8, -14.5, -19), 3.7, .4),
+             ((12, -4, 11), (19.5, -8, -2), (14.2, -9, -17), 3.5, .4), ((-12, -4, 11), (-19.5, -7, -3), (-14.4, -8, -18), 3.5, .4),
              ((13, -2, 8), (20, -3, -2), (15.5, -5, -14), 3.6, .4), ((-13, -2, 8), (-20, -3, -2), (-15.5, -5, -13), 3.6, .4),
              ((8, -8, 16), (14, 4, 21), (3, 15, 17), 4.4, 2.5), ((-8, -8, 16), (-14, 4, 21), (-3, 15, 17), 4.4, 2.5),
              ((0, -10, 18), (1, 4, 23), (0, 15, 18), 4.4, 2.6), ((14, 0, 6), (17, 10, 10), (5, 17, 15), 4.4, 2.4), ((-14, 0, 6), (-17, 10, 10), (-5, 17, 15), 4.4, 2.4),
              ((10, 8, -6), (13, 17, 2), (3, 19, 13), 4.4, 2.4), ((-10, 8, -6), (-13, 17, 2), (-3, 19, 13), 4.4, 2.4), ((0, 13, -8), (0, 20, 2), (0, 20, 13), 4.6, 2.6)]
-        casca2 = lambda p: np.maximum(ssub(2, elip(p, C(0, 2.6, 4), (16.2, 16.6, 15.6)), caixa(p, C(0, -14, -6), (12.2, 13, 13.8), 3)), -(p[..., 2] - (hz - 11)))
+        casca2 = lambda p: np.maximum(ssub(2, elip(p, C(0, 2.6, 4), (16.2, 16.6, 15.6)), caixa(p, C(0, -14, -6), (18, 12.5, 13.8), 3)), -(p[..., 2] - (hz - 11)))
     def cab(p):
         d = casca2(p)
         for a, b, cc, r0, r1 in M: d = sune(.9, d, mecha(p, C(*a), C(*b), C(*cc), r0, r1))
@@ -251,7 +251,7 @@ def heroi(id):
     rc = grade(nu, nv, capa)
     def cor_capa(uv, V):
         u, w = uv.T; q = w + .045 * ruido(np.stack([u * 60, w * 40, 0 * u], 1), 6) + .03 * np.sin(u * 37)
-        C = H(c['capa'])[None] * (1.10 - .30 * w + .13 * np.cos(u * np.pi * 8) * ss(.05, .4, w) + .06 * ruido(V, 8))[:, None]
+        C = H(c['capa'])[None] * (1.10 - .30 * w + .21 * np.cos(u * np.pi * 8) * ss(.05, .4, w) + .06 * ruido(V, 8))[:, None]
         if not fem:   # barra chamuscada com fio de brasa: a marca de "Ashenfall"
             C = mix(C, H(c['capa2']), ss(.74, .90, q)); C = mix(C, H('#ff8a35'), .85 * ss(.030, .008, np.abs(q - .865)))
         else:
@@ -259,8 +259,8 @@ def heroi(id):
         return C
     panos.append(Pano('capa', rc, 'peito', cor_capa, puxa=[0, .05, .02, .008] + [.004] * (nv - 4), mat='capa_pano', arrasto=2.4, dobra=.22, raio=2.4))
     if fem:  # rabo de cavalo trançado
-        z0 = 164.; pts = [(0, 19 + 11 * np.sin(np.pi * min(w * 1.1, 1)) + 1 * w, z0 - 2 + 5 * np.sin(np.pi * min(w * 2.2, 1)) - 56 * w ** 1.15) for w in np.linspace(0, 1, 10)]
-        def rtr(w): return (6.2 * np.sin(np.pi * np.clip(w * .86 + .12, 0, 1)) ** .6 + .3) * (1 + .13 * np.abs(np.sin(w * np.pi * 6.5))) * ss(1.02, .86, w) + .2
+        z0 = 164.; pts = [(0, 16.5 + 13 * np.sin(np.pi * min(w * 1.1, 1)) + 1 * w, z0 - 2 + 5 * np.sin(np.pi * min(w * 2.2, 1)) - 56 * w ** 1.15) for w in np.linspace(0, 1, 10)]
+        def rtr(w): return (6.2 * np.sin(np.pi * np.clip(w * .86 + .12, 0, 1)) ** .6 + .3) * (1 + .13 * np.abs(np.sin(w * np.pi * 6.5))) * ss(1.02, .86, w) * ss(-.004, .05, w) + .15
         def cor_tr(uv, V):
             u, w = uv.T; fio = np.sin((w * 6.5 + np.abs(((u * 4) % 2) - 1) * .8) * np.pi)
             C = mix(np.broadcast_to(H(c['cabelo']), (len(u), 3)), H(c['cabelo2']), .5 * ss(0, 1, fio)); C = mix(C, H(c['cabelo']) * v(.55, .48, .5), .6 * ss(-.55, -1, fio))
