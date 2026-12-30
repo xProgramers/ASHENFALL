@@ -57,6 +57,7 @@ export type SimEvent =
   | { type: 'actionStart'; actorId: number; actionId: string; clip: ClipId }
   | { type: 'actionActive'; actorId: number; actionId: string; angle: number }
   | { type: 'hit'; sourceId: number; targetId: number; amount: number; crit: boolean; blocked: boolean; countered: boolean; angle: number; pos: Vec2; hitstopMs: number; actionId: string }
+  | { type: 'propHit'; pos: Vec2; angle: number }
   | { type: 'counter'; actorId: number; sourceId: number; pos: Vec2; angle: number }
   | { type: 'evade'; actorId: number; pos: Vec2 }
   | { type: 'dodge'; actorId: number; angle: number }

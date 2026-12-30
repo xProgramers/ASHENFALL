@@ -5,6 +5,7 @@ import { Rng } from '../../shared/rng';
 import { angleDiff, angleTo, dist } from '../../shared/math';
 import type { Actor, PlayerCommand, Projectile, SimEvent } from '../types';
 import { CollisionWorld, segmentCircle } from './collision';
+import { Navigator } from './Navigator';
 import { setState } from '../combat/states';
 import { rollDamage } from '../combat/damage';
 import { PlayerController } from '../combat/PlayerController';
@@ -18,6 +19,11 @@ const SPAWN_CLEARANCE = 520;
 /** Folga visual entre corpos: os sprites são mais largos que o raio de colisão. */
 const ENEMY_SPACING = 1.7;
 const PLAYER_SPACING = 1.3;
+/**
+ * O corpo desenhado sobe a partir dos pés, e o projétil voa à altura do peito. Para acertar onde se vê o corpo,
+ * o alvo do projétil é uma coluna em volta do peito: estes são os centros dela, em relação aos pés.
+ */
+const BODY_OFFSETS = [-32, -4, 24] as const;
 /** Fração do empurrão perdida por segundo (decaimento exponencial). */
 const KNOCK_DECAY = 9;
 
@@ -28,6 +34,7 @@ export class World {
   readonly data: GameData;
   readonly rng: Rng;
   readonly collision: CollisionWorld;
+  readonly nav: Navigator;
   readonly player: Actor;
   readonly controller: PlayerController;
   readonly enemies = new Map<number, EnemyBrain>();
@@ -46,6 +53,7 @@ export class World {
     this.data = o.data;
     this.rng = new Rng(o.seed);
     this.collision = new CollisionWorld(o.map);
+    this.nav = new Navigator(o.map, this.collision);
     this.player = this.createPlayer();
     this.mana = this.maxMana;
     this.controller = new PlayerController(this);
@@ -118,6 +126,7 @@ export class World {
     if (act.phase === 'windup' && act.phaseMs >= act.def.windupMs) {
       act.phase = 'active'; act.phaseMs -= act.def.windupMs;
       this.emit({ type: 'actionActive', actorId: a.id, actionId: act.def.id, angle: act.angle });
+      if (a.kind === 'player') this.strikeProps(a, act.def, act.angle);
     }
     if (act.phase === 'active') {
       if (act.def.effect.kind === 'projectile') { if (!act.fired) { act.fired = true; this.fire(a, act.def, act.angle); } }
@@ -130,6 +139,14 @@ export class World {
   private targetsOf(a: Actor): Actor[] {
     if (a.kind === 'enemy') return this.player.state === 'dead' ? [] : [this.player];
     return [...this.enemies.values()].map((e) => e.actor).filter((e) => e.state !== 'dead');
+  }
+
+  /** Golpe que encosta em pedra, árvore ou barril: só efeito, sem gastar o golpe. */
+  private strikeProps(a: Actor, def: ActionDef, angle: number): void {
+    const e = def.effect;
+    if (e.kind === 'projectile') return;
+    const at = e.kind === 'arc' ? this.collision.struck(a.pos, angle, e.range, (e.angleDeg * Math.PI) / 360) : this.collision.struck(a.pos, angle, e.length, 0.25);
+    if (at) this.emit({ type: 'propHit', pos: at, angle: angleTo(a.pos, at) });
   }
 
   private meleeSweep(a: Actor): void {
@@ -160,7 +177,7 @@ export class World {
     if (e.kind !== 'projectile') return;
     // Nasce na borda do atirador; se houver parede ali, nasce no próprio corpo e colide em seguida.
     const tip = { x: a.pos.x + Math.cos(angle) * (a.radius + 14), y: a.pos.y + Math.sin(angle) * (a.radius + 14) };
-    const pos = this.collision.lineOfSight(a.pos, tip) ? tip : { ...a.pos };
+    const pos = this.collision.sweep(a.pos, tip, e.radius * 0.5) === null ? tip : { ...a.pos };
     const p: Projectile = {
       id: this.nextId++, ownerId: a.id, visual: e.visual, pos, prev: { ...pos },
       vel: { x: Math.cos(angle) * e.speed, y: Math.sin(angle) * e.speed }, radius: e.radius, travelled: 0, def, hitIds: new Set(),
@@ -304,7 +321,7 @@ export class World {
       const hits: { t: number; target: Actor }[] = [];
       if (owner) for (const t of this.targetsOf(owner)) {
         if (p.hitIds.has(t.id)) continue;
-        const at = segmentCircle(p.pos, next, t.pos, t.radius + p.radius);
+        const at = this.bodyHit(p, next, t);
         if (at !== null && (wall === null || at <= wall)) hits.push({ t: at, target: t });
       }
       hits.sort((a, b) => a.t - b.t);
@@ -326,6 +343,15 @@ export class World {
       p.travelled += e.speed * dt;
       if (p.travelled >= e.range || next.x < 0 || next.y < 0 || next.x > this.map.width || next.y > this.map.height) this.endProjectile(p, 'range');
     }
+  }
+
+  private bodyHit(p: Projectile, next: Vec2, t: Actor): number | null {
+    let first: number | null = null;
+    for (const off of BODY_OFFSETS) {
+      const at = segmentCircle(p.pos, next, { x: t.pos.x, y: t.pos.y + off }, t.radius + p.radius);
+      if (at !== null && (first === null || at < first)) first = at;
+    }
+    return first;
   }
 
   private endProjectile(p: Projectile, reason: 'hit' | 'wall' | 'range' | 'cleared'): void {

@@ -11,6 +11,9 @@ type Mode = 'patrol' | 'chase' | 'return';
 /** Quantos inimigos corpo a corpo podem atacar ao mesmo tempo; os outros cercam. */
 const MAX_ATTACKERS = 2;
 const LOSE_SIGHT_MS = 2500;
+/** Depois de ferido, persegue por este tempo mesmo sem ver o jogador e fora do próprio território. */
+const PROVOKED_MS = 9000;
+const REPATH_MS = 200;
 const PROBE_ANGLES = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3];
 
 export class EnemyBrain {
@@ -23,6 +26,9 @@ export class EnemyBrain {
   /** Lado preferido ao cercar o jogador, para não formarem fila. */
   private readonly flank: number;
   private returnMs = 0;
+  private provokedMs = 0;
+  private repathMs = 0;
+  private via: Vec2 | null = null;
 
   constructor(private readonly w: World, readonly actor: Actor, readonly def: EnemyDef, readonly area: SpawnArea) {
     this.waitMs = w.rng.range(300, 2500);
@@ -31,13 +37,15 @@ export class EnemyBrain {
 
   canStagger(): boolean { return this.immunityMs <= 0; }
   staggered(): void { this.immunityMs = this.def.staggerImmunityMs; }
-  onHurt(): void { this.unseenMs = 0; if (this.mode !== 'chase') this.alert(); }
-  forget(): void { if (this.mode === 'chase') this.startReturn(); }
+  onHurt(): void { this.unseenMs = 0; this.provokedMs = PROVOKED_MS; if (this.mode !== 'chase') this.alert(); }
+  forget(): void { this.provokedMs = 0; if (this.mode === 'chase') this.startReturn(); }
 
   update(): void {
     const a = this.actor, p = this.w.player;
     this.attackCooldownMs = Math.max(0, this.attackCooldownMs - STEP_MS);
     this.immunityMs = Math.max(0, this.immunityMs - STEP_MS);
+    this.provokedMs = Math.max(0, this.provokedMs - STEP_MS);
+    this.repathMs -= STEP_MS;
     a.vel = { x: 0, y: 0 };
     if (a.state === 'dead') return;
     if (a.state === 'hit') { if (a.stateMs < a.stateDurationMs) return; setState(a, 'idle'); }
@@ -52,7 +60,8 @@ export class EnemyBrain {
     if (this.mode === 'patrol' && sees) this.alert();
     if (this.mode === 'chase') {
       this.unseenMs = sees ? 0 : this.unseenMs + STEP_MS;
-      if (!alive || this.unseenMs > LOSE_SIGHT_MS || dist(p.pos, this.area) > this.area.radius + this.def.leashRange) this.startReturn();
+      const lost = this.unseenMs > LOSE_SIGHT_MS || dist(p.pos, this.area) > this.area.radius + this.def.leashRange;
+      if (!alive || (lost && this.provokedMs <= 0)) this.startReturn();
     }
     if (this.mode === 'chase') this.chase(d);
     else if (this.mode === 'return') this.goHome();
@@ -60,12 +69,12 @@ export class EnemyBrain {
   }
 
   private alert(): void {
-    this.mode = 'chase'; this.unseenMs = 0; this.waypoint = null;
+    this.mode = 'chase'; this.unseenMs = 0; this.waypoint = null; this.repathMs = 0;
     this.attackCooldownMs = Math.max(this.attackCooldownMs, 250);
     this.w.emit({ type: 'alert', actorId: this.actor.id });
   }
 
-  private startReturn(): void { this.mode = 'return'; this.returnMs = 0; this.waypoint = null; }
+  private startReturn(): void { this.mode = 'return'; this.returnMs = 0; this.waypoint = null; this.repathMs = 0; }
 
   private patrol(): void {
     const a = this.actor;
@@ -77,6 +86,7 @@ export class EnemyBrain {
       if (this.w.collision.overlaps(q, a.radius + 6)) { this.waitMs = 200; return; }
       this.waypoint = q;
       this.returnMs = 0;
+      this.repathMs = 0;
     }
     this.returnMs += STEP_MS;
     // Desiste de um ponto inalcançável em vez de empurrar a parede para sempre.
@@ -88,7 +98,7 @@ export class EnemyBrain {
     const a = this.actor;
     this.returnMs += STEP_MS;
     a.hp = Math.min(a.maxHp, a.hp + (a.maxHp * 0.25 * STEP_MS) / 1000);
-    if (dist(a.pos, this.area) < this.area.radius * 0.6 || this.returnMs > 12000) { this.mode = 'patrol'; this.waitMs = 800; return; }
+    if (dist(a.pos, this.area) < this.area.radius * 0.6 || this.returnMs > 25000) { this.mode = 'patrol'; this.waitMs = 800; return; }
     this.walkTo(this.area, this.def.runSpeed * 0.8, true);
   }
 
@@ -133,14 +143,16 @@ export class EnemyBrain {
     const a = this.actor;
     a.running = running;
     setState(a, 'moving');
-    const went = this.steer(angleTo(a.pos, target), speed);
+    if (this.repathMs <= 0) { this.repathMs = REPATH_MS; const n = this.w.nav.next(a.pos, target, a.radius); this.via = n === target ? null : n; }
+    // Sem curva no caminho, segue o próprio alvo, que se move entre um cálculo e outro.
+    const to = this.via ?? target;
+    const went = this.steer(angleTo(a.pos, to), speed, Math.min(46, dist(a.pos, to)));
     a.facing += clamp(angleDiff(a.facing, went), -0.2, 0.2);
   }
 
   /** Escolhe o desvio mais próximo do rumo desejado que esteja livre logo à frente. */
-  private steer(angle: number, speed: number): number {
+  private steer(angle: number, speed: number, look = 46): number {
     const a = this.actor;
-    const look = 46;
     let best = angle;
     for (const off of PROBE_ANGLES) {
       const t = angle + off * this.flank;

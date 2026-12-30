@@ -12,13 +12,15 @@ Baixe e abra `Ashenfall-Portatil-<versão>.exe` (Windows, 64 bits). Não precisa
 |---|---|
 | WASD | Andar |
 | Botão esquerdo | Atacar na direção do mouse |
-| Botão direito ou Shift | Bloquear; no momento exato do golpe, contra-atacar |
-| Espaço | Esquivar |
+| Botão direito ou Espaço | Bloquear; no momento exato do golpe, contra-atacar |
+| Shift | Esquivar |
 | Q / E | Estocada / Dardo de Brasa (projétil de demonstração) |
 | Esc | Pausa |
 | F1 | Painel de ajuste do combate, com um botão que traz 20 goblins para medir o FPS |
 | F3 | Contador de FPS |
 | F11 | Tela cheia (no aplicativo) |
+
+Apertar Shift cinco vezes seguidas abre no Windows o aviso das Teclas de Aderência. Para desligar: **Configurações → Acessibilidade → Teclado → Teclas de Aderência** e desative o atalho de teclado.
 
 ## Desenvolver
 

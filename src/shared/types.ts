@@ -11,9 +11,10 @@ export type Gender = 'male' | 'female';
 export type ClassId = 'warrior' | 'rogue' | 'archer' | 'mage';
 
 /* ---------- Mapa ---------- */
+/** `blocksSight`: falso no que é baixo (barril, cerca), por cima do qual se enxerga e se golpeia. Ausente = igual a `blocksProjectiles`. */
 export type Obstacle =
-  | { kind: 'circle'; x: number; y: number; r: number; blocksProjectiles: boolean }
-  | { kind: 'rect'; x: number; y: number; w: number; h: number; blocksProjectiles: boolean };
+  | { kind: 'circle'; x: number; y: number; r: number; blocksProjectiles: boolean; blocksSight?: boolean }
+  | { kind: 'rect'; x: number; y: number; w: number; h: number; blocksProjectiles: boolean; blocksSight?: boolean };
 
 export interface SpawnArea {
   id: string;

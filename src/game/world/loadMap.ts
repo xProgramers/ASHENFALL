@@ -39,11 +39,13 @@ function toObstacle(o: TmjObject): Obstacle {
   const at = `o obstáculo ${o.id}${o.name ? ` ("${o.name}")` : ''}`;
   const blocksProjectiles = o.props.get('blocksProjectiles');
   if (typeof blocksProjectiles !== 'boolean') throw new MapError(`${at} precisa da propriedade booleana "blocksProjectiles".`);
+  const sight = o.props.get('blocksSight') ?? blocksProjectiles;
+  if (typeof sight !== 'boolean') throw new MapError(`${at} tem "blocksSight" que não é booleano.`);
   if (o.width <= 0 || o.height <= 0) throw new MapError(`${at} precisa ter largura e altura maiores que zero.`);
   const x = o.x * ART_SCALE, y = o.y * ART_SCALE, w = o.width * ART_SCALE, h = o.height * ART_SCALE;
-  if (!o.ellipse) return { kind: 'rect', x, y, w, h, blocksProjectiles };
+  if (!o.ellipse) return { kind: 'rect', x, y, w, h, blocksProjectiles, blocksSight: sight };
   if (Math.abs(w - h) > 1) throw new MapError(`${at} é uma elipse achatada; só círculos são aceitos.`);
-  return { kind: 'circle', x: x + w / 2, y: y + h / 2, r: w / 2, blocksProjectiles };
+  return { kind: 'circle', x: x + w / 2, y: y + h / 2, r: w / 2, blocksProjectiles, blocksSight: sight };
 }
 
 function toSpawnArea(o: TmjObject): SpawnArea {

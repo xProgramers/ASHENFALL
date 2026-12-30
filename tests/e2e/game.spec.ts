@@ -75,9 +75,9 @@ test('ataque, esquiva, bloqueio, Estocada e projétil respondem', async ({ page 
   await page.mouse.move(900, 330);
   const seen = async (state: string) => expect.poll(async () => (await read(page)).state, { intervals: [20] }).toBe(state);
   await page.mouse.down(); await seen('attacking'); await page.mouse.up(); await seen('idle');
-  await page.keyboard.down('ShiftLeft'); await seen('blocking'); await page.keyboard.up('ShiftLeft'); await seen('idle');
+  await page.keyboard.down('Space'); await seen('blocking'); await page.keyboard.up('Space'); await seen('idle');
   await page.mouse.down({ button: 'right' }); await seen('blocking'); await page.mouse.up({ button: 'right' }); await seen('idle');
-  await page.keyboard.press('Space'); await seen('dodging'); await seen('idle');
+  await page.keyboard.press('ShiftLeft'); await seen('dodging'); await seen('idle');
   await page.keyboard.press('KeyQ'); await seen('attacking'); await seen('idle');
   await page.keyboard.press('KeyE');
   await expect.poll(async () => (await read(page)).projectiles, { intervals: [20] }).toBe(1);

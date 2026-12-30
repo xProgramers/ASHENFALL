@@ -70,7 +70,7 @@ describe('inimigo', () => {
     r.run(600);
     expect(g.mode).toBe('chase');
     r.p.pos = { x: 100, y: 2900 };
-    r.run(9000);
+    r.run(20000);
     expect(g.mode).toBe('patrol');
     expect(Math.hypot(g.actor.pos.x - 1700, g.actor.pos.y - 1000)).toBeLessThan(260);
   });

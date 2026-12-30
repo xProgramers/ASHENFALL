@@ -148,6 +148,7 @@ export class GameScene extends Phaser.Scene {
         if (settings.damageNumbers) this.fx.text(e.pos, `${e.amount}${e.crit ? '!' : ''}`, mine ? '#ff9a80' : e.countered ? '#9fe3ff' : e.crit ? '#ffd75e' : '#fff6e2', e.crit || e.countered);
         break;
       }
+      case 'propHit': this.fx.propHit(e.pos, e.angle); this.shake(0.12); this.sfx.play('block'); break;
       case 'counter':
         this.fx.counter(e.pos, e.angle); this.fx.text(e.pos, 'Contra-ataque!', '#9fe3ff', false);
         this.actors.get(e.actorId)?.flash(0x4a7f9f, 140); this.shake(0.3); this.sfx.play('counter');

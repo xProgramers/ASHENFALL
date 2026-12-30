@@ -8,7 +8,7 @@ export type GameAction =
 export const DEFAULT_BINDINGS: Record<GameAction, readonly string[]> = {
   up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   skill1: ['KeyQ'], skill2: ['KeyE'], skill3: ['KeyR'], skill4: ['KeyF'],
-  dodge: ['Space'], block: ['ShiftLeft', 'ShiftRight', 'Mouse2'], attack: ['Mouse0'],
+  dodge: ['ShiftLeft', 'ShiftRight'], block: ['Mouse2', 'Space'], attack: ['Mouse0'],
   menu: ['Escape'], tuning: ['F1'], metrics: ['F3'],
 };
 

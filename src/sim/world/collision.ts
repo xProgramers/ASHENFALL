@@ -1,5 +1,5 @@
 import type { MapDef, Obstacle, Vec2 } from '../../shared/types';
-import { clamp } from '../../shared/math';
+import { angleDiff, angleTo, clamp, dist } from '../../shared/math';
 
 const CELL = 192;
 
@@ -62,10 +62,10 @@ export class CollisionWorld {
   }
 
   /** Primeiro ponto do trajeto (0..1) em que um projétil de raio r bate; null se livre. */
-  sweep(a: Vec2, b: Vec2, r: number): number | null {
+  sweep(a: Vec2, b: Vec2, r: number, sight = false): number | null {
     let best: number | null = null;
     for (const o of this.near(Math.min(a.x, b.x) - r, Math.min(a.y, b.y) - r, Math.max(a.x, b.x) + r, Math.max(a.y, b.y) + r)) {
-      if (!o.blocksProjectiles) continue;
+      if (!(sight ? o.blocksSight ?? o.blocksProjectiles : o.blocksProjectiles)) continue;
       const t = o.kind === 'circle' ? segmentCircle(a, b, o, o.r + r)
         : segmentRect(a, b, o.x - r, o.y - r, o.x + o.w + r, o.y + o.h + r);
       if (t !== null && (best === null || t < best)) best = t;
@@ -73,7 +73,23 @@ export class CollisionWorld {
     return best;
   }
 
-  lineOfSight(a: Vec2, b: Vec2): boolean { return this.sweep(a, b, 2) === null; }
+  lineOfSight(a: Vec2, b: Vec2): boolean { return this.sweep(a, b, 2, true) === null; }
+
+  /** Ponto de contato do objeto sólido mais próximo dentro de um golpe; null se nada foi tocado. */
+  struck(p: Vec2, angle: number, reach: number, halfAngle: number): Vec2 | null {
+    let best: Vec2 | null = null, bestD = reach;
+    for (const o of this.near(p.x - reach, p.y - reach, p.x + reach, p.y + reach)) {
+      if (!o.blocksProjectiles) continue;
+      let at: Vec2;
+      if (o.kind === 'circle') {
+        const d = Math.hypot(p.x - o.x, p.y - o.y) || 1;
+        at = { x: o.x + ((p.x - o.x) / d) * o.r, y: o.y + ((p.y - o.y) / d) * o.r };
+      } else at = { x: clamp(p.x, o.x, o.x + o.w), y: clamp(p.y, o.y, o.y + o.h) };
+      const d = dist(p, at);
+      if (d < bestD && Math.abs(angleDiff(angle, angleTo(p, at))) <= halfAngle) { best = at; bestD = d; }
+    }
+    return best;
+  }
 }
 
 function pushOut(x: number, y: number, r: number, o: Obstacle): Vec2 | null {

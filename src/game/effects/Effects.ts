@@ -80,6 +80,12 @@ export class Effects {
     this.ring(at.x, at.y - CHEST, crit ? 120 : 74, crit ? 170 : 110);
   }
 
+  propHit(at: Vec2, angle: number): void {
+    this.sparkAngle = angle + Math.PI;
+    this.sparks.explode(7, at.x, at.y - CHEST * 0.6);
+    this.puff(at.x, at.y, 4);
+  }
+
   counter(at: Vec2, angle: number): void {
     this.sparkAngle = angle;
     const x = at.x + Math.cos(angle) * 26, y = at.y + Math.sin(angle) * 26 - CHEST;

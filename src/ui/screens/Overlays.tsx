@@ -56,10 +56,10 @@ function Controls({ onBack }: { onBack(): void }) {
       <dl className="controls">
         <Row keys={moveKeys}>Andar</Row>
         <Row keys={<Mouse button="left" />}>Atacar na direção do cursor</Row>
-        <Row keys={<><Mouse button="right" /><i>ou</i><Key>Shift</Key></>}>
+        <Row keys={<><Mouse button="right" /><i>ou</i><Key>Espaço</Key></>}>
           Bloquear. No instante do golpe, o bloqueio atordoa o inimigo.
         </Row>
-        <Row keys={<Key>Espaço</Key>}>Esquivar</Row>
+        <Row keys={<Key>Shift</Key>}>Esquivar</Row>
         {skills.map((s) => (
           <Row key={s.key} keys={<Key>{s.key}</Key>}>{s.name}{s.description && <small>{s.description}</small>}</Row>
         ))}

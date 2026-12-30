@@ -216,8 +216,8 @@ function ControlsHint() {
     <dl className="hint">
       <div><dt>{moveKeys}</dt><dd>Andar</dd></div>
       <div><dt><Mouse button="left" /></dt><dd>Atacar</dd></div>
-      <div><dt><Mouse button="right" /><i>ou</i><Key>Shift</Key></dt><dd>Bloquear</dd></div>
-      <div><dt><Key>Espaço</Key></dt><dd>Esquivar</dd></div>
+      <div><dt><Mouse button="right" /><i>ou</i><Key>Espaço</Key></dt><dd>Bloquear</dd></div>
+      <div><dt><Key>Shift</Key></dt><dd>Esquivar</dd></div>
       {q && <div><dt><Key>Q</Key></dt><dd>{q}</dd></div>}
       {e && <div><dt><Key>E</Key></dt><dd>{e}</dd></div>}
     </dl>

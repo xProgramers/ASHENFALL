@@ -24,7 +24,7 @@ npx vitest run tests/unit/map.test.ts     # confere alcance, áreas de inimigos 
 
 ## Editar no Tiled
 
-Pode mover objetos em `props`, formas em `collision` (só retângulos e círculos, com `blocksProjectiles`), pontos em `spawns` e `player`.
+Pode mover objetos em `props`, formas em `collision` (só retângulos e círculos, com `blocksProjectiles` e, no que é baixo, `blocksSight` falso), pontos em `spawns` e `player`.
 
 - **`gerar.py` sobrescreve o mapa.** Para manter uma mudança, faça-a no script.
 - As sombras no chão são pintadas em `ground.png`; mover um objeto no Tiled não move a sombra dele.

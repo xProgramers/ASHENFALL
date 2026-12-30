@@ -535,9 +535,11 @@ def main():
         ax, ay = p["ancora"]
         # Tiled ancora o objeto-tile no canto inferior esquerdo
         o_props.append(obj(name=it["nome"], type=it["tipo"], gid=gid[it["nome"]], x=round(it["x"] - ax * w), y=round(it["y"] + (1 - ay) * h), width=w, height=h))
+    VAZADOS = {"agua", "ponte", "bolsao"}
     o_col = []
     for t, n, x, y, a, b, proj in formas:
-        pr = [prop("blocksProjectiles", "bool", bool(proj))]
+        # `proj` marca o que é alto. O que é baixo também para projéteis, mas não a visão; água, ponte e bolsões não param nada.
+        pr = [prop("blocksProjectiles", "bool", bool(proj) or n not in VAZADOS), prop("blocksSight", "bool", bool(proj))]
         if t == "elipse":
             o_col.append(obj(name=n, x=round(x - a, 1), y=round(y - a, 1), width=round(2 * a, 1), height=round(2 * a, 1), ellipse=True, properties=pr))
         else:
