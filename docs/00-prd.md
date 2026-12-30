@@ -1,4 +1,6 @@
 > Documento original do autor do projeto. Só foram retiradas as imagens de referência (links externos temporários).
+>
+> **Alterado depois pelo autor:** o jogo será offline e local, sem Supabase, Cloudflare ou contas. Ver o [plano técnico](01-plano-tecnico.md).
 
 # **Projeto RPG — Documento de visão e requisitos (PRD)**
 
