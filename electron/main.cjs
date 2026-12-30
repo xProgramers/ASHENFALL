@@ -12,9 +12,9 @@ let win = null;
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1600, height: 900, minWidth: 1024, minHeight: 600, show: false,
+    width: 1600, height: 900, minWidth: 1024, minHeight: 640, show: false,
     backgroundColor: '#14110f', autoHideMenuBar: true, title: 'Ashenfall',
-    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: true },
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
   });
   win.removeMenu();
   win.once('ready-to-show', () => { win.maximize(); win.show(); });

@@ -60,12 +60,17 @@ export class PlayerController {
       if (p.stateMs < d.dodge.durationMs) { this.driveDodge(); return; }
       setState(p, 'idle');
     }
-    if (p.action && !this.w.updateAction(p)) {
-      if (p.action.def.id === this.w.data.basicCombo[this.comboIndex]?.id) {
-        this.comboIndex = (this.comboIndex + 1) % this.w.data.basicCombo.length;
-        this.comboLeftMs = 350;
+    if (p.action) {
+      const over = !this.w.updateAction(p), { def, phase, phaseMs } = p.action;
+      const chains = def.chainAfterMs !== undefined && phase === 'recovery' && phaseMs >= def.chainAfterMs
+        && (this.buffer ? this.buffer.cmd.kind === 'attack' : cmd.attack && !cmd.block);
+      if (over || chains) {
+        if (def.id === this.w.data.basicCombo[this.comboIndex]?.id) {
+          this.comboIndex = (this.comboIndex + 1) % this.w.data.basicCombo.length;
+          this.comboLeftMs = 350;
+        }
+        setState(p, 'idle');
       }
-      setState(p, 'idle');
     }
 
     if (this.tryStart(move, aim, cmd)) return;

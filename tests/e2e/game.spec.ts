@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { GameScene } from '../../src/game/scenes/GameScene';
 import type Phaser from 'phaser';
+import type { PlayerCommand } from '../../src/sim/types';
 
 declare global { interface Window { __game: Phaser.Game } }
 
@@ -35,7 +36,8 @@ const read = (page: Page) => page.evaluate(() => {
 const bringGoblin = (page: Page, dx: number, hp?: number) => page.evaluate(([dx, hp]) => {
   const w = (window.__game.scene.getScene('game') as GameScene).sim, d = w.data.enemies.goblin;
   if (!d) throw new Error('sem goblin');
-  const e = w.spawnEnemy(d, { x: w.player.pos.x + (dx as number), y: w.player.pos.y });
+  const { x, y } = w.player.pos;
+  const e = w.spawnEnemy(d, { x: x + (dx as number), y }, { id: 'teste', enemyId: 'goblin', x, y, radius: 300, maxAlive: 0, respawnMs: 1e9 });
   if (hp) e.actor.hp = hp as number;
 }, [dx, hp]);
 
@@ -91,7 +93,9 @@ test('pausa congela, morte oferece renascer', async ({ page }) => {
   await page.evaluate(() => { (window.__game.scene.getScene('game') as GameScene).sim.player.hp = 1; });
   await bringGoblin(page, 55);
   await expect.poll(async () => (await read(page)).state, { timeout: 30_000 }).toBe('dead');
-  await page.waitForTimeout(2500);
+  const again = page.getByRole('button', { name: /renascer|levantar|voltar/i }).first();
+  await expect(again).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(1200);
   await page.keyboard.press('Enter');
   await expect.poll(async () => (await read(page)).state).toBe('idle');
   expect((await read(page)).hp).toBe((await read(page)).maxHp);
@@ -101,10 +105,51 @@ test('voltar ao título e jogar de novo não deixa restos', async ({ page }) => 
   await enter(page);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /título/i }).click();
+  await page.getByRole('button', { name: /título/i }).click(); // confirmação
   await expect(page.locator('#game canvas')).toHaveCount(0);
   await page.getByRole('button', { name: 'Novo personagem' }).click();
   await page.getByLabel('Nome').fill('Bruna');
   await page.getByRole('button', { name: 'Começar' }).click();
   await expect(page.locator('#game canvas')).toHaveCount(1);
   await page.waitForFunction(() => (window.__game?.scene.getScene('game') as GameScene | undefined)?.sim, undefined, { timeout: 45_000 });
+});
+
+test('a criação de personagem funciona em janela baixa', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 600 });
+  await enter(page);
+});
+
+test('dez minutos de luta não acumulam objetos nem memória', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  await enter(page);
+  const run = (steps: number) => page.evaluate((steps) => {
+    const g = window.__game, s = g.scene.getScene('game') as GameScene, w = s.sim;
+    g.loop.stop();
+    const input = (s as unknown as { controls: { consume: () => PlayerCommand } }).controls;
+    w.data.player.critChance = 0.5;
+    const camp = w.map.spawnAreas[0];
+    if (!camp) throw new Error('mapa sem inimigos');
+    let t = performance.now();
+    for (let i = 0; i < steps; i++) {
+      // Alterna entre lutar no acampamento e se afastar, para haver mortes e reaparições.
+      if (i % 1800 === 0) w.player.pos = { x: camp.x, y: camp.y };
+      if (i % 1800 === 1000) w.player.pos = { ...w.map.playerSpawn };
+      w.player.hp = w.player.maxHp; w.mana = w.maxMana;
+      const foe = [...w.enemies.values()].find((e) => e.actor.state !== 'dead' && Math.hypot(e.actor.pos.x - w.player.pos.x, e.actor.pos.y - w.player.pos.y) < 110);
+input.consume = () => ({ move: { x: 0, y: 0 }, aim: foe?.actor.pos ?? { x: 0, y: 0 }, attack: !!foe, block: false, attackPressed: false, dodgePressed: false, skillPressed: null });
+      // Atualiza tudo menos o desenho: sem placa de vídeo, desenhar 36 mil quadros levaria muito tempo.
+      g.scene.update(t += 1000 / 60, 1000 / 60);
+    }
+    return { objects: s.children.length, kills: w.kills, heapMb: (performance as unknown as { memory: { usedJSHeapSize: number } }).memory.usedJSHeapSize / 1048576 };
+  }, steps);
+  await run(5400);
+  const cdp = await page.context().newCDPSession(page);
+  const heap = async () => { await cdp.send('HeapProfiler.collectGarbage'); return ((await cdp.send('Runtime.getHeapUsage')) as { usedSize: number }).usedSize / 1048576; };
+  // Ciclos inteiros: as duas medidas são no mesmo ponto do mapa.
+  const before = await run(1800), h0 = await heap();
+  const after = await run(28800), h1 = await heap();
+  console.log(`abates ${after.kills}, objetos ${before.objects} → ${after.objects}, memória ${h0.toFixed(1)} → ${h1.toFixed(1)} MB`);
+  expect(after.kills).toBeGreaterThan(before.kills + 10);
+  expect(after.objects).toBeLessThan(before.objects + 15);
+  expect(h1 - h0).toBeLessThan(6);
 });

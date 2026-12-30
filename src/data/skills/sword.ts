@@ -3,7 +3,7 @@ import type { ActionDef } from '../schema';
 /** Tempos: hipóteses do §4.1 do plano técnico, a validar jogando. */
 export const swordBasic1: ActionDef = {
   id: 'sword.basic1', name: 'Corte', description: 'Golpe básico de espada.', icon: 'sword', clip: 'attack1',
-  windupMs: 100, activeMs: 80, recoveryMs: 180, moveScale: 0.25, lunge: 22,
+  windupMs: 100, activeMs: 80, recoveryMs: 180, chainAfterMs: 100, moveScale: 0.25, lunge: 22,
   cancelWindup: true, cancelRecovery: true, manaCost: 0, cooldownMs: 0,
   effect: { kind: 'arc', range: 98, angleDeg: 120, damage: 1, knockback: 190, staggerMs: 220, hitstopMs: 50 },
 };

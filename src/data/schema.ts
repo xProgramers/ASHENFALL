@@ -33,6 +33,8 @@ export const actionSchema = z.object({
   lunge: z.number().min(0).max(300),
   /** Fases que a esquiva e o bloqueio podem cancelar. A fase ativa nunca é cancelável. */
   cancelWindup: z.boolean(), cancelRecovery: z.boolean(),
+  /** Tempo de recuperação após o qual o próximo golpe da sequência já pode sair. */
+  chainAfterMs: ms.optional(),
   manaCost: z.number().min(0), cooldownMs: z.number().min(0),
   effect: effectSchema,
 });

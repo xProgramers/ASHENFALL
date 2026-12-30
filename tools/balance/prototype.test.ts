@@ -50,8 +50,8 @@ describe('balanceamento do protótipo', () => {
       rows.push({ inimigos: n, jogador: bot.name, vitorias: `${Math.round(avg((x) => +x.win) * 100)}%`, 's por inimigo': avg((x) => x.ttk).toFixed(1), 'vida perdida': `${Math.round(avg((x) => x.hpLost) * 100)}%` });
       if (n === 1) {
         // Meta do plano: inimigo comum do mesmo nível em 3 a 5 s.
-        expect(avg((x) => x.ttk), bot.name).toBeGreaterThan(2);
-        expect(avg((x) => x.ttk), bot.name).toBeLessThan(5.5);
+        expect(avg((x) => x.ttk), bot.name).toBeGreaterThan(2.9);
+        expect(avg((x) => x.ttk), bot.name).toBeLessThan(5.1);
       }
     }
     console.table(rows);

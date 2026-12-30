@@ -92,7 +92,7 @@ kbd {
 #ui input[type='checkbox']:checked::before { translate: 1.45rem 0; background: var(--ember); }
 
 /* ---------- Criação ---------- */
-.create-form { position: absolute; left: 5vw; top: 50%; translate: 0 -50%; width: 33rem; max-height: 98vh; display: flex; flex-direction: column; gap: 1.15rem; }
+.create-form { position: absolute; left: 5vw; top: 50%; translate: 0 -50%; width: 33rem; max-height: 98vh; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; gap: 1.15rem; }
 #ui .field > :is(label, legend) { font-weight: 700; font-size: 1.1rem; padding: 0 0 0.35rem; display: block; }
 #ui .field input[type='text'] { width: 100%; padding: 0.5rem 0.8rem; font-size: 1.25rem; background: #121b17; border: 0; border-bottom: 2px solid var(--stone); user-select: text; }
 #ui .field input[type='text']:focus { outline: none; border-bottom-color: var(--ember); box-shadow: inset 0 0 0 1px var(--ember); }

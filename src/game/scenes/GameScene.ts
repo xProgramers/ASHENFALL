@@ -133,7 +133,7 @@ export class GameScene extends Phaser.Scene {
       case 'hit': {
         const mine = e.targetId === sim.player.id, v = this.actors.get(e.targetId);
         this.fx.impact(e.pos, e.angle, e.crit || e.countered, e.blocked);
-        v?.flash(mine ? 0xc23a28 : 0xd8d0c0);
+        v?.flash(mine ? 0x7a1c12 : 0x6b6152);
         this.shake(mine ? (e.blocked ? 0.22 : 0.5) : e.crit || e.countered ? 0.38 : e.actionId === 'sword.thrust' ? 0.32 : 0.16);
         this.sfx.play(e.blocked ? 'block' : mine ? 'hurt' : e.crit || e.countered ? 'crit' : 'hit');
         if (settings.damageNumbers) this.fx.text(e.pos, `${e.amount}${e.crit ? '!' : ''}`, mine ? '#ff9a80' : e.countered ? '#9fe3ff' : e.crit ? '#ffd75e' : '#fff6e2', e.crit || e.countered);

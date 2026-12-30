@@ -114,8 +114,8 @@ export class Effects {
   }
 
   text(at: Vec2, value: string, color: string, big = false): void {
-    const t = this.labelPool.pop() ?? this.scene.add.text(0, 0, '', { fontFamily: 'Georgia, serif', fontStyle: 'bold', stroke: '#221a18', strokeThickness: 5 }).setOrigin(0.5);
-    t.setText(value).setColor(color).setFontSize(big ? 30 : 21).setVisible(true).setDepth(TOP + 10);
+    const t = this.labelPool.pop() ?? this.scene.add.text(0, 0, '', { fontFamily: 'Grenze, Georgia, serif', fontStyle: '600', stroke: '#221a18', strokeThickness: 5 }).setOrigin(0.5);
+    t.setText(value).setColor(color).setFontSize(big ? 34 : 25).setVisible(true).setDepth(TOP + 10);
     this.labels.push({ t, age: 0, vx: Phaser.Math.Between(-26, 26), x: at.x + Phaser.Math.Between(-8, 8), y: at.y - 104, big });
   }
 

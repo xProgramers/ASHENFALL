@@ -2,7 +2,7 @@ import type { EnemyDef } from '../schema';
 
 export const goblin: EnemyDef = {
   id: 'goblin', name: 'Goblin saqueador', sprite: 'goblin', level: 1,
-  hp: 78, power: 15, defense: 6, radius: 17,
+  hp: 108, power: 15, defense: 6, radius: 17,
   walkSpeed: 60, runSpeed: 150, detectRange: 380, leashRange: 760,
   attackRange: 72, attackIntervalMs: 1100, staggerImmunityMs: 900, xp: 11,
   attack: {

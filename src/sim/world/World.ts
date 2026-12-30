@@ -15,6 +15,9 @@ export const STEP_MS = 1000 / 60;
 const CORPSE_MS = 2600;
 /** Distância mínima do jogador para um inimigo surgir: fora da tela na maioria dos casos. */
 const SPAWN_CLEARANCE = 520;
+/** Folga visual entre corpos: os sprites são mais largos que o raio de colisão. */
+const ENEMY_SPACING = 1.7;
+const PLAYER_SPACING = 1.3;
 /** Fração do empurrão perdida por segundo (decaimento exponencial). */
 const KNOCK_DECAY = 9;
 
@@ -274,17 +277,17 @@ export class World {
   private separateEnemies(): void {
     const list = [...this.enemies.values()].map((e) => e.actor).filter((a) => a.state !== 'dead');
     const p = this.player;
-    const apart = (a: Actor, b: Actor, share: number) => {
-      const d = dist(a.pos, b.pos), min = a.radius + b.radius;
+    const apart = (a: Actor, b: Actor, spacing: number, share: number) => {
+      const d = dist(a.pos, b.pos), min = (a.radius + b.radius) * spacing;
       if (d >= min) return;
-      const ang = d > 0.01 ? angleTo(b.pos, a.pos) : 0, push = (min - d) * share;
+      const ang = d > 0.01 ? angleTo(b.pos, a.pos) : 0, push = Math.min(3, (min - d) * share);
       a.pos = this.collision.move(a.pos, Math.cos(ang) * push, Math.sin(ang) * push, a.radius);
     };
     for (let i = 0; i < list.length; i++) {
       const a = list[i] as Actor;
-      for (let j = i + 1; j < list.length; j++) { const b = list[j] as Actor; apart(a, b, 0.5); apart(b, a, 0.5); }
+      for (let j = i + 1; j < list.length; j++) { const b = list[j] as Actor; apart(a, b, ENEMY_SPACING, 0.25); apart(b, a, ENEMY_SPACING, 0.25); }
       // A esquiva atravessa inimigos; fora dela, eles cedem o espaço ao jogador.
-      if (p.state !== 'dead' && p.state !== 'dodging') apart(a, p, 1);
+      if (p.state !== 'dead' && p.state !== 'dodging') apart(a, p, PLAYER_SPACING, 0.6);
     }
   }
 
