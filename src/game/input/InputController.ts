@@ -1,0 +1,84 @@
+import type { Vec2 } from '../../shared/types';
+import type { PlayerCommand } from '../../sim/types';
+
+export type GameAction =
+  | 'up' | 'down' | 'left' | 'right' | 'skill1' | 'skill2' | 'skill3' | 'skill4' | 'dodge' | 'block' | 'attack' | 'menu' | 'tuning' | 'metrics';
+
+/** Teclas por posição física (code), para funcionar em qualquer layout. Remapear = trocar esta tabela. */
+export const DEFAULT_BINDINGS: Record<GameAction, readonly string[]> = {
+  up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
+  skill1: ['KeyQ'], skill2: ['KeyE'], skill3: ['KeyR'], skill4: ['KeyF'],
+  dodge: ['Space'], block: ['ShiftLeft', 'ShiftRight', 'Mouse2'], attack: ['Mouse0'],
+  menu: ['Escape'], tuning: ['F1'], metrics: ['F3'],
+};
+
+const SKILLS = ['skill1', 'skill2', 'skill3', 'skill4'] as const;
+
+export class InputController {
+  /** Posição do cursor em px da janela. */
+  readonly pointer: Vec2 = { x: innerWidth / 2, y: innerHeight / 2 };
+  onMenu: () => void = () => {};
+  onTuning: () => void = () => {};
+  onMetrics: () => void = () => {};
+  /** Com a interface por cima (pausa, morte), o jogo ignora comandos. */
+  enabled = true;
+  private readonly held = new Set<string>();
+  private readonly pressed = new Set<GameAction>();
+  private readonly byCode = new Map<string, GameAction>();
+  private readonly abort = new AbortController();
+
+  constructor(private readonly surface: HTMLElement, bindings = DEFAULT_BINDINGS) {
+    for (const [action, codes] of Object.entries(bindings)) for (const c of codes) this.byCode.set(c, action as GameAction);
+    const opt = { signal: this.abort.signal };
+    window.addEventListener('keydown', (e) => {
+      const a = this.byCode.get(e.code);
+      if (!a || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (a === 'menu' || a === 'tuning' || a === 'metrics') {
+        e.preventDefault();
+        if (!e.repeat) (a === 'menu' ? this.onMenu : a === 'tuning' ? this.onTuning : this.onMetrics)();
+        return;
+      }
+      if (!this.enabled || e.target instanceof HTMLInputElement) return;
+      e.preventDefault();
+      if (!e.repeat) this.down(e.code);
+    }, opt);
+    window.addEventListener('keyup', (e) => this.held.delete(e.code), opt);
+    window.addEventListener('pointermove', (e) => { this.pointer.x = e.clientX; this.pointer.y = e.clientY; }, opt);
+    // mousedown, e não pointerdown: o segundo botão não gera outro pointerdown com o primeiro já apertado.
+    this.surface.addEventListener('mousedown', (e) => { if (this.enabled) this.down(`Mouse${e.button}`); }, opt);
+    window.addEventListener('mouseup', (e) => this.held.delete(`Mouse${e.button}`), opt);
+    window.addEventListener('contextmenu', (e) => e.preventDefault(), opt);
+    // Sem isto, soltar a tecla fora da janela deixaria o personagem andando sozinho.
+    window.addEventListener('blur', () => this.release(), opt);
+  }
+
+  private down(code: string): void {
+    const a = this.byCode.get(code);
+    if (!a) return;
+    this.held.add(code);
+    this.pressed.add(a);
+  }
+
+  release(): void { this.held.clear(); this.pressed.clear(); }
+
+  private isHeld(a: GameAction): boolean {
+    for (const c of this.held) if (this.byCode.get(c) === a) return true;
+    return false;
+  }
+
+  /** Comando do passo. Os "acabou de apertar" valem para um único passo da simulação. */
+  consume(aim: Vec2): PlayerCommand {
+    const axis = (neg: GameAction, pos: GameAction) => (this.isHeld(pos) ? 1 : 0) - (this.isHeld(neg) ? 1 : 0);
+    const slot = SKILLS.findIndex((s) => this.pressed.has(s));
+    const cmd: PlayerCommand = {
+      move: { x: axis('left', 'right'), y: axis('up', 'down') }, aim,
+      attack: this.isHeld('attack'), block: this.isHeld('block'),
+      attackPressed: this.pressed.has('attack'), dodgePressed: this.pressed.has('dodge'),
+      skillPressed: slot < 0 ? null : (slot as 0 | 1 | 2 | 3),
+    };
+    this.pressed.clear();
+    return cmd;
+  }
+
+  destroy(): void { this.abort.abort(); }
+}

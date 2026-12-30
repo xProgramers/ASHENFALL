@@ -1,0 +1,165 @@
+import type { Vec2 } from '../../shared/types';
+import type { ActionDef } from '../../data/schema';
+import { angleTo } from '../../shared/math';
+import type { PlayerCommand } from '../types';
+import type { World } from '../world/World';
+import { STEP_MS } from '../world/World';
+import { canCancel, setState } from './states';
+
+type Buffered = { kind: 'attack' } | { kind: 'dodge' } | { kind: 'skill'; slot: 0 | 1 | 2 | 3 };
+
+/** Traduz comandos em ações, respeitando estados, cancelamentos, memória de comandos e recargas. */
+export class PlayerController {
+  readonly cooldowns = [0, 0, 0, 0];
+  private buffer: { cmd: Buffered; leftMs: number } | null = null;
+  private comboIndex = 0;
+  private comboLeftMs = 0;
+  private dodgeCooldownMs = 0;
+  private dodgeAngle = 0;
+  private sinceBlockMs = 9999;
+  /** O bloqueio atual foi erguido com a janela de contra-ataque armada? */
+  private counterArmed = false;
+  counterBuffMs = 0;
+
+  constructor(private readonly w: World) {}
+
+  reset(): void {
+    this.buffer = null; this.comboIndex = 0; this.dodgeCooldownMs = 0; this.counterBuffMs = 0; this.counterArmed = false; this.sinceBlockMs = 9999;
+  }
+
+  canCounter(): boolean { return this.counterArmed && this.w.player.stateMs <= this.w.data.player.block.counterWindowMs; }
+  gainCounter(): void { this.counterBuffMs = this.w.data.player.block.counterBuffMs; this.counterArmed = false; }
+  consumeCounter(): boolean { const had = this.counterBuffMs > 0; this.counterBuffMs = 0; return had; }
+
+  /** Roda em todo passo, inclusive durante a pausa de impacto, para não perder teclas. */
+  readInput(cmd: PlayerCommand): void {
+    for (let i = 0; i < 4; i++) this.cooldowns[i] = Math.max(0, (this.cooldowns[i] ?? 0) - STEP_MS);
+    this.dodgeCooldownMs = Math.max(0, this.dodgeCooldownMs - STEP_MS);
+    this.comboLeftMs = Math.max(0, this.comboLeftMs - STEP_MS);
+    this.counterBuffMs = Math.max(0, this.counterBuffMs - STEP_MS);
+    this.sinceBlockMs += STEP_MS;
+    if (this.buffer && (this.buffer.leftMs -= STEP_MS) <= 0) this.buffer = null;
+    const leftMs = this.w.data.player.inputBufferMs;
+    if (cmd.dodgePressed) this.buffer = { cmd: { kind: 'dodge' }, leftMs };
+    else if (cmd.skillPressed !== null) { if (this.checkSkill(cmd.skillPressed)) this.buffer = { cmd: { kind: 'skill', slot: cmd.skillPressed }, leftMs }; }
+    else if (cmd.attackPressed) this.buffer = { cmd: { kind: 'attack' }, leftMs };
+  }
+
+  update(cmd: PlayerCommand): void {
+    const p = this.w.player, d = this.w.data.player;
+    if (p.state === 'dead') { p.vel = { x: 0, y: 0 }; this.buffer = null; return; }
+    const move = normalize(cmd.move);
+    const aim = angleTo(p.pos, cmd.aim);
+
+    if (p.state === 'hit') {
+      p.vel = { x: 0, y: 0 };
+      if (p.stateMs >= p.stateDurationMs) setState(p, 'idle');
+      else return;
+    }
+    if (p.state === 'dodging') {
+      if (p.stateMs < d.dodge.durationMs) { this.driveDodge(); return; }
+      setState(p, 'idle');
+    }
+    if (p.action && !this.w.updateAction(p)) {
+      if (p.action.def.id === this.w.data.basicCombo[this.comboIndex]?.id) {
+        this.comboIndex = (this.comboIndex + 1) % this.w.data.basicCombo.length;
+        this.comboLeftMs = 350;
+      }
+      setState(p, 'idle');
+    }
+
+    if (this.tryStart(move, aim, cmd)) return;
+
+    if (p.action) { this.driveAction(move); return; }
+
+    if (cmd.block) {
+      if (p.state !== 'blocking') {
+        this.counterArmed = this.sinceBlockMs >= d.block.counterRearmMs;
+        setState(p, 'blocking');
+        this.w.emit({ type: 'blockStart', actorId: p.id });
+      }
+      this.sinceBlockMs = 0;
+      p.facing = aim;
+      this.accelerate(move, d.runSpeed * d.blockMoveScale);
+      return;
+    }
+    const moving = move.x !== 0 || move.y !== 0;
+    this.accelerate(move, d.runSpeed);
+    p.running = moving;
+    setState(p, moving ? 'moving' : 'idle');
+    if (moving) p.facing = Math.atan2(move.y, move.x);
+  }
+
+  private tryStart(move: Vec2, aim: number, cmd: PlayerCommand): boolean {
+    const p = this.w.player, d = this.w.data.player, want = this.buffer?.cmd;
+    if (want?.kind === 'dodge' && this.dodgeCooldownMs <= 0 && canCancel(p)) {
+      this.buffer = null;
+      this.dodgeAngle = move.x || move.y ? Math.atan2(move.y, move.x) : p.facing;
+      this.dodgeCooldownMs = d.dodge.durationMs + d.dodge.cooldownMs;
+      this.comboIndex = 0;
+      setState(p, 'dodging', d.dodge.durationMs);
+      this.w.emit({ type: 'dodge', actorId: p.id, angle: this.dodgeAngle });
+      this.driveDodge();
+      return true;
+    }
+    if (cmd.block && p.action && canCancel(p)) { setState(p, 'idle'); return false; }
+    if (p.action) return false;
+    if (want?.kind === 'skill') {
+      const def = this.w.data.skills[want.slot];
+      this.buffer = null;
+      if (def && this.checkSkill(want.slot) && this.w.startAction(p, def, aim)) {
+        this.w.mana -= def.manaCost;
+        this.cooldowns[want.slot] = def.cooldownMs;
+        this.comboIndex = 0;
+        p.vel = { x: 0, y: 0 };
+        return true;
+      }
+    }
+    if (want?.kind === 'attack' || (cmd.attack && !cmd.block)) {
+      this.buffer = null;
+      if (this.comboLeftMs <= 0) this.comboIndex = 0;
+      const def = this.w.data.basicCombo[this.comboIndex] as ActionDef;
+      return this.w.startAction(p, def, aim);
+    }
+    return false;
+  }
+
+  private checkSkill(slot: 0 | 1 | 2 | 3): boolean {
+    const def = this.w.data.skills[slot];
+    const deny = (reason: 'mana' | 'cooldown' | 'locked') => { this.w.emit({ type: 'denied', reason, slot }); return false; };
+    if (!def) return deny('locked');
+    // Uma recarga que termina dentro da memória de comandos ainda vale.
+    if ((this.cooldowns[slot] ?? 0) > this.w.data.player.inputBufferMs) return deny('cooldown');
+    return this.w.mana >= def.manaCost || deny('mana');
+  }
+
+  private driveDodge(): void {
+    const p = this.w.player, g = this.w.data.player.dodge;
+    const t = p.stateMs / g.durationMs;
+    // Rápida no começo e suave no fim; a média do perfil é 1, então a distância total é exata.
+    const speed = (g.distance / (g.durationMs / 1000)) * (1.6 - 1.2 * t);
+    p.vel = { x: Math.cos(this.dodgeAngle) * speed, y: Math.sin(this.dodgeAngle) * speed };
+    p.facing = this.dodgeAngle;
+    const safe = p.stateMs >= g.invulnerableFromMs && p.stateMs < g.invulnerableToMs;
+    p.invulnerableMs = safe ? STEP_MS * 1.5 : 0;
+  }
+
+  private driveAction(move: Vec2): void {
+    const p = this.w.player, a = p.action;
+    if (!a) return;
+    const speed = this.w.data.player.runSpeed * a.def.moveScale;
+    const lunge = a.phase === 'active' ? a.def.lunge / (a.def.activeMs / 1000) : 0;
+    p.vel = { x: move.x * speed + Math.cos(a.angle) * lunge, y: move.y * speed + Math.sin(a.angle) * lunge };
+  }
+
+  private accelerate(dir: Vec2, speed: number): void {
+    const p = this.w.player, max = (this.w.data.player.acceleration * STEP_MS) / 1000;
+    const dx = dir.x * speed - p.vel.x, dy = dir.y * speed - p.vel.y, d = Math.hypot(dx, dy);
+    p.vel = d <= max ? { x: dir.x * speed, y: dir.y * speed } : { x: p.vel.x + (dx / d) * max, y: p.vel.y + (dy / d) * max };
+  }
+}
+
+function normalize(v: Vec2): Vec2 {
+  const d = Math.hypot(v.x, v.y);
+  return d > 1 ? { x: v.x / d, y: v.y / d } : v;
+}
