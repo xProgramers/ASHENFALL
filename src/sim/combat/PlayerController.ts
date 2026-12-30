@@ -20,6 +20,9 @@ export class PlayerController {
   /** O bloqueio atual foi erguido com a janela de contra-ataque armada? */
   private counterArmed = false;
   counterBuffMs = 0;
+  private blockHeld = false;
+  /** O bloqueio foi apertado depois que a ação atual começou? Só então ele a interrompe na preparação. */
+  private blockFresh = false;
 
   constructor(private readonly w: World) {}
 
@@ -38,6 +41,9 @@ export class PlayerController {
     this.comboLeftMs = Math.max(0, this.comboLeftMs - STEP_MS);
     this.counterBuffMs = Math.max(0, this.counterBuffMs - STEP_MS);
     this.sinceBlockMs += STEP_MS;
+    if (!cmd.block) this.blockFresh = false;
+    else if (!this.blockHeld) this.blockFresh = true;
+    this.blockHeld = cmd.block;
     if (this.buffer && (this.buffer.leftMs -= STEP_MS) <= 0) this.buffer = null;
     const leftMs = this.w.data.player.inputBufferMs;
     if (cmd.dodgePressed) this.buffer = { cmd: { kind: 'dodge' }, leftMs };
@@ -107,7 +113,7 @@ export class PlayerController {
       this.driveDodge();
       return true;
     }
-    if (cmd.block && p.action && canCancel(p)) { setState(p, 'idle'); return false; }
+    if (cmd.block && p.action && (this.blockFresh || p.action.phase === 'recovery') && canCancel(p)) { setState(p, 'idle'); return false; }
     if (p.action) return false;
     if (want?.kind === 'skill') {
       const def = this.w.data.skills[want.slot];
@@ -116,6 +122,7 @@ export class PlayerController {
         this.w.mana -= def.manaCost;
         this.cooldowns[want.slot] = def.cooldownMs;
         this.comboIndex = 0;
+        this.blockFresh = false;
         p.vel = { x: 0, y: 0 };
         return true;
       }
@@ -124,6 +131,7 @@ export class PlayerController {
       this.buffer = null;
       if (this.comboLeftMs <= 0) this.comboIndex = 0;
       const def = this.w.data.basicCombo[this.comboIndex] as ActionDef;
+      this.blockFresh = false;
       return this.w.startAction(p, def, aim);
     }
     return false;
@@ -146,7 +154,8 @@ export class PlayerController {
     p.vel = { x: Math.cos(this.dodgeAngle) * speed, y: Math.sin(this.dodgeAngle) * speed };
     p.facing = this.dodgeAngle;
     const safe = p.stateMs >= g.invulnerableFromMs && p.stateMs < g.invulnerableToMs;
-    p.invulnerableMs = safe ? STEP_MS * 1.5 : 0;
+    // Só acrescenta: a proteção que já existia (após um golpe ou ao renascer) continua valendo.
+    if (safe) p.invulnerableMs = Math.max(p.invulnerableMs, STEP_MS);
   }
 
   private driveAction(move: Vec2): void {

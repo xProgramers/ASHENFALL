@@ -16,7 +16,7 @@ Baixe e abra `Ashenfall-Portatil-<versão>.exe` (Windows, 64 bits). Não precisa
 | Espaço | Esquivar |
 | Q / E | Estocada / Dardo de Brasa (projétil de demonstração) |
 | Esc | Pausa |
-| F1 | Painel de ajuste do combate |
+| F1 | Painel de ajuste do combate, com um botão que traz 20 goblins para medir o FPS |
 | F3 | Contador de FPS |
 | F11 | Tela cheia (no aplicativo) |
 
@@ -31,7 +31,7 @@ Requer Node 22 ou mais novo. `npm install` e depois:
 | `npm run check` | Lint, tipos, build e testes de regras |
 | `npm run test:e2e` | Joga de verdade em um navegador automático (rode `npm run build` antes) |
 | `npm run balance` | Simulador de lutas |
-| `npm run dist:win` | Gera instalador e versão portátil em `release/` |
+| `npm run dist:win` | Gera instalador e versão portátil em `release/` (no Windows; no Linux o instalador exige Wine) |
 
 ## Onde fica cada coisa
 

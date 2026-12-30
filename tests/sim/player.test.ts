@@ -204,3 +204,51 @@ describe('estados', () => {
     }
   });
 });
+
+describe('bloqueio segurado e proteção', () => {
+  it('atacar com o bloqueio segurado acerta', () => {
+    const r = new Rig();
+    r.goblin(60);
+    r.run(100, { block: true });
+    r.step({ block: true, attackPressed: true });
+    r.run(300, { block: true });
+    expect(r.events.some((e) => e.type === 'hit' && e.targetId !== r.p.id)).toBe(true);
+    r.run(300, { block: true });
+    expect(r.p.state).toBe('blocking');
+  });
+  it('lançar o projétil com o bloqueio segurado não desperdiça mana', () => {
+    const r = new Rig();
+    r.run(100, { block: true });
+    r.step({ block: true, skillPressed: 1 });
+    r.run(600, { block: true });
+    expect(r.count('projectileSpawn')).toBe(1);
+  });
+  it('apertar o bloqueio durante a preparação ainda cancela o golpe', () => {
+    const r = new Rig();
+    r.step({ attackPressed: true });
+    r.run(20);
+    r.step({ block: true });
+    expect(r.p.state).toBe('blocking');
+    expect(r.count('actionActive')).toBe(0);
+  });
+  it('esquivar não apaga a proteção que já existia', () => {
+    const r = new Rig();
+    r.p.invulnerableMs = 1500;
+    r.step({ dodgePressed: true });
+    r.run(400);
+    expect(r.p.invulnerableMs).toBeGreaterThan(1000);
+  });
+  it('subir de nível depois de morto não devolve vida', () => {
+    const r = new Rig();
+    const e = r.goblin(400);
+    e.actor.hp = 1;
+    r.world.xp = r.world.xpToNext - 1;
+    r.step({ skillPressed: 1 });
+    r.run(400);
+    expect(r.count('projectileSpawn')).toBe(1);
+    r.p.hp = 0; r.p.state = 'dead'; r.p.action = null;
+    r.run(1500);
+    expect(r.p.level).toBe(2);
+    expect(r.p.hp).toBe(0);
+  });
+});

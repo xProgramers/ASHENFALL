@@ -1,3 +1,4 @@
+import { useUi } from '../../ui/store';
 import type { World } from '../../sim/world/World';
 
 interface Knob { label: string; min: number; max: number; step: number; get: () => number; set: (v: number) => void }
@@ -38,6 +39,19 @@ export class TuningPanel {
     return list;
   }
 
+  /** Cerca o jogador com goblins que não reaparecem. */
+  private spawnHorde(count: number): void {
+    const w = this.world, def = w.data.enemies.goblin, { x, y } = w.player.pos;
+    if (!def) return;
+    const area = { id: 'horda', enemyId: def.id, x, y, radius: 400, maxAlive: 0, respawnMs: 0 };
+    for (let i = 0, placed = 0; placed < count && i < count * 8; i++) {
+      const a = i * 2.4, r = 200 + i * 4, pos = { x: x + Math.cos(a) * r, y: y + Math.sin(a) * r };
+      if (w.collision.overlaps(pos, def.radius)) continue;
+      w.spawnEnemy(def, pos, area);
+      placed++;
+    }
+  }
+
   private open(): void {
     const root = document.createElement('div');
     root.style.cssText = 'position:fixed;right:12px;top:64px;width:290px;max-height:calc(100vh - 84px);overflow:auto;padding:12px 14px;background:rgba(24,21,19,.94);color:#efe6d3;font:12px/1.35 system-ui;border:1px solid #5a4d3c;z-index:50;pointer-events:auto';
@@ -67,7 +81,11 @@ export class TuningPanel {
       navigator.clipboard.writeText(text).then(() => { copy.textContent = 'Copiado'; }, () => { copy.textContent = 'Não foi possível copiar'; });
       copy.blur();
     };
-    root.append(copy);
+    const horde = document.createElement('button');
+    horde.textContent = 'Trazer 20 goblins (teste de FPS)';
+    horde.style.cssText = copy.style.cssText;
+    horde.onclick = () => { this.spawnHorde(20); useUi.setState({ devPanel: true }); horde.blur(); };
+    root.append(horde, copy);
     document.body.append(root);
     this.root = root;
   }

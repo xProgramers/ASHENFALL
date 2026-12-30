@@ -48,7 +48,9 @@ export class GameScene extends Phaser.Scene {
     this.sfx = new Sfx();
     this.controls = new InputController(this.game.canvas);
     this.tuning = new TuningPanel(this.sim);
-    this.controls.onMenu = () => { const s = useUi.getState(); if (!s.dead) s.setPaused(!s.paused); };
+    // Entre morrer e a tela de morte aparecer, pausar deixaria as duas telas sobrepostas.
+    const pause = () => { if (this.sim.player.state !== 'dead') useUi.getState().setPaused(true); };
+    this.controls.onMenu = () => { const s = useUi.getState(); if (s.paused) s.setPaused(false); else pause(); };
     this.controls.onTuning = () => this.tuning.toggle();
     this.controls.onMetrics = () => useUi.setState({ devPanel: !useUi.getState().devPanel });
 
@@ -65,18 +67,25 @@ export class GameScene extends Phaser.Scene {
       if (s.settings !== prev.settings) this.sfx.setVolume(s.settings.volume);
       if (s.respawnRequest !== prev.respawnRequest) this.sim.respawnPlayer();
       this.controls.enabled = !s.paused && !s.dead;
-      if (!this.controls.enabled) this.controls.release();
     });
     this.sfx.setVolume(useUi.getState().settings.volume);
-    const onHide = () => { const s = useUi.getState(); if (document.hidden && !s.dead) s.setPaused(true); };
+    const onHide = () => { if (document.hidden) pause(); };
     document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('blur', pause);
 
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    // Destruir o jogo inteiro só emite DESTROY; sair da cena emite SHUTDOWN. Vale o que vier primeiro.
+    let cleaned = false;
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
       unsubscribe();
+      window.removeEventListener('blur', pause);
       document.removeEventListener('visibilitychange', onHide);
       this.scale.off('resize', this.applyZoom, this);
       this.controls.destroy(); this.tuning.destroy(); this.sfx.destroy(); this.view.destroy();
-    });
+    };
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanup);
+    this.events.once(Phaser.Scenes.Events.DESTROY, cleanup);
 
     this.pushHud();
     useUi.setState({ screen: 'game', loadingProgress: 1 });

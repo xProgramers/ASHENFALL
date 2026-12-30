@@ -248,7 +248,8 @@ export class World {
       this.xp -= this.xpToNext;
       const p = this.player, pd = this.data.player;
       p.level++;
-      p.maxHp += pd.hpPerLevel; p.hp = p.maxHp; p.power += pd.powerPerLevel;
+      p.maxHp += pd.hpPerLevel; if (p.state !== 'dead') p.hp = p.maxHp;
+      p.power += pd.powerPerLevel;
       this.mana = this.maxMana;
       this.emit({ type: 'levelUp', level: p.level });
     }

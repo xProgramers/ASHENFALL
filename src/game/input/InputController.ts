@@ -1,5 +1,5 @@
 import type { Vec2 } from '../../shared/types';
-import type { PlayerCommand } from '../../sim/types';
+import { NO_COMMAND, type PlayerCommand } from '../../sim/types';
 
 export type GameAction =
   | 'up' | 'down' | 'left' | 'right' | 'skill1' | 'skill2' | 'skill3' | 'skill4' | 'dodge' | 'block' | 'attack' | 'menu' | 'tuning' | 'metrics';
@@ -20,7 +20,7 @@ export class InputController {
   onMenu: () => void = () => {};
   onTuning: () => void = () => {};
   onMetrics: () => void = () => {};
-  /** Com a interface por cima (pausa, morte), o jogo ignora comandos. */
+  /** Com a interface por cima (pausa, morte), o jogo ignora comandos, mas segue anotando as teclas seguradas. */
   enabled = true;
   private readonly held = new Set<string>();
   private readonly pressed = new Set<GameAction>();
@@ -38,14 +38,14 @@ export class InputController {
         if (!e.repeat) (a === 'menu' ? this.onMenu : a === 'tuning' ? this.onTuning : this.onMetrics)();
         return;
       }
-      if (!this.enabled || e.target instanceof HTMLInputElement) return;
-      e.preventDefault();
+      if (e.target instanceof HTMLInputElement) return;
+      if (this.enabled) e.preventDefault();
       if (!e.repeat) this.down(e.code);
     }, opt);
     window.addEventListener('keyup', (e) => this.held.delete(e.code), opt);
     window.addEventListener('pointermove', (e) => { this.pointer.x = e.clientX; this.pointer.y = e.clientY; }, opt);
     // mousedown, e não pointerdown: o segundo botão não gera outro pointerdown com o primeiro já apertado.
-    this.surface.addEventListener('mousedown', (e) => { if (this.enabled) this.down(`Mouse${e.button}`); }, opt);
+    this.surface.addEventListener('mousedown', (e) => this.down(`Mouse${e.button}`), opt);
     window.addEventListener('mouseup', (e) => this.held.delete(`Mouse${e.button}`), opt);
     window.addEventListener('contextmenu', (e) => e.preventDefault(), opt);
     // Sem isto, soltar a tecla fora da janela deixaria o personagem andando sozinho.
@@ -56,7 +56,7 @@ export class InputController {
     const a = this.byCode.get(code);
     if (!a) return;
     this.held.add(code);
-    this.pressed.add(a);
+    if (this.enabled) this.pressed.add(a);
   }
 
   release(): void { this.held.clear(); this.pressed.clear(); }
@@ -68,6 +68,7 @@ export class InputController {
 
   /** Comando do passo. Os "acabou de apertar" valem para um único passo da simulação. */
   consume(aim: Vec2): PlayerCommand {
+    if (!this.enabled) { this.pressed.clear(); return { ...NO_COMMAND, aim }; }
     const axis = (neg: GameAction, pos: GameAction) => (this.isHeld(pos) ? 1 : 0) - (this.isHeld(neg) ? 1 : 0);
     const slot = SKILLS.findIndex((s) => this.pressed.has(s));
     const cmd: PlayerCommand = {

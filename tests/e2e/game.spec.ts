@@ -52,12 +52,22 @@ for (const [genero, classe] of [['Masculino', 'Guerreiro'], ['Feminino', 'Mago']
   });
 }
 
-test('perder o foco com a tecla apertada para o personagem', async ({ page }) => {
+test('perder o foco pausa e solta as teclas; pausar com Esc mantém a tecla segurada', async ({ page }) => {
   await enter(page);
   await page.keyboard.down('KeyD');
   await expect.poll(async () => (await read(page)).state).toBe('moving');
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await expect(page.getByRole('button', { name: 'Continuar' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect.poll(async () => (await read(page)).state).toBe('idle');
+  await page.keyboard.up('KeyD');
+  await page.keyboard.down('KeyA');
+  await expect.poll(async () => (await read(page)).state).toBe('moving');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Continuar' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  await expect.poll(async () => (await read(page)).state).toBe('moving');
 });
 
 test('ataque, esquiva, bloqueio, Estocada e projétil respondem', async ({ page }) => {
@@ -101,17 +111,55 @@ test('pausa congela, morte oferece renascer', async ({ page }) => {
   expect((await read(page)).hp).toBe((await read(page)).maxHp);
 });
 
-test('voltar ao título e jogar de novo não deixa restos', async ({ page }) => {
-  await enter(page);
+/** Sai pelo menu de pausa e entra de novo, sem recarregar a página. */
+async function quitAndReplay(page: Page) {
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /título/i }).click();
   await page.getByRole('button', { name: /título/i }).click(); // confirmação
   await expect(page.locator('#game canvas')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Novo personagem' }).click();
+  // Pelo teclado: um controle de jogo esquecido engoliria o Espaço.
+  await page.getByRole('button', { name: 'Novo personagem' }).focus();
+  await page.keyboard.press('Space');
   await page.getByLabel('Nome').fill('Bruna');
   await page.getByRole('button', { name: 'Começar' }).click();
   await expect(page.locator('#game canvas')).toHaveCount(1);
   await page.waitForFunction(() => (window.__game?.scene.getScene('game') as GameScene | undefined)?.sim, undefined, { timeout: 45_000 });
+}
+
+test('voltar ao título e jogar de novo não deixa restos', async ({ page }) => {
+  await enter(page);
+  const cdp = await page.context().newCDPSession(page);
+  const listeners = async () => {
+    await cdp.send('HeapProfiler.collectGarbage');
+    return ((await cdp.send('Memory.getDOMCounters')) as { jsEventListeners: number }).jsEventListeners;
+  };
+  await quitAndReplay(page);
+  const before = await listeners();
+  await page.keyboard.press('F1');
+  await expect(page.getByText(/Ajuste de combate/)).toHaveCount(1);
+  const foes = () => page.evaluate(() => (window.__game.scene.getScene('game') as GameScene).sim.enemies.size);
+  const calm = await foes();
+  await page.getByRole('button', { name: /20 goblins/ }).click();
+  expect(await foes()).toBe(calm + 20);
+  await page.keyboard.press('F1');
+  await expect(page.getByText(/Ajuste de combate/)).toHaveCount(0);
+  await quitAndReplay(page);
+  await quitAndReplay(page);
+  const after = await listeners();
+  console.log(`ouvintes ${before} → ${after}`);
+  expect(after).toBeLessThan(before + 8);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Continuar' })).toBeVisible();
+});
+
+test('pausar logo após morrer não sobrepõe telas', async ({ page }) => {
+  await enter(page);
+  await page.evaluate(() => { (window.__game.scene.getScene('game') as GameScene).sim.player.hp = 1; });
+  await bringGoblin(page, 55);
+  await expect.poll(async () => (await read(page)).state, { timeout: 30_000, intervals: [20] }).toBe('dead');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /renascer|levantar|voltar/i }).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Continuar' })).toHaveCount(0);
 });
 
 test('a criação de personagem funciona em janela baixa', async ({ page }) => {
@@ -119,7 +167,8 @@ test('a criação de personagem funciona em janela baixa', async ({ page }) => {
   await enter(page);
 });
 
-test('dez minutos de luta não acumulam objetos nem memória', async ({ page }) => {
+// Cobre a simulação, as vistas e os efeitos de uma partida. Não cobre memória de vídeo.
+test('dez minutos de luta simulada, sem desenhar, não acumulam objetos nem memória', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   await enter(page);
   const run = (steps: number) => page.evaluate((steps) => {
@@ -136,7 +185,7 @@ test('dez minutos de luta não acumulam objetos nem memória', async ({ page }) 
       if (i % 1800 === 1000) w.player.pos = { ...w.map.playerSpawn };
       w.player.hp = w.player.maxHp; w.mana = w.maxMana;
       const foe = [...w.enemies.values()].find((e) => e.actor.state !== 'dead' && Math.hypot(e.actor.pos.x - w.player.pos.x, e.actor.pos.y - w.player.pos.y) < 110);
-input.consume = () => ({ move: { x: 0, y: 0 }, aim: foe?.actor.pos ?? { x: 0, y: 0 }, attack: !!foe, block: false, attackPressed: false, dodgePressed: false, skillPressed: null });
+      input.consume = () => ({ move: { x: 0, y: 0 }, aim: foe?.actor.pos ?? { x: 0, y: 0 }, attack: !!foe, block: false, attackPressed: false, dodgePressed: false, skillPressed: null });
       // Atualiza tudo menos o desenho: sem placa de vídeo, desenhar 36 mil quadros levaria muito tempo.
       g.scene.update(t += 1000 / 60, 1000 / 60);
     }

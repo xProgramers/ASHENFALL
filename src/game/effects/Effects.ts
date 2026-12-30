@@ -156,7 +156,8 @@ export class Effects {
       const act = a.action;
       if (!act || act.phase !== 'windup' || act.def.effect.kind !== 'arc') continue;
       const e = act.def.effect, t = act.phaseMs / act.def.windupMs, half = (e.angleDeg * Math.PI) / 360, reach = e.range + act.def.lunge;
-      g.fillStyle(0xc2432c, 0.1 + 0.08 * t).slice(a.pos.x, a.pos.y, reach, act.angle - half, act.angle + half).fillPath();
+      g.fillStyle(0xc2432c, 0.22 + 0.08 * t).slice(a.pos.x, a.pos.y, reach, act.angle - half, act.angle + half).fillPath();
+      g.lineStyle(2.5, 0xffd9b0, 0.55 + 0.35 * t).slice(a.pos.x, a.pos.y, reach, act.angle - half, act.angle + half).strokePath();
       g.fillStyle(0xe0603a, 0.2 + 0.18 * t).slice(a.pos.x, a.pos.y, reach * t, act.angle - half, act.angle + half).fillPath();
     }
   }

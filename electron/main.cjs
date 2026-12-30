@@ -6,6 +6,11 @@ const ROOT = path.join(__dirname, '..', 'dist');
 // Protocolo próprio: file:// bloqueia o carregamento de mapas e atlas, e assim não há servidor local.
 protocol.registerSchemesAsPrivileged([{ scheme: 'ashenfall', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 
+// O próprio Chromium tenta baixar coisas (dicionário ortográfico) por fora do webRequest.
+// Sem resolver nenhum endereço e sem proxy, nada sai do computador.
+app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND');
+app.commandLine.appendSwitch('no-proxy-server');
+
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null;
@@ -37,6 +42,7 @@ app.whenReady().then(() => {
     return net.fetch(pathToFileURL(file).toString());
   });
   // O jogo é offline: qualquer tentativa de rede é recusada.
+  session.defaultSession.setSpellCheckerLanguages([]);
   session.defaultSession.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, (_d, cb) => cb({ cancel: true }));
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === 'clipboard-sanitized-write'));
   createWindow();
