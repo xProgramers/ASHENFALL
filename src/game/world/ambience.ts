@@ -181,7 +181,7 @@ function makeTextures(scene: Phaser.Scene): void {
   });
   screen(KEYS.vignette, (x, y) => {
     const d = Math.hypot((x - 0.48) / 0.72, (y - 0.46) / 0.74);
-    return [18, 24, 44, Phaser.Math.SmoothStep(d, 0.52, 1.18) * 118];
+    return [18, 24, 44, Phaser.Math.SmoothStep(d, 0.55, 1.2) * 104];
   });
-  screen(KEYS.sun, (x, y) => [255, 206, 128, Math.max(0, 1 - Math.hypot(x * 1.05, y * 1.15) / 1.15) ** 1.6 * 46]);
+  screen(KEYS.sun, (x, y) => [255, 206, 128, Math.max(0, 1 - Math.hypot(x * 1.05, y * 1.15) / 1.15) ** 1.6 * 38]);
 }

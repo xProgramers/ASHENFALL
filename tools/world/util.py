@@ -23,7 +23,7 @@ def ruido(h, w, escala, r, oitavas=1):
         ph, pw = int(h / escala * 3) + 8, int(w / escala * 3) + 8
         g = ndi.gaussian_filter(r.standard_normal((ph, pw)), 1.5, mode="wrap")
         yy, xx = np.mgrid[0:h, 0:w]
-        amostra = ndi.map_coordinates(g, [yy * 3 / escala + 3, xx * 3 / escala + 3], order=1, mode="wrap")
+        amostra = ndi.map_coordinates(g, [yy * 3 / escala + 3, xx * 3 / escala + 3], order=3, mode="wrap")
         amostra = (amostra - amostra.mean()) / (amostra.std() + 1e-9)
         total += amostra * amp
         amp *= 0.5
@@ -140,7 +140,7 @@ def folhagem(tela, tufos, rampa, r, copa, folhas=None, dens=0.30, base=0.6, faix
         ang = np.arctan2(yy, xx)
         borda = tr * (0.86 + 0.07 * np.sin(ang * 5 + r.uniform(0, 6)) + 0.05 * np.sin(ang * 9 + r.uniform(0, 6)))
         m = xx ** 2 + (yy * 1.12) ** 2 < borda ** 2
-        tela.campo(tx - s, ty - s, m, rampa, base + 0.7 + geral * 0.7 + (yy < 0) * 0.6)
+        tela.campo(tx - s, ty - s, m, rampa, base + 1.3 + geral * 0.8 + (yy < 0) * 0.7)
         n = int(tr * tr * dens * 3.1)
         a = r.uniform(0, 2 * math.pi, n)
         d = np.sqrt(r.uniform(0, 1, n)) * tr * 1.02

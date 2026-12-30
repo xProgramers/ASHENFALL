@@ -76,7 +76,7 @@ def carvalho(semente, larg=150, alt=118, tronco=54, rampa="carvalho"):
     tufos = []
     rx, ry = larg / 2, alt / 2
     n = 0
-    while len(tufos) < int(larg * alt / 520) and n < 4000:
+    while len(tufos) < int(45 * alt / larg) and n < 4000:
         n += 1
         a, d = r.uniform(0, 2 * math.pi), math.sqrt(r.uniform(0, 1))
         raio = r.uniform(13, 20) * larg / 150
@@ -240,33 +240,37 @@ def samambaia(semente, larg=44):
     return {"camadas": [t], "pe": pe, "cx": cx, "tipo": "mato", "sombra": (larg * 0.42, 6)}
 
 
-def capim(semente, larg=22, alt=20, laminas=20, rampa="relva", flor=None, quadros=5, base=2.0, faixa=5.0):
-    """Tufo de capim com quadros de vento; a base fica presa e a ponta se curva."""
+def capim(semente, larg=22, alt=20, laminas=11, rampa="relva", flor=None, quadros=5):
+    """Tufo de capim com quadros de vento: massa escura atrás, lâminas longas e curvas na frente."""
     saida = []
     for q in range(quadros):
         r = rng(semente)
-        W, H = larg + 26, alt + 14
+        W, H = larg + 30, alt + 14
         cx, pe = W / 2, alt + 8
         t = Tela(W, H)
-        vento = [-2.4, -0.8, 1.0, 2.8, 4.4][q]
-        for i in range(laminas):
-            u = r.uniform(-1, 1)
-            x0 = cx + u * larg * 0.36
-            y0 = pe - r.uniform(0, 3) - (1 - abs(u)) * 2
-            comp = alt * r.uniform(0.55, 1.0) * (1 - 0.3 * abs(u))
-            cur = u * 5 + r.normal(0, 1.8)
-            tom = base + 0.7 + r.uniform(0, 1.5) - u * 0.7
-            for j in range(int(comp) + 1):
-                s = j / comp
-                x = x0 + (cur + vento * comp / alt) * s * s
-                t.ponto(round(x), round(y0 - j), rampa, tom + s * faixa * 0.45)
-                if s < 0.45:
-                    t.ponto(round(x) + 1, round(y0 - j), rampa, tom - 0.9)
-            if flor and i % 4 == 0:
-                x, y = round(x0 + cur + vento * comp / alt), round(y0 - comp)
-                t.ret(x - 1, y - 1, 3, 3, flor, 1)
-                t.ret(x - 1, y - 1, 2, 1, flor, 2)
-                t.ponto(x, y, "flor_amarela", 2 if flor != "flor_amarela" else 0)
-        t.contorno(rampa, max(0, int(base) - 1), int(base))
+        vento = [-3.2, -1.3, 0.8, 2.9, 5.0][q]
+        for fundo in (True, False):
+            n = laminas + 5 if fundo else laminas
+            for u in sorted(np.linspace(-1, 1, n) + r.normal(0, 0.12, n), key=lambda v: -abs(v)):
+                x0 = cx + u * larg * 0.28 + r.uniform(-1, 1)
+                y0 = pe - (1 - min(1, abs(u))) * 1.5
+                comp = alt * r.uniform(0.62, 1.0) * (1 - 0.34 * abs(u)) * (0.62 if fundo else 1)
+                cur = u * larg * 0.36 + r.normal(0, 1.6)
+                tom = (1.6 if fundo else 3.5) - u * 0.5 + r.uniform(-0.4, 0.4)
+                fim = None
+                for j in range(int(comp) + 1):
+                    s = j / comp
+                    x = x0 + (cur + vento * comp / alt) * s ** 1.8
+                    y = y0 - j + (abs(cur) * 0.32) * s ** 3
+                    cor = tom if fundo else tom + s * 2.6
+                    t.ponto(round(x), round(y), rampa, cor)
+                    if s < (0.75 if fundo else 0.42):
+                        t.ponto(round(x) + 1, round(y), rampa, cor - 0.9)
+                    fim = (round(x), round(y))
+                if flor and not fundo and fim and r.uniform() < 0.62:
+                    x, y = fim
+                    for dx, dy, k in ((0, -1, 2), (-1, 0, 2), (1, 0, 1), (0, 1, 0), (-1, -1, 1)):
+                        t.ponto(x + dx, y + dy, flor, k)
+                    t.ponto(x, y, "flor_amarela" if flor != "flor_amarela" else "outono", 2 if flor != "flor_amarela" else 4)
         saida.append(t)
-    return {"quadros": saida, "pe": pe, "cx": cx, "tipo": "capim", "sombra": (larg * 0.4, 4)}
+    return {"quadros": saida, "pe": pe, "cx": cx, "tipo": "capim", "sombra": (larg * 0.42, 4)}

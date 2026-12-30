@@ -78,7 +78,7 @@ def lajes(ch, r):
         falta = r.uniform(0, 1, k)[idx]
         larg_px = np.maximum(d, 0.05) * R * 2 * math.pi / k
         junta = ((f % 1) * larg_px < 1.6) | ((d - limites[i]) * R < 1.7)
-        some = (n + d * 0.34 > 0.86) | ((falta < 0.10 + 0.28 * (i == 4)) & (i > 0))
+        some = (n + d * 0.34 > 0.97) | ((falta < 0.08 + 0.28 * (i == 4)) & (i > 0))
         m = dentro & ~some
         if i == 2:  # canaleta de runas
             ch.mat[m] = ID["pedra"]
@@ -111,6 +111,8 @@ def pintar(c, props):
     sombra_mata = np.clip((mata + 22) / 80, 0, 1)
     base = 4.35 + (g200 - 0.5) * 1.9 + (g45 - 0.5) * 2.0 + (g14 - 0.5) * 0.55 - sombra_mata * 2.2
     base += 0.4 * np.exp(-np.clip(cam, 0, None) / 40)
+    aberta = mata < -12
+    base = np.where(aberta, np.maximum(base, 3.55), base)
     base = np.clip(base, 1, 5.4)
     plano = np.rint(base)
     ch.tom[:] = plano
@@ -163,7 +165,7 @@ def pintar(c, props):
     centro = np.clip(-cam / 24, 0, 1)
     ch.tom[terra] = np.rint((3.7 + centro * 0.9 + (n2 - 0.5) * 2.1 + (g45 - 0.5) * 1.4 + (g14 - 0.5) * 0.8)[terra])
     # falhas de relva dentro da trilha
-    ilha = terra & (cam > -11) & (n2 > 0.70)
+    ilha = terra & (cam > -9) & (n2 > 0.74)
     ch.mat[ilha] = ID["relva"]
     ch.tom[ilha] = plano[ilha]
     terra &= ~ilha
@@ -220,13 +222,29 @@ def pintar(c, props):
     for k in range(2, 9):
         ch.tom[livre & desloca(face, 0, k)] -= 0.16
 
-    # tufos que avançam sobre a terra e a margem
-    contato = (ch.mat == ID["relva"]) & ndi.binary_dilation((ch.mat == ID["terra"]) | (ch.mat == ID["pedra"]), iterations=2)
-    x, y = _sorteia(r, 900000, np.where(contato, 0.5, 0))
-    b = np.clip(plano[y, x], 1, 6)
-    for i, forma in enumerate(([(0, 2, -1.2), (0, 1, 0), (0, 0, 0.4), (0, -1, 1.2)], [(0, 1, -1.2), (0, 0, 0.3), (1, -1, 1), (1, -2, 1.4)],
-                               [(0, 1, -1.2), (0, 0, 0.3), (-1, -1, 1), (-1, -2, 1.4)], [(0, 2, -1), (0, 1, 0), (1, 0, 0.9), (-1, 0, 0.7)])):
-        ch.carimbar(x[i::4], y[i::4], forma, ~livre, "relva", b[i::4])
+    # tufos que avançam sobre a terra: sobem na borda de baixo, pendem na de cima
+    eh_relva = ch.mat == ID["relva"]
+    solo = ((ch.mat == ID["terra"]) & ~face) | (ch.mat == ID["pedra"])
+    pedra_ok = ~livre
+    ys, xs = np.where(eh_relva & desloca(solo, 1, 0))  # terra logo acima
+    k = r.uniform(0, 1, len(xs)) < 0.60
+    xs, ys = xs[k], ys[k]
+    b = np.clip(plano[ys, xs], 1, 6)
+    subir = ([(0, 1, -1), (0, 0, 0), (0, -1, 0), (0, -2, 1), (0, -3, 1)], [(0, 1, -1), (0, 0, 0), (0, -1, 0), (1, -2, 1)], [(0, 1, -1), (0, 0, 0), (-1, -1, 0), (-1, -2, 1), (-2, -3, 1)],
+             [(0, 0, 0), (1, -1, 0), (1, -2, 1), (2, -3, 1), (2, -4, 1)], [(0, 0, 0), (0, -1, 1)])
+    for i, forma in enumerate(subir):
+        ch.carimbar(xs[i::5], ys[i::5], forma, pedra_ok, "relva", b[i::5])
+    ys, xs = np.where(eh_relva & desloca(solo, -1, 0))  # terra logo abaixo
+    k = r.uniform(0, 1, len(xs)) < 0.45
+    xs, ys = xs[k], ys[k]
+    b = np.clip(plano[ys, xs], 1, 6)
+    for i, forma in enumerate(([(0, 0, 0), (0, 1, 0), (0, 2, -1)], [(0, 0, 0), (0, 1, -1)], [(0, 0, 0), (1, 1, 0), (1, 2, 0), (1, 3, -1)], [(0, 0, 1), (-1, 1, 0), (-1, 2, -1)])):
+        ch.carimbar(xs[i::4], ys[i::4], forma, pedra_ok, "relva", b[i::4])
+    for lado in (-1, 1):  # laterais
+        ys, xs = np.where(eh_relva & desloca(solo, 0, -lado))
+        k = r.uniform(0, 1, len(xs)) < 0.30
+        xs, ys = xs[k], ys[k]
+        ch.carimbar(xs, ys, [(0, 1, -1), (0, 0, 0), (lado, -1, 0), (lado * 2, -2, 1), (lado * 2, -3, 1)], pedra_ok, "relva", np.clip(plano[ys, xs], 1, 6))
 
     # --- sombras projetadas, unidas numa só máscara para não escurecer em dobro
     somb = np.zeros((H, W), np.float32)
@@ -249,10 +267,12 @@ def pintar(c, props):
             v = np.clip((1.10 - d + (rr - 0.5) * 0.75) * 5, 0, 1) * 0.95
             v = np.maximum(v, np.clip((1 - np.hypot((xx - p["x"] - 3) / (rx * 0.30), (yy - p["y"]) / (ry * 0.5))) * 3, 0, 1) * 1.9)
         else:
-            v = np.clip((1.12 - d + (rr - 0.5) * 0.2) * 5, 0, 1) * 1.7
+            v = np.clip((1.12 - d + (rr - 0.5) * 0.2) * 5, 0, 1) * 1.9
         somb[y0:y1, x0:x1] = np.maximum(somb[y0:y1, x0:x1], v)
         if p["tipo"] == "casa":
             larg = rx * 1.8
+            yb = int(p["y"])
+            somb[yb - 2:yb + 7, int(p["x"] - larg / 2):int(p["x"] + larg / 2) + 6] = 1.9
             for k in range(46):
                 yk = int(p["y"] - 44 + k)
                 xa = int(p["x"] + larg / 2)
@@ -265,9 +285,9 @@ def pintar(c, props):
 
 # ------------------------------------------------------------------ camada "details"
 def detalhes():
-    """Folha 8x4 de tiles 32x32 transparentes: flores, seixos, cogumelos, folhas, gravetos."""
+    """Folha 8x8 de tiles 32x32 transparentes: flores, seixos, cogumelos, folhas, gravetos."""
     r = rng(5)
-    folha = Tela(256, 128)
+    folha = Tela(256, 256)
 
     def flor(x, y, c, grande):
         t = folha
@@ -288,13 +308,13 @@ def detalhes():
     def canto(n):
         return (n % 8) * 32, (n // 8) * 32
 
-    for c in cores:  # 0..14: três densidades por cor
-        for dens in (3, 6, 10):
+    for c in cores:  # 0..44: três densidades por cor, três desenhos de cada
+        for dens in (3, 3, 3, 6, 6, 6, 9, 9, 9):
             ox, oy = canto(i)
             for _ in range(dens):
                 flor(ox + int(r.integers(3, 28)), oy + int(r.integers(3, 27)), c, r.uniform() < 0.6)
             i += 1
-    for k in range(4):  # 15..18 seixos
+    for k in range(4):  # 45..48 seixos
         ox, oy = canto(i)
         for _ in range(3 + k):
             x, y, w = ox + r.integers(3, 24), oy + r.integers(4, 26), int(r.integers(3, 6))
@@ -302,7 +322,7 @@ def detalhes():
             folha.ret(x, y, w - 1, 1, "pedra", 6)
             folha.ret(x + 1, y + 3, w, 1, "relva", 1)
         i += 1
-    for k in range(3):  # 19..21 cogumelos
+    for k in range(3):  # 49..51 cogumelos
         ox, oy = canto(i)
         for _ in range(2 + k):
             x, y = ox + r.integers(4, 24), oy + r.integers(5, 24)
@@ -315,14 +335,14 @@ def detalhes():
             folha.ponto(x + 3, y - 1, "bruma", 6)
             folha.ret(x, y + 5, 5, 1, "relva", 1)
         i += 1
-    for k in range(4):  # 22..25 folhas caídas
+    for k in range(4):  # 52..55 folhas caídas
         ox, oy = canto(i)
         for _ in range(5 + k * 2):
             x, y, tom = ox + r.integers(2, 28), oy + r.integers(2, 28), r.integers(3, 6)
             for dx, dy, dt in ((0, 0, 0), (1, 0, 1), (1, -1, 1), (0, 1, -2), (2, 0, 0)):
                 folha.ponto(x + dx, y + dy, "outono" if k % 2 else "betula", tom + dt)
         i += 1
-    for k in range(3):  # 26..28 gravetos
+    for k in range(3):  # 56..58 gravetos
         ox, oy = canto(i)
         x, y = ox + 6, oy + 12 + k * 3
         dy = (-0.3, 0.25, 0.1)[k]
@@ -330,7 +350,7 @@ def detalhes():
         folha.linha(x, y, x + 18, y + 18 * dy, "madeira", 5)
         folha.linha(x + 8, y + 8 * dy, x + 13, y - 5, "madeira", 4)
         i += 1
-    for k in range(3):  # 29..31 folhas largas rasteiras
+    for k in range(3):  # 59..61 folhas largas rasteiras
         ox, oy = canto(i)
         for _ in range(3 + k):
             x, y = ox + r.integers(6, 25), oy + r.integers(6, 25)

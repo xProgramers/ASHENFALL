@@ -57,7 +57,7 @@ def calcular():
         d = distancia(curva(pts))
         d_cam = np.minimum(d_cam, d - meia)
         aberto = np.minimum(aberto, d - meia - 46)
-    d_cam += (n2 - 0.5) * 14 + (fino - 0.5) * 3 + (n1 - 0.5) * 10
+    d_cam += (n2 - 0.5) * 15 + (fino - 0.5) * 5 + (n1 - 0.5) * 9
     for cx, cy, rx, ry in ABERTOS:
         q = np.hypot((xx - cx) / rx, (yy - cy) / ry)
         aberto = np.minimum(aberto, (q - 1) * min(rx, ry))

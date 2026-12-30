@@ -23,17 +23,17 @@ def _musgo(t, m_topo, r, quant=0.5):
     lim = 1 - quant + (fino - 0.5) * 0.16
     m = m_topo & t.a & (n > lim)
     m &= ndi.uniform_filter(m.astype(float), 3) > 0.4
-    t.campo(0, 0, m, "relva", 2.6 + (n - lim) * 5)
+    t.campo(0, 0, m, "musgo", 2.0 + (n - lim) * 5)
     ys, xs = np.where(m)
     for i in range(len(ys) // 7):
         k = r.integers(len(ys))
         x, y = xs[k], ys[k]
-        tom = 3.4 + (n[y, x] - 1 + quant) * 6 + r.uniform(-0.8, 1.2)
-        t.ponto(x, y, "relva", tom)
-        t.ponto(x + 1, y, "relva", tom)
-        t.ponto(x + r.integers(0, 2), y - 1, "relva", tom + 0.8)
+        tom = 2.9 + (n[y, x] - 1 + quant) * 6 + r.uniform(-0.8, 1.2)
+        t.ponto(x, y, "musgo", tom)
+        t.ponto(x + 1, y, "musgo", tom)
+        t.ponto(x + r.integers(0, 2), y - 1, "musgo", tom + 0.8)
     borda = m & ~np.roll(m, -1, 0)
-    t.campo(0, 0, borda, "relva", 1.6)
+    t.campo(0, 0, borda, "musgo", 0.6)
 
 
 def pedra(semente, larg=44, alt=34, musgo=0.35, base=1.0):
@@ -51,14 +51,15 @@ def pedra(semente, larg=44, alt=34, musgo=0.35, base=1.0):
     clar = m & (ident != np.roll(ident, -1, 1)) & (luz > np.roll(luz, -1, 1) + 0.08)
     t.campo(8, 6, clar, "pedra", tons + 1.2)
     t.campo(8, 6, aresta & (luz < 0.2), "pedra", tons - 0.8)
-    for _ in range(int(larg / 16)):  # fendas
-        x, y = r.uniform(0.25, 0.75) * larg, r.uniform(0.2, 0.5) * alt
-        for _ in range(int(alt * 0.35)):
+    for _ in range(1 + int(larg > 60)):  # fendas
+        x, y = r.uniform(0.25, 0.75) * larg, r.uniform(0.25, 0.4) * alt
+        queda = r.uniform(-0.7, 0.7)
+        for _ in range(int(alt * 0.45)):
             if 0 <= int(y) < alt and 0 <= int(x) < larg and m[int(y), int(x)]:
                 t.ponto(8 + x, 6 + y, "pedra", 1)
                 t.ponto(9 + x, 6 + y, "pedra", 5)
-            x += r.uniform(-1.1, 1.1)
-            y += r.uniform(0.3, 1)
+            x += queda + r.uniform(-0.5, 0.5)
+            y += r.uniform(0.5, 1)
     topo = np.zeros((H, W), bool)
     topo[6:6 + alt, 8:8 + larg] = m & (luz > 0.35) & (yy < alt * 0.62)
     _musgo(t, topo, r, musgo)
@@ -78,8 +79,8 @@ def rochedo(semente, larg=150, alt=96):
     for i, (px, py, pw, ph) in enumerate(partes):
         p = pedra(semente * 31 + i, int(larg * pw), int(alt * ph), 0.42)["camadas"][0]
         t.colar(p, 15 + px * larg - p.w / 2 + r.uniform(-3, 3), 14 + py * alt - p.h / 2)
-    pe = 14 + alt * 0.93
-    return {"camadas": [t], "pe": pe - 4, "cx": W / 2, "tipo": "fixo", "colisao": larg * 0.4, "sombra": (larg * 0.5, alt * 0.2)}
+    pe = int(np.where(t.a.any(1))[0].max())
+    return {"camadas": [t], "pe": pe - 7, "cx": W / 2, "tipo": "fixo", "ret": (larg * 0.84, alt * 0.52), "sombra": (larg * 0.50, alt * 0.16)}
 
 
 def _bloco(t, x, y, w, h, r, rampa="pedra", tom=4.0, topo=0):
@@ -313,7 +314,7 @@ def tronco_caido(semente=1, larg=96):
     t.ret(x0 + 26, cy - raio - 7, 6, 10, "madeira", 3)
     t.ret(x0 + 26, cy - raio - 8, 6, 2, "madeira", 6)
     yy = np.mgrid[0:H, 0:W][0]
-    _musgo(t, t.a & (yy < cy - 1), r, 0.55)
+    _musgo(t, t.a & (yy < cy - 3), r, 0.42)
     for i in range(4):  # cogumelos
         x, y = x0 + 44 + i * 6 + r.integers(-1, 2), cy + 3 + r.integers(-3, 4)
         t.ret(x, y, 5, 2, "telha", 5)
@@ -679,7 +680,7 @@ def casa(semente=1, larg=176, telha="telha", porta=0.5, janelas=(0.2, 0.82), cha
     mm[ytel + 30:ytel + tel - 4, :] = True
     n = ruido(H, W, 22, r, 3)
     m = mm & t.a & (n > 0.76) & (np.mgrid[0:H, 0:W][1] < x0 + larg * 0.35)
-    t.campo(0, 0, m, "relva", 3 + (n - .76) * 12)
+    _musgo(t, m, r, 0.9)
     t.contorno(telha, 0)
     # trepadeira no canto
     tuf = [(x0 + larg - 6 + r.normal(0, 5), pe - 6 - k * 7, 9 - k * 0.45) for k in range(12)]

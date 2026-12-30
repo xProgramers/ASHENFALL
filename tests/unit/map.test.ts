@@ -27,7 +27,7 @@ function inundar(m: MapDef) {
   const fila = [cel(m.playerSpawn)];
   visto[fila[0] ?? 0] = 1;
   for (let n = fila.pop(); n !== undefined; n = fila.pop()) {
-    for (const v of [n - 1, n + 1, n - cols, n + cols]) if (aberto[v] && !visto[v]) { visto[v] = 1; fila.push(v); }
+    for (const v of [n - 1, n + 1, n - cols, n + cols, n - cols - 1, n - cols + 1, n + cols - 1, n + cols + 1]) if (aberto[v] && !visto[v]) { visto[v] = 1; fila.push(v); }
   }
   return { cols, rows, aberto, visto, alcanca: (p: Vec2) => visto[cel(p)] === 1 };
 }

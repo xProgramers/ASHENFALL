@@ -9,8 +9,8 @@ const CULL_MARGIN = 64;
 const HERO_HEIGHT = 128;
 const FADED_ALPHA = 0.36;
 const WATER_FPS = 8, FIRE_FPS = 11;
-/** Bits que o Tiled usa para espelhar ou girar o tile. */
-const GID_MASK = 0x1fffffff;
+/** O Tiled guarda espelhamento e giro nos bits altos do número do tile. */
+const GID_MASK = 0x1fffffff, GID_FLIP_X = 0x80000000;
 
 interface Prop {
   kind: string; x: number; y: number;
@@ -72,8 +72,12 @@ export class WorldView {
     const map = this.scene.make.tilemap({ data: rows, tileWidth: size, tileHeight: size });
     const tiles = map.addTilesetImage(key, key, size, size, 0, 0);
     if (!tiles) return;
-    map.createLayer(0, tiles, 0, 0)?.setScale(ART_SCALE).setDepth(depth);
+    const layer = map.createLayer(0, tiles, 0, 0)?.setScale(ART_SCALE).setDepth(depth);
     this.maps.push(map);
+    data.forEach((g, i) => {
+      const tile = g & GID_FLIP_X ? layer?.getTileAt(i % cols, Math.floor(i / cols)) : null;
+      if (tile) tile.flipX = true;
+    });
   }
 
   private addProp(o: TmjObject, kind: string, meta: ReadonlyMap<string, unknown>): void {

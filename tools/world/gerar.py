@@ -14,6 +14,7 @@ from tracado import BOSQUE, CLAREIRA, COLS, H, INICIO, LADO, LINS, PONTE, RUINA,
 from util import recortar, rng, ruido
 
 SAIDA = Path(__file__).resolve().parents[2] / "public" / "assets" / "world"
+ESPELHO = 0x80000000  # bit do Tiled para espelhar na horizontal
 RAIO_JOGADOR = 9  # px de arte (18 unidades de mundo)
 
 
@@ -34,10 +35,10 @@ def catalogo():
     c["arbusto6"] = A.arbusto(52, 50, 36, "betula")
     for i in range(3):
         c[f"samambaia{i + 1}"] = A.samambaia(60 + i, 40 + i * 5)
-    for i, (l, a, n) in enumerate([(22, 20, 20), (28, 24, 28), (18, 16, 15)]):
+    for i, (l, a, n) in enumerate([(22, 19, 10), (28, 23, 13), (17, 14, 8), (24, 26, 11), (32, 18, 15)]):
         c[f"capim{i + 1}"] = A.capim(70 + i, l, a, n)
     for i, f in enumerate(["flor_lilas", "flor_amarela", "flor_branca", "flor_azul"]):
-        c[f"florido{i + 1}"] = A.capim(80 + i, 22, 20, 18, flor=f)
+        c[f"florido{i + 1}"] = A.capim(80 + i, 23, 20, 11, flor=f)
     for i in range(2):
         c[f"taboa{i + 1}"] = P.taboa(90 + i)
     for i, (l, a) in enumerate([(44, 34), (30, 24), (64, 48), (36, 26), (52, 38)]):
@@ -74,6 +75,8 @@ class Cena:
         rx, ry = p.get("sombra") or (10, 6)
         if p["tipo"] == "arvore":
             rx, ry = p["colisao"] + 6, p["colisao"] + 4
+        if nome.startswith(("rochedo", "muro")):
+            self.marca(x, y + 14, rx + 16, ry + 46)
         self.marca(x, y, rx + 4, ry + 6)
 
     def marca(self, x, y, rx, ry):
@@ -110,7 +113,7 @@ def povoar(cat, c):
     s.por("lampiao", 296, 1048)
     s.por("lampiao", 516, 1006)
     s.por("placa", 604, 868)
-    s.por("toco", 512, 1112)
+    s.por("toco", 560, 1096)
     s.por("tronco", 598, 1150)
     # horta cercada ao sul do vilarejo
     for i in range(3):
@@ -119,7 +122,7 @@ def povoar(cat, c):
     s.por("cerca_v", 137, 1222)
     s.por("cerca1", 640, 1034)
     s.por("cerca2", 706, 1034)
-    s.por("carvalho2", 396, 1204)
+    s.por("carvalho2", 486, 1232)
     s.por("betula1", 88 + 20, 1068)
     s.por("betula2", 690, 1138)
     # ponte
@@ -172,7 +175,7 @@ def povoar(cat, c):
     s.por("rochedo2", bx + 168, by - 48)
     s.por("ossos", bx + 14, by - 30)
     # pedras grandes que marcam curvas
-    s.por("rochedo1", 1146, 786)
+    s.por("rochedo1", 1130, 792)
     s.por("rochedo2", 770, 560)
     s.por("pedra3", 748, 900)
     s.por("pedra5", 1120, 566)
@@ -187,7 +190,7 @@ def povoar(cat, c):
         x, y = int(r.integers(-20, W + 20)), int(r.integers(10, H + 120))
         xi, yi = min(W - 1, max(0, x)), min(H - 1, max(0, y))
         d = mata[yi, xi] + max(0, y - H + 1)
-        if d < 15 or rio[yi, xi] < 26:
+        if d < 15 or rio[yi, xi] < 26 or s.ocup[yi, xi]:
             continue
         esp = 58 + dens[yi, xi] * 26 + (16 if d > 150 else 0)
         if any((x - a) ** 2 + ((y - b) * 1.25) ** 2 < max(esp, q) ** 2 for a, b, q in postos):
@@ -255,16 +258,16 @@ def povoar(cat, c):
         dist_ini = math.hypot(x - INICIO[0], y - INICIO[1])
         if dist_ini < 46:
             continue
-        chance = np.clip((mancha[y, x] - 0.50) * 3.4, 0.0, 0.95) * (0.22 if miolo[y, x] else 1)
+        chance = np.clip((mancha[y, x] - 0.56) * 3.6, 0.0, 0.9) * (0.22 if miolo[y, x] else 1)
         chance = max(chance, 0.30 if mata[y, x] > -20 else 0)
         if r.uniform() > chance:
             continue
         if flores[y, x] > 0.60 and r.uniform() < 0.6:
             nome = f"florido{1 + int(np.clip((qual[y, x] - 0.25) * 8, 0, 3))}"
         else:
-            nome = f"capim{int(r.integers(1, 4))}"
+            nome = f"capim{int(r.integers(1, 6))}"
         s.por(nome, x, y)
-        s.ocup[max(0, y - 9):y + 9, max(0, x - 11):x + 11] = True
+        s.ocup[max(0, y - 8):y + 8, max(0, x - 12):x + 12] = True
     return s
 
 
@@ -504,19 +507,19 @@ def main():
             if rio < 22 or ruina:
                 pass
             elif m > 0:
-                q = int(r.choice([22, 23, 24, 25, 26, 27, 28, 19, 20, 29, 30])) if u < 0.45 else -1
+                q = int(r.integers(49, 62)) if u < 0.45 else -1
             elif cam < 14:
-                q = int(r.integers(15, 19)) if u < 0.20 and cam < -8 else -1
-            elif mfl[y, x] > 0.55 and u < 0.75:
+                q = int(r.integers(45, 49)) if u < 0.06 and cam < -8 else -1
+            elif mfl[y, x] > 0.55 and u < 0.72:
                 cor = int(np.clip(qual[y, x] * 7 - 1 + r.normal(0, 0.5), 0, 4))
-                q = cor * 3 + int(np.clip((mfl[y, x] - 0.55) * 14 + r.uniform(-0.5, 0.7), 0, 2))
+                q = cor * 9 + int(np.clip((mfl[y, x] - 0.55) * 14 + r.uniform(-0.5, 0.7), 0, 2)) * 3 + int(r.integers(3))
             elif u < 0.17:
-                q = int(r.choice([0, 3, 15, 16, 22, 24, 27, 19, 29, 30, 31]))
+                q = int(r.choice([0, 1, 9, 10, 45, 46, 52, 54, 57, 49, 59, 60, 61]))
             det.append(q)
 
     formas = tapar_bolsoes(colisoes(cat, c, cena.itens))
 
-    fg_det, fg_prop = 1 + COLS * LINS, 1 + COLS * LINS + 32
+    fg_det, fg_prop = 1 + COLS * LINS, 1 + COLS * LINS + 64
     nomes = list(cat)
     gid = {n: fg_prop + i for i, n in enumerate(nomes)}
     oid = [0]
@@ -544,7 +547,7 @@ def main():
         return obj(name=nome, type="spawn", x=x, y=y, point=True, properties=[
             prop("enemyId", "string", "goblin"), prop("maxAlive", "int", qtd), prop("respawnMs", "int", 12000), prop("radius", "float", raio)])
 
-    o_spawn = [area("acampamento", CLAREIRA[0] + 10, CLAREIRA[1] + 20, 130, 4), area("santuario", RUINA[0] + 6, RUINA[1] + 62, 80, 1), area("bosque", BOSQUE[0], BOSQUE[1] + 34, 90, 2)]
+    o_spawn = [area("acampamento", CLAREIRA[0] + 10, CLAREIRA[1] + 20, 130, 4), area("santuario", RUINA[0] + 6, RUINA[1] + 88, 74, 1), area("bosque", BOSQUE[0], BOSQUE[1] + 34, 90, 2)]
     o_jog = [obj(name="inicio", type="player", x=INICIO[0], y=INICIO[1], point=True)]
 
     # efeitos: luzes, fumaça, feixes de sol e reflexos da água
@@ -593,10 +596,10 @@ def main():
         "properties": [prop("id", "string", "greenfall-01"), prop("nome", "string", "Vale de Greenfall")],
         "tilesets": [
             {"firstgid": 1, "name": "ground", "image": "ground.png", "imagewidth": W, "imageheight": H, "tilewidth": LADO, "tileheight": LADO, "columns": COLS, "tilecount": COLS * LINS, "margin": 0, "spacing": 0},
-            {"firstgid": fg_det, "name": "details", "image": "details.png", "imagewidth": 256, "imageheight": 128, "tilewidth": LADO, "tileheight": LADO, "columns": 8, "tilecount": 32, "margin": 0, "spacing": 0},
+            {"firstgid": fg_det, "name": "details", "image": "details.png", "imagewidth": 256, "imageheight": 256, "tilewidth": LADO, "tileheight": LADO, "columns": 8, "tilecount": 64, "margin": 0, "spacing": 0},
             ts_props],
         "layers": [
-            tiles(1, "ground", list(range(1, COLS * LINS + 1))), tiles(2, "details", [0 if q < 0 else fg_det + q for q in det]),
+            tiles(1, "ground", list(range(1, COLS * LINS + 1))), tiles(2, "details", [0 if q < 0 else (fg_det + q) | (ESPELHO if r.uniform() < 0.5 else 0) for q in det]),
             grupo(3, "props", o_props), grupo(4, "collision", o_col), grupo(5, "spawns", o_spawn), grupo(6, "player", o_jog), grupo(7, "effects", ef)],
     }
     (SAIDA / "greenfall-01.tmj").write_text(json.dumps(tmj, separators=(",", ":"), ensure_ascii=False, default=lambda o: o.item()))
