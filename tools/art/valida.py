@@ -1,0 +1,45 @@
+"""Confere atlas x manifesto e mede deslize do pé e alcance dos golpes. valida.py [pasta] [ids...]"""
+import sys, os, json, numpy as np
+sys.dont_write_bytecode = True; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from PIL import Image
+AQ = os.path.dirname(os.path.abspath(__file__)); dest = sys.argv[1] if len(sys.argv) > 1 else os.path.join(AQ, '../../public/assets/characters'); erros = 0
+def erro(*a):
+    global erros; erros += 1; print('ERRO', *a)
+from clipes import clipes
+from render3d import ESCALA, GIRO, PITCH, ALTO, ANC, Q
+from esqueleto import Rz, IDX
+import modelos
+def tela(p): r = np.radians(PITCH); return np.array([p[0], -(p[1] * np.sin(r) + p[2] * ALTO * np.cos(r))]) * ESCALA
+for id in sys.argv[2:] or ['hero-m', 'hero-f', 'goblin']:
+    m = json.load(open(f'{dest}/{id}.json')); nomes = {f'{c}/{d}/{i:02d}' for c, v in m['clips'].items() for d in m['dirs'] for i in range(v['frames'])}
+    for cam in ('body', 'weapon'):
+        if cam not in m: continue
+        at = json.load(open(f"{dest}/{m[cam]['atlas']}")); im = Image.open(f"{dest}/{m[cam]['image']}"); A = np.asarray(im.convert('RGBA'))[..., 3]
+        if set(at['frames']) != nomes: erro(id, cam, 'nomes diferentes', len(set(at['frames']) ^ nomes))
+        if im.size != (at['meta']['size']['w'], at['meta']['size']['h']) or max(im.size) > 4096: erro(id, cam, im.size)
+        vazio = 0
+        for n, f in at['frames'].items():
+            r, s = f['frame'], f['spriteSourceSize']
+            if r['x'] + r['w'] > im.width or r['y'] + r['h'] > im.height or s['x'] + s['w'] > Q or s['y'] + s['h'] > Q or f['sourceSize'] != {'w': Q, 'h': Q}: erro(id, cam, n, 'retângulo')
+            v = A[r['y']:r['y'] + r['h'], r['x']:r['x'] + r['w']].max() < 40; vazio += v
+            if v and cam == 'body': erro(id, n, 'vazio')
+            if r['w'] > 1 and (s['x'] == 0 or s['y'] == 0 or s['x'] + s['w'] == Q or s['y'] + s['h'] == Q): erro(id, cam, n, 'encosta na borda do quadro')
+        print(id, cam, im.size, len(at['frames']), 'quadros;', vazio, 'escondidos')
+    for c, v in m['clips'].items():
+        if 'activeFrame' in v and not 0 < v['activeFrame'] < v['recoveryFrame'] < v['frames']: erro(id, c, 'fases')
+    # pé: posição da bola do pé na tela + deslocamento do personagem deve ser constante durante o apoio
+    sk = modelos.Esqueleto(ombx=21) if id != 'goblin' else modelos.goblin()['sk']; C = clipes(id)
+    for c in ('walk', 'run'):
+        pior = 0
+        for d, vt in dict(S=(0, 1), SE=(.7071, .7071), E=(1, 0), NE=(.7071, -.7071), N=(0, -1)).items():
+            G = Rz(np.radians(GIRO[d])); n = 60; ant = {}
+            for i in range(n + 1):
+                t = i / n * C[c].T; q = C[c].f(t % C[c].T, d); RR, PP = sk.arr(sk.pose(q))
+                for L in 'LR':
+                    b = IDX['pe' + L]; p = G @ (PP[b] + RR[b] @ np.array([0, -sk.bola, -sk.torn])); s = tela(p) + np.array(vt) * C[c].passada * i / n
+                    apoio = q['p' + L][2] == 0 and q['p' + L][3] >= 0
+                    if apoio and L in ant: pior = max(pior, np.linalg.norm(s - ant[L]))
+                    if apoio: ant.setdefault(L, s)
+                    else: ant.pop(L, None)
+        print(f'  {id} {c}: passada {C[c].passada}px, deslize máx. do pé no apoio {pior:.2f}px')
+print('ERROS:', erros); sys.exit(bool(erros))
