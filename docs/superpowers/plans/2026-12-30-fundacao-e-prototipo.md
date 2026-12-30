@@ -19,7 +19,7 @@
 - TypeScript 6.0, não 7.1: o typescript-eslint ainda exige `<6.1`.
 - Tiles de 32 px exibidos em 2× (64 unidades). Personagem ~128 px, em quadro de 256 px.
 - Arma em **camada pré-recortada** pela oclusão do corpo, em vez de ponto de encaixe: mesma independência do corpo, sem erro de profundidade.
-- Golpes seguem a mira do mouse; o corpo olha para o movimento quando não está atacando.
+- Golpes e olhar seguem o alvo marcado, mesmo recuando ou andando de lado (pedido do usuário após testar a 0.1.1); sem inimigo por perto, os golpes vão para o cursor e o corpo olha para o movimento.
 - Contra-ataque: bloqueio nos primeiros 150 ms atordoa o inimigo e fortalece o próximo golpe.
 
 ## Casos que o PRD não cita e serão testados

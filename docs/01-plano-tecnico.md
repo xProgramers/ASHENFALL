@@ -34,7 +34,7 @@ O mesmo código que roda o combate no jogo roda, sem tela, nos simuladores de ba
 | 5 | **Shift como esquiva** (pedido do usuário após testar o protótipo; antes era bloqueio). No Windows, apertar Shift cinco vezes seguidas abre o aviso das Teclas de Aderência e tira o foco do jogo. | Esquiva em Shift; bloqueio no **botão direito** ou Espaço. O jogo pausa sozinho se perder o foco. O README explica como desligar o atalho do Windows. |
 | 6 | **Queda de energia ou travamento** pode corromper um arquivo sendo gravado. | Gravação em arquivo temporário e troca só no final, com cópias anteriores para recuperação. |
 | 7 | **Fallback sem WebGL.** No Phaser 4 o Canvas está obsoleto e não tem os recursos visuais novos. | Todos usam o mesmo motor gráfico embutido. Canvas fica só como reserva, sem iluminação e com aviso. |
-| 8 | **Personagem HD + cenário em pixel** podem parecer jogos diferentes. | Regras de harmonização (§5) e um teste visual **antes** de produzir arte em volume. |
+| 8 | **Personagens em pixel art** (pedido do usuário após testar a 0.1.1; antes eram HD e destoavam do cenário). | Personagens na mesma grade do cenário: 1 pixel de arte = 2 unidades do mundo; herói com ~56 px de altura. |
 
 ## 3. Tecnologias
 

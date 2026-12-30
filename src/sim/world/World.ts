@@ -15,7 +15,7 @@ import { xpToNext } from '../progression/levels';
 export const STEP_MS = 1000 / 60;
 const CORPSE_MS = 2600;
 /** Distância mínima do jogador para um inimigo surgir: fora da tela na maioria dos casos. */
-const SPAWN_CLEARANCE = 520;
+const SPAWN_CLEARANCE = 600;
 /** Folga visual entre corpos: os sprites são mais largos que o raio de colisão. */
 const ENEMY_SPACING = 1.7;
 const PLAYER_SPACING = 1.3;
@@ -23,7 +23,7 @@ const PLAYER_SPACING = 1.3;
  * O corpo desenhado sobe a partir dos pés, e o projétil voa à altura do peito. Para acertar onde se vê o corpo,
  * o alvo do projétil é uma coluna em volta do peito: estes são os centros dela, em relação aos pés.
  */
-const BODY_OFFSETS = [-32, -4, 24] as const;
+const BODY_OFFSETS = [-22, -4, 14] as const;
 /** Fração do empurrão perdida por segundo (decaimento exponencial). */
 const KNOCK_DECAY = 9;
 
@@ -213,7 +213,7 @@ export class World {
     }, this.rng);
     const amount = blocked ? Math.max(1, Math.round(raw * (1 - pd.block.reduction))) : raw;
     t.hp = Math.max(0, t.hp - amount);
-    if (targetIsPlayer) this.sinceHurtMs = 0;
+    if (targetIsPlayer) { this.sinceHurtMs = 0; if (source.kind === 'enemy') this.controller.targeting.onHurtBy(source); }
     t.hitstopMs = Math.max(t.hitstopMs, e.hitstopMs);
     if (melee) melee.hitstopMs = Math.max(melee.hitstopMs, e.hitstopMs);
     this.emit({

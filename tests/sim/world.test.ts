@@ -101,8 +101,8 @@ describe('ciclo de vida', () => {
   });
   it('morrer com projétil no ar e renascer não causa dano fantasma', () => {
     const r = new Rig();
-    r.goblin(60);
     r.step({ skillPressed: 1, aim: { x: 0, y: 1000 } }); r.run(260);
+    r.goblin(60);
     expect(r.world.projectiles.size).toBe(1);
     r.p.hp = 1;
     for (let i = 0; i < 1200 && r.p.state !== 'dead'; i++) r.step({ aim: { x: 0, y: 0 } });
@@ -145,7 +145,7 @@ describe('progressão', () => {
 describe('dados', () => {
   it('ajustar uma cópia não altera as outras', () => {
     const a = createGameData(); a.player.runSpeed = 1;
-    expect(createGameData().player.runSpeed).toBe(230);
+    expect(createGameData().player.runSpeed).toBe(245);
   });
   it('ângulos viram as direções certas', () => {
     expect([0, 90, 180, -90, 45, 135, -45, -135].map((d) => angleToDir((d * Math.PI) / 180)))

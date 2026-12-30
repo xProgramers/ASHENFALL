@@ -6,7 +6,7 @@ const TEX = { ground: 'world-ground', details: 'world-details', props: 'world-pr
 const DEPTH = { ground: -30, details: -29, water: -20, flat: -10 } as const;
 /** Folga ao redor da câmera, para nada surgir na borda da tela. */
 const CULL_MARGIN = 64;
-const HERO_HEIGHT = 128;
+const HERO_HEIGHT = 112;
 const FADED_ALPHA = 0.36;
 const WATER_FPS = 8, FIRE_FPS = 11;
 /** O Tiled guarda espelhamento e giro nos bits altos do número do tile. */
@@ -20,6 +20,12 @@ interface Prop {
   crown: Phaser.GameObjects.Image | null;
   frames: string[]; frame: number;
   alpha: number; shown: boolean; seed: number;
+}
+
+export function crispTexture(scene: Phaser.Scene, key: string): void {
+  const r = scene.renderer, t = scene.textures.get(key);
+  if (r instanceof Phaser.Renderer.WebGL.WebGLRenderer && r.standardDerivativesExtension !== null) t.setSmoothPixelArt(true);
+  else t.setFilter(Phaser.Textures.FilterMode.NEAREST);
 }
 
 /** Desenha o cenário. Só lê a posição do jogador; não conhece as regras do jogo. */
@@ -54,15 +60,9 @@ export class WorldView {
     this.ambience = new Ambience(scene, effects);
   }
 
-  /** Pixels grandes nítidos e sem tremer com a câmera em posição fracionada; os personagens seguem com filtro linear. */
+  /** Pixels grandes nítidos e sem tremer com a câmera em posição fracionada. */
   private crispTextures(): void {
-    const r = this.scene.renderer;
-    const smooth = r instanceof Phaser.Renderer.WebGL.WebGLRenderer && r.standardDerivativesExtension !== null;
-    for (const k of Object.values(TEX)) {
-      const t = this.scene.textures.get(k);
-      if (smooth) t.setSmoothPixelArt(true);
-      else t.setFilter(Phaser.Textures.FilterMode.NEAREST);
-    }
+    for (const k of Object.values(TEX)) crispTexture(this.scene, k);
   }
 
   private addTiles(data: readonly number[] | undefined, cols: number, size: number, key: string, firstgid: number, depth: number): void {

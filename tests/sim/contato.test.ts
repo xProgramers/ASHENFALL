@@ -16,11 +16,11 @@ function shoot(r: Rig, aim: Vec2, ms = 1200) { r.step({ skillPressed: 1, aim });
 
 describe('projétil contra inimigo fora de combate', () => {
   for (const [dx, dy] of [[300, 0], [-600, 0], [0, 300], [0, -300], [210, 210]] as const) {
-    for (const height of [10, 40, 70, 95]) {
+    for (const height of [10, 30, 50, 70]) {
       it(`acerta mirando a ${height} px dos pés, alvo em (${dx}, ${dy})`, () => {
         const r = new Rig(), g = unaware(r, { x: 1000 + dx, y: 1000 + dy });
-        // O jogo soma 40 ao cursor: mirar no peito é mirar nos pés.
-        shoot(r, { x: 1000 + dx, y: 1000 + dy - height + 40 }, 1000);
+        // O jogo soma 32 ao cursor: mirar no peito é mirar nos pés.
+        shoot(r, { x: 1000 + dx, y: 1000 + dy - height + 32 }, 1000);
         expect(r.count('hit')).toBe(1);
         expect(g.mode).toBe('chase');
       });
@@ -28,9 +28,11 @@ describe('projétil contra inimigo fora de combate', () => {
   }
   it('não acerta quem está claramente fora da trajetória', () => {
     const r = new Rig();
-    unaware(r, { x: 1300, y: 1110 });
-    shoot(r, { x: 2000, y: 1000 });
-    expect(r.count('hit')).toBe(0);
+    const near = unaware(r, { x: 1300, y: 1110 });
+    unaware(r, { x: 1600, y: 1000 });
+    shoot(r, { x: 1600, y: 1000 }, 1000);
+    expect(r.count('hit')).toBe(1);
+    expect(near.actor.hp).toBe(near.actor.maxHp);
   });
   it('ferido fora do território, persegue em vez de voltar e se curar', () => {
     const r = new Rig(), g = unaware(r, { x: 1650, y: 1000 }, { x: 2900, y: 1000 });

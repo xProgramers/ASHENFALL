@@ -14,8 +14,8 @@ const json = (f: string) => JSON.parse(readFileSync(`${DIR}/${f}`, 'utf8')) as u
 
 describe.each(Object.entries(NEEDS))('arte de %s', (id, clips) => {
   const m = json(`${id}.json`) as CharacterManifest;
-  it('tem todos os quadros que o manifesto promete, nas duas camadas', () => {
-    for (const layer of [m.body, m.weapon]) {
+  it('tem todos os quadros que o manifesto promete, em todas as camadas', () => {
+    for (const layer of [m.body, m.legs, m.weapon]) {
       if (!layer) continue;
       expect(existsSync(`${DIR}/${layer.image}`)).toBe(true);
       const { frames } = json(layer.atlas) as { frames: Record<string, unknown> };

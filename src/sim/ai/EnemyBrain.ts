@@ -35,6 +35,7 @@ export class EnemyBrain {
     this.flank = w.rng.next() < 0.5 ? -1 : 1;
   }
 
+  get fighting(): boolean { return this.mode === 'chase'; }
   canStagger(): boolean { return this.immunityMs <= 0; }
   staggered(): void { this.immunityMs = this.def.staggerImmunityMs; }
   onHurt(): void { this.unseenMs = 0; this.provokedMs = PROVOKED_MS; if (this.mode !== 'chase') this.alert(); }

@@ -2,8 +2,8 @@
 import numpy as np
 from escultura import ruido
 from esqueleto import IDX, Rz
-import modelos, pintura
-from render3d import Cena, camera
+import modelos, pixel
+from render3d import Cena, camera, Q, VQ, ANC
 
 class Malhao:
     """várias peças numa malha só"""
@@ -25,31 +25,39 @@ class Malhao:
             b = s.bi[:, k]; out = out + s.bw[:, k:k + 1] * (np.einsum('nij,nj->ni', RR[b], V - P0[b]) + PP[b])
         return np.concatenate([out] + [p.malha(x) for p, x in zip(s.panos, X)])
 
-class Personagem:
-    def __init__(s, id, threads=1):
-        s.m = modelos.constroi(id); s.sk = s.m['sk']; mats = {}
-        s.corpo = Malhao(s.m['pecas'], s.m['panos'], mats); s.arma = Malhao(s.m['arma'], [], mats) if s.m['arma'] else None
-        s.cam = camera(id); s.fino = id != 'goblin'; s.capas = [mats[m] for m in ('capa_pano',) if m in mats]
-        s.cena = Cena(s.cam, threads); s.cena.malha('corpo', s.corpo.V, s.corpo.T, s.corpo.cor, s.corpo.dados)
-        if s.arma: s.cena.malha('arma', s.arma.V, s.arma.T, s.arma.cor, s.arma.dados)
-    def quadro(s, RR, PP, X, giro):
-        """devolve (corpo RGBA, arma RGBA ou None); a arma já sai recortada pelo corpo"""
-        G = Rz(np.radians(giro)); P0 = s.sk.P0
-        s.cena.atualiza('corpo', s.corpo.posa(RR, PP, P0, X) @ G.T); gc = s.cena.tira('corpo')
-        A, rc = pintura.aplica(gc, s.cam.vis, fino=s.fino, capas=s.capas); corpo = pintura.reduz(A, rc)
-        if not s.arma: return corpo, None
-        s.cena.atualiza('arma', s.arma.posa(RR, PP, P0, []) @ G.T); ga = s.cena.tira('arma')
-        A, rc = pintura.aplica(ga, s.cam.vis, 1.1)
-        if A is not None:
-            # oclusão: some onde o corpo está na frente; o traço da arma também respeita o corpo
-            from scipy import ndimage as nd
-            z = ga['z'][rc]; d, (iy, ix) = nd.distance_transform_edt(~ga['a'][rc], return_indices=True)
-            A = A * (z[iy, ix] < gc['z'][rc] + .3)[..., None]
-        return corpo, pintura.reduz(A, rc)
+PERNAS = ('coxaL', 'coxaR', 'canelaL', 'canelaR', 'peL', 'peR')
+# Em pixels, cabeça, mãos e botas precisam de volume para ler: fator de cada osso em torno da própria junta.
+VOLUME = dict(heroi=dict(cabeca=1.56, mecha=1.56, maoL=1.4, maoR=1.4, peL=1.22, peR=1.22), goblin=dict(cabeca=1.10, mecha=1.10, orelhaL=1.10, orelhaR=1.10, maoL=1.15, maoR=1.15))
 
-def compoe(c, a, fundo=None):
-    c = c.astype(float) / 255; o = c.copy(); o[..., :3] *= o[..., 3:]
-    if a is not None:
-        a = a.astype(float) / 255; o = np.dstack([a[..., :3] * a[..., 3:], a[..., 3:]]) + o * (1 - a[..., 3:])
-    if fundo is not None: return np.rint((o[..., :3] + np.asarray(fundo) * (1 - o[..., 3:])) * 255).clip(0, 255).astype(np.uint8)
-    al = o[..., 3:]; return np.rint(np.dstack([o[..., :3] / np.maximum(al, 1e-6), al]) * 255).clip(0, 255).astype(np.uint8)
+class Personagem:
+    """camadas: pernas (só nos heróis, para correr numa direção e golpear em outra), corpo e arma"""
+    def __init__(s, id, threads=1):
+        s.m = modelos.constroi(id); s.sk = s.m['sk']; mats = {}; vol = VOLUME['goblin' if id == 'goblin' else 'heroi']; P0 = s.sk.P0
+        for p in s.m['pecas']:
+            f = np.stack([np.full(len(p.V), vol.get(b, 1.0)) for b in p.ossos[:2]], 1); f = (f * p.w).sum(1, keepdims=True); p.V = P0[IDX[p.ossos[0]]] + (p.V - P0[IDX[p.ossos[0]]]) * f
+        for p in s.m['arma'] or []: c = P0[IDX['maoR']] + (0, 0, -s.sk.mao); p.V = c + (p.V - c) * (2.0, 1.12, 1.75)
+        perna = [p for p in s.m['pecas'] if p.ossos[0] in PERNAS] if id != 'goblin' else []; resto = [p for p in s.m['pecas'] if not any(p is q for q in perna)]
+        s.partes = dict(corpo=Malhao(resto, s.m['panos'], mats))
+        if perna: s.partes['pernas'] = Malhao(perna, [], mats)
+        if s.m['arma']: s.partes['arma'] = Malhao(s.m['arma'], [], mats)
+        s.humano = id != 'goblin'; s.cam = camera(id); s.mats = mats; s.pele = [i for n, i in mats.items() if n.startswith(('pele', 'rosto', 'mao', 'cabeca', 'braco', 'perna')) and not n.startswith('pele_animal')]
+        s.olhos = [i for n, i in mats.items() if 'olho' in n]; s.cena = Cena(s.cam, threads)
+        for n, m in s.partes.items(): s.cena.malha(n, m.V, m.T, m.cor, m.dados)
+    def quadro(s, RR, PP, X, giro, inteiro=False):
+        """devolve {corpo, pernas, arma: RGBA} e a posição do quadril no quadro. inteiro: as pernas vão desenhadas no corpo (rolamento, morte)"""
+        G = Rz(np.radians(giro)); P0 = s.sk.P0; t = {}
+        for n, m in s.partes.items():
+            s.cena.atualiza(n, m.posa(RR, PP, P0, X if n == 'corpo' else []) @ G.T); t[n] = pixel.pinta(s.cena.tira(n), s.pele, {i: 3.0 for i in s.olhos}, s.humano)
+        if inteiro and 'pernas' in t:
+            c, q = t['corpo'], t['pernas']; f = q['z'] < c['z']
+            for k in ('cor', 'a', 'z', 'mat'): c[k] = np.where(f[..., None] if k == 'cor' else f, q[k], c[k])
+            t['pernas'] = dict(cor=c['cor'] * 0, a=c['a'] & False, z=c['z'] * 0 + 1e4, mat=c['mat'] * 0)
+        out, z = {}, 1e4
+        for n in ('corpo', 'pernas', 'arma'):
+            if n not in t: continue
+            im, zi = pixel.traca(t[n], olhos=s.olhos)
+            if n == 'arma': im[zi > z + 1] = 0      # o que o corpo cobre já sai recortado
+            out[n] = im; z = np.minimum(z, zi)
+        h = G @ PP[IDX['pelvis']]; k = s.cam.escala * Q / VQ
+        return out, (h[0] * k + ANC[0] * Q, ANC[1] * Q - (h[1] * s.cam.seno + h[2] * s.cam.alto * s.cam.cosseno) * k)
+

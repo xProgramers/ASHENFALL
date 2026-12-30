@@ -29,7 +29,8 @@ async function loadHero(gender: Gender): Promise<Hero> {
   const manifest = await loadJson<CharacterManifest>(`${FOLDER}hero-${gender === 'male' ? 'm' : 'f'}.json`);
   const idle = manifest.clips.idle;
   if (!idle) throw new Error(`${manifest.id}: sem clipe idle`);
-  const layers = [await loadLayer(manifest.body)];
+  const layers = manifest.legs ? [await loadLayer(manifest.legs)] : [];
+  layers.push(await loadLayer(manifest.body));
   // A arma é um extra: se faltar, o corpo ainda aparece.
   if (manifest.weapon) await loadLayer(manifest.weapon).then((l) => layers.push(l), () => undefined);
   return { manifest, idle, layers };

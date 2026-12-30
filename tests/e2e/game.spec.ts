@@ -185,7 +185,7 @@ test('dez minutos de luta simulada, sem desenhar, não acumulam objetos nem mem�
       if (i % 1800 === 1000) w.player.pos = { ...w.map.playerSpawn };
       w.player.hp = w.player.maxHp; w.mana = w.maxMana;
       const foe = [...w.enemies.values()].find((e) => e.actor.state !== 'dead' && Math.hypot(e.actor.pos.x - w.player.pos.x, e.actor.pos.y - w.player.pos.y) < 110);
-      input.consume = () => ({ move: { x: 0, y: 0 }, aim: foe?.actor.pos ?? { x: 0, y: 0 }, attack: !!foe, block: false, attackPressed: false, dodgePressed: false, skillPressed: null });
+      input.consume = () => ({ move: { x: 0, y: 0 }, aim: foe?.actor.pos ?? { x: 0, y: 0 }, attack: !!foe, block: false, attackPressed: false, dodgePressed: false, targetPressed: false, skillPressed: null });
       // Atualiza tudo menos o desenho: sem placa de vídeo, desenhar 36 mil quadros levaria muito tempo.
       g.scene.update(t += 1000 / 60, 1000 / 60);
     }

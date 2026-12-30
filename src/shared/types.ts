@@ -68,4 +68,10 @@ export interface CharacterManifest {
   body: { image: string; atlas: string };
   /** Mesmos nomes e enquadramento de `body`, já recortados pela oclusão do corpo. */
   weapon?: { image: string; atlas: string };
+  /** Pernas em camada própria, desenhadas sob o corpo: correm para um lado enquanto o tronco golpeia para outro. */
+  legs?: { image: string; atlas: string };
+  /** Clipes em que as pernas já vêm no corpo (rolamento, morte). */
+  whole?: ClipId[];
+  /** Quadril no quadro, em px, por "<clip>/<dir>": encaixa o tronco de um clipe nas pernas de outro. */
+  hips?: Record<string, [number, number][]>;
 }

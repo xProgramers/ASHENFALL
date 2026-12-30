@@ -5,7 +5,7 @@ import type { Actor, Projectile } from '../../sim/types';
 import { lerp } from '../../shared/math';
 
 /** Altura visual do tronco: a simulação é no chão, os golpes acontecem na altura do peito. */
-const CHEST = 46;
+const CHEST = 38;
 const TOP = 80000;
 
 interface Slash { g: Phaser.GameObjects.Graphics; age: number; life: number; actor: Actor; def: ActionDef; angle: number; dirSign: number; color: number }
@@ -122,10 +122,10 @@ export class Effects {
   text(at: Vec2, value: string, color: string, big = false): void {
     const t = this.labelPool.pop() ?? this.scene.add.text(0, 0, '', { fontFamily: 'Grenze, Georgia, serif', fontStyle: '600', stroke: '#221a18', strokeThickness: 5 }).setOrigin(0.5);
     t.setText(value).setColor(color).setFontSize(big ? 34 : 25).setVisible(true).setDepth(TOP + 10);
-    this.labels.push({ t, age: 0, vx: Phaser.Math.Between(-26, 26), x: at.x + Phaser.Math.Between(-8, 8), y: at.y - 104, big });
+    this.labels.push({ t, age: 0, vx: Phaser.Math.Between(-26, 26), x: at.x + Phaser.Math.Between(-8, 8), y: at.y - 92, big });
   }
 
-  update(alpha: number, dtMs: number, enemies: Iterable<{ actor: Actor }>): void {
+  update(alpha: number, dtMs: number, enemies: Iterable<{ actor: Actor }>, target: Actor | null): void {
     for (let i = this.slashes.length - 1; i >= 0; i--) {
       const s = this.slashes[i] as Slash;
       if (s.actor.hitstopMs <= 0) s.age += dtMs;
@@ -153,6 +153,21 @@ export class Effects {
       this.embers.emitParticleAt(x, y - CHEST, 1);
     }
     this.drawTelegraphs(enemies);
+    if (target) this.drawTarget(target, alpha);
+  }
+
+  /** Quatro cantos em volta dos pés de quem está na mira. */
+  private drawTarget(a: Actor, alpha: number): void {
+    const g = this.telegraph, x = lerp(a.prev.x, a.pos.x, alpha), y = lerp(a.prev.y, a.pos.y, alpha);
+    const w = a.radius + 12, h = w * 0.62, s = 10;
+    for (const [grow, color] of [[2, 0x2a1512], [0, 0xffc65c]] as const) {
+      g.fillStyle(color, 1);
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+        const cx = x + sx * w, cy = y + sy * h;
+        g.fillRect(Math.min(cx, cx - sx * s) - grow, cy - 2 - grow, s + grow * 2, 4 + grow * 2);
+        g.fillRect(cx - 2 - grow, Math.min(cy, cy - sy * s * 0.7) - grow, 4 + grow * 2, s * 0.7 + grow * 2);
+      }
+    }
   }
 
   /** Marca no chão a área exata do golpe inimigo, enchendo até o momento do impacto. */

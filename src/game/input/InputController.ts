@@ -2,13 +2,13 @@ import type { Vec2 } from '../../shared/types';
 import { NO_COMMAND, type PlayerCommand } from '../../sim/types';
 
 export type GameAction =
-  | 'up' | 'down' | 'left' | 'right' | 'skill1' | 'skill2' | 'skill3' | 'skill4' | 'dodge' | 'block' | 'attack' | 'menu' | 'tuning' | 'metrics';
+  | 'up' | 'down' | 'left' | 'right' | 'skill1' | 'skill2' | 'skill3' | 'skill4' | 'dodge' | 'block' | 'attack' | 'target' | 'menu' | 'tuning' | 'metrics';
 
 /** Teclas por posição física (code), para funcionar em qualquer layout. Remapear = trocar esta tabela. */
 export const DEFAULT_BINDINGS: Record<GameAction, readonly string[]> = {
   up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   skill1: ['KeyQ'], skill2: ['KeyE'], skill3: ['KeyR'], skill4: ['KeyF'],
-  dodge: ['ShiftLeft', 'ShiftRight'], block: ['Mouse2', 'Space'], attack: ['Mouse0'],
+  dodge: ['ShiftLeft', 'ShiftRight'], block: ['Mouse2', 'Space'], attack: ['Mouse0'], target: ['Tab'],
   menu: ['Escape'], tuning: ['F1'], metrics: ['F3'],
 };
 
@@ -74,7 +74,7 @@ export class InputController {
     const cmd: PlayerCommand = {
       move: { x: axis('left', 'right'), y: axis('up', 'down') }, aim,
       attack: this.isHeld('attack'), block: this.isHeld('block'),
-      attackPressed: this.pressed.has('attack'), dodgePressed: this.pressed.has('dodge'),
+      attackPressed: this.pressed.has('attack'), dodgePressed: this.pressed.has('dodge'), targetPressed: this.pressed.has('target'),
       skillPressed: slot < 0 ? null : (slot as 0 | 1 | 2 | 3),
     };
     this.pressed.clear();

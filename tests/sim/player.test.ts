@@ -82,9 +82,10 @@ describe('ataque', () => {
   });
   it('não acerta quem está atrás nem através de parede', () => {
     const r = new Rig(arena([{ kind: 'rect', x: 1035, y: 900, w: 6, h: 200, blocksProjectiles: true }]));
-    const back = r.goblin(-70), wall = r.goblin(70);
-    r.step({ attackPressed: true });
+    const back = r.goblin(-70), wall = r.goblin(70), front = r.goblin(0, 70);
+    r.step({ attackPressed: true, aim: front.actor.pos });
     r.run(200);
+    expect(front.actor.hp).toBeLessThan(front.actor.maxHp);
     expect(back.actor.hp).toBe(back.actor.maxHp);
     expect(wall.actor.hp).toBe(wall.actor.maxHp);
   });

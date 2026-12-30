@@ -6,9 +6,11 @@ interface Knob { label: string; min: number; max: number; step: number; get: () 
 /** Painel F1: altera os dados de combate da partida em curso, sem recarregar. */
 export class TuningPanel {
   timeScale = 1;
+  /** Altura do mundo visível: a mesma área em qualquer resolução. */
+  viewHeight = 1120;
   private root: HTMLElement | null = null;
 
-  constructor(private readonly world: World) {}
+  constructor(private readonly world: World, private readonly onView: () => void) {}
 
   toggle(): void { if (this.root) this.destroy(); else this.open(); }
   destroy(): void { this.root?.remove(); this.root = null; }
@@ -18,6 +20,7 @@ export class TuningPanel {
     const k = (label: string, min: number, max: number, step: number, get: () => number, set: (v: number) => void): Knob => ({ label, min, max, step, get, set });
     const list = [
       k('Velocidade do jogo', 0.1, 1.5, 0.05, () => this.timeScale, (v) => { this.timeScale = v; }),
+      k('Câmera: área visível', 800, 1600, 20, () => this.viewHeight, (v) => { this.viewHeight = v; this.onView(); }),
       k('Corrida', 120, 360, 5, () => p.runSpeed, (v) => { p.runSpeed = v; }),
       k('Aceleração', 600, 6000, 100, () => p.acceleration, (v) => { p.acceleration = v; }),
       k('Esquiva: distância', 80, 340, 5, () => p.dodge.distance, (v) => { p.dodge.distance = v; }),

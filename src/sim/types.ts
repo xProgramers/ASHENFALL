@@ -12,13 +12,13 @@ export interface PlayerCommand {
   /** Botões segurados. */
   attack: boolean; block: boolean;
   /** Verdadeiros só no passo em que a tecla desceu. */
-  attackPressed: boolean; dodgePressed: boolean;
+  attackPressed: boolean; dodgePressed: boolean; targetPressed: boolean;
   skillPressed: 0 | 1 | 2 | 3 | null;
 }
 
 export const NO_COMMAND: PlayerCommand = {
   move: { x: 0, y: 0 }, aim: { x: 0, y: 0 }, attack: false, block: false,
-  attackPressed: false, dodgePressed: false, skillPressed: null,
+  attackPressed: false, dodgePressed: false, targetPressed: false, skillPressed: null,
 };
 
 export interface RunningAction { def: ActionDef; phase: ActionPhase; phaseMs: number; angle: number; hitIds: Set<number>; fired: boolean }

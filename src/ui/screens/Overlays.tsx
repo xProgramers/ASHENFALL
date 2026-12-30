@@ -55,7 +55,8 @@ function Controls({ onBack }: { onBack(): void }) {
       <h2>Controles</h2>
       <dl className="controls">
         <Row keys={moveKeys}>Andar</Row>
-        <Row keys={<Mouse button="left" />}>Atacar na direção do cursor</Row>
+        <Row keys={<Mouse button="left" />}>Atacar. O golpe vai para o alvo marcado, mesmo com você andando para outro lado.</Row>
+        <Row keys={<Key>Tab</Key>}>Trocar de alvo<small>Atacar com o cursor sobre um inimigo também o escolhe.</small></Row>
         <Row keys={<><Mouse button="right" /><i>ou</i><Key>Espaço</Key></>}>
           Bloquear. No instante do golpe, o bloqueio atordoa o inimigo.
         </Row>

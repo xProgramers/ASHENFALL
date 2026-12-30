@@ -5,7 +5,8 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clipes import clipes
 from render3d import Q, ANC
-from gera import DIRS
+from gera import DIRS, INTEIROS
+from pixel import paleta
 
 def empacota(tam, W, m=2):
     """skyline: lista de (w,h) -> posições e altura"""
@@ -16,32 +17,33 @@ def empacota(tam, W, m=2):
         pos[i] = (x, y); ceu[x:x + w] = y + h
     return pos, int(ceu.max())
 
-def camada(q, id, nome, dest, C, avisos):
+def le(q, id, nome, C): return [(f'{c}/{d}/{i:02d}', np.asarray(Image.open(f'{q}/{id}/{nome}/{c}_{d}_{i:02d}.png'))) for c, cl in C.items() for d in DIRS for i in range(len(cl.tempos))]
+
+def camada(id, nome, quadros, dest, avisos):
     fr = []
-    for c, cl in C.items():
-        for d in DIRS:
-            for i in range(len(cl.tempos)):
-                im = np.asarray(Image.open(f'{q}/{id}/{nome}/{c}_{d}_{i:02d}.png')); a = im[..., 3] > 0
-                if a.any():
-                    ys, xs = np.flatnonzero(a.any(1)), np.flatnonzero(a.any(0)); x0, x1, y0, y1 = xs[0], xs[-1] + 1, ys[0], ys[-1] + 1
-                    if x0 == 0 or y0 == 0 or x1 == Q or y1 == Q: avisos.append(f'{nome} {c}/{d}/{i:02d} encosta na borda')
-                else: x0, x1, y0, y1 = 0, 1, 0, 1
-                fr.append((f'{c}/{d}/{i:02d}', int(x0), int(y0), im[y0:y1, x0:x1]))
-    tam = [(f[3].shape[1], f[3].shape[0]) for f in fr]
-    for W in (1024, 2048, 3072, 4096):
+    for n, im in quadros:
+        a = im[..., 3] > 0; x0, x1, y0, y1 = 0, 1, 0, 1
+        if a.any():
+            ys, xs = np.flatnonzero(a.any(1)), np.flatnonzero(a.any(0)); x0, x1, y0, y1 = xs[0], xs[-1] + 1, ys[0], ys[-1] + 1
+            if x0 == 0 or y0 == 0 or x1 == Q or y1 == Q: avisos.append(f'{nome} {n} encosta na borda')
+        fr.append((n, int(x0), int(y0), im[y0:y1, x0:x1]))
+    # quadros idênticos (parado, pernas no golpe) ocupam um lugar só
+    chave = [f[3].tobytes() + bytes(str(f[3].shape), 'ascii') for f in fr]; unicos = {k: f[3] for k, f in zip(chave, fr)}; ks = list(unicos); tam = [(unicos[k].shape[1], unicos[k].shape[0]) for k in ks]
+    for W in (512, 1024, 2048):
         pos, H = empacota(tam, W)
-        if H <= max(W, 2048) or W == 4096: break
-    assert H <= 4096, H
-    H = (H + 3) // 4 * 4; A = np.zeros((H, W, 4), np.uint8); J = {}
-    for (n, sx, sy, im), (x, y) in zip(fr, pos):
-        h, w = im.shape[:2]; A[y:y + h, x:x + w] = im
-        J[n] = dict(frame=dict(x=x, y=y, w=w, h=h), rotated=False, trimmed=True, spriteSourceSize=dict(x=sx, y=sy, w=w, h=h), sourceSize=dict(w=Q, h=Q))
-    base = f'{id}-{nome}'; Image.fromarray(A).save(f'{dest}/{base}.webp', quality=94, alpha_quality=100, method=4)
-    json.dump(dict(frames=J, meta=dict(app='ashenfall/tools/art', image=f'{base}.webp', format='RGBA8888', size=dict(w=W, h=H), scale='1')), open(f'{dest}/{base}.json', 'w'), separators=(',', ':'))
-    print(base, W, H, len(J), 'quadros', os.path.getsize(f'{dest}/{base}.webp') // 1024, 'KB'); return dict(image=f'{base}.webp', atlas=f'{base}.json')
+        if H <= W: break
+    H = (H + 3) // 4 * 4; A = np.zeros((H, W, 4), np.uint8); J = {}; onde = dict(zip(ks, pos))
+    for k in ks: x, y = onde[k]; im = unicos[k]; A[y:y + im.shape[0], x:x + im.shape[1]] = im
+    for (n, sx, sy, im), k in zip(fr, chave):
+        h, w = im.shape[:2]; x, y = onde[k]; J[n] = dict(frame=dict(x=x, y=y, w=w, h=h), rotated=False, trimmed=True, spriteSourceSize=dict(x=sx, y=sy, w=w, h=h), sourceSize=dict(w=Q, h=Q))
+    base = f'{id}-{nome}'; Image.fromarray(A).quantize(256, method=Image.Quantize.FASTOCTREE, dither=0).save(f'{dest}/{base}.png', optimize=True) if len(np.unique(A.reshape(-1, 4), axis=0)) <= 256 else Image.fromarray(A).save(f'{dest}/{base}.png', optimize=True)
+    json.dump(dict(frames=J, meta=dict(app='ashenfall/tools/art', image=f'{base}.png', format='RGBA8888', size=dict(w=W, h=H), scale='1')), open(f'{dest}/{base}.json', 'w'), separators=(',', ':'))
+    print(base, W, H, len(J), 'quadros', os.path.getsize(f'{dest}/{base}.png') // 1024, 'KB'); return dict(image=f'{base}.png', atlas=f'{base}.json')
 
 if __name__ == '__main__':
-    q, id, dest = sys.argv[1:4]; C = clipes(id); av = []; os.makedirs(dest, exist_ok=True)
-    m = dict(id=id, frameSize=Q, anchor=dict(x=ANC[0], y=ANC[1]), dirs=DIRS, clips={c: cl.meta() for c, cl in C.items()}, body=camada(q, id, 'body', dest, C, av))
-    if glob.glob(f'{q}/{id}/sword/*.png'): m['weapon'] = camada(q, id, 'sword', dest, C, av)
-    json.dump(m, open(f'{dest}/{id}.json', 'w'), indent=2); print('\n'.join(av))
+    q, id, dest = sys.argv[1:4]; C = clipes(id); av = []; os.makedirs(dest, exist_ok=True); nomes = [n for n in ('body', 'legs', 'sword') if glob.glob(f'{q}/{id}/{n}/*.png')]
+    lidos = [le(q, id, n, C) for n in nomes]; todos = iter(paleta([im for l in lidos for _, im in l])); lidos = [[(n, next(todos)) for n, _ in l] for l in lidos]
+    m = dict(id=id, frameSize=Q, anchor=dict(x=ANC[0], y=ANC[1]), dirs=DIRS, clips={c: cl.meta() for c, cl in C.items()})
+    for n, l in zip(nomes, lidos): m[dict(sword='weapon').get(n, n)] = camada(id, n, l, dest, av)
+    if 'legs' in m: m['whole'] = list(INTEIROS); m['hips'] = {f'{c}/{d}': [[round(v) for v in h] for h in json.load(open(f'{q}/{id}/hips/{c}_{d}.json'))] for c in C for d in DIRS}
+    json.dump(m, open(f'{dest}/{id}.json', 'w'), separators=(',', ':')); print('\n'.join(av))

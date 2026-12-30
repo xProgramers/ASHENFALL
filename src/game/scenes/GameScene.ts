@@ -14,8 +14,6 @@ import { parseMap } from '../world/loadMap';
 import { WorldView } from '../world/WorldView';
 import { heroId, MAP_KEY } from './PreloadScene';
 
-/** Altura do mundo visível. Todos veem a mesma área, em qualquer resolução. */
-const VIEW_HEIGHT = 900;
 /** Após uma pausa longa (janela minimizada), o tempo perdido é descartado, não simulado de uma vez. */
 const MAX_FRAME_MS = 100;
 const HUD_INTERVAL_MS = 66;
@@ -47,7 +45,7 @@ export class GameScene extends Phaser.Scene {
     this.fx = new Effects(this);
     this.sfx = new Sfx();
     this.controls = new InputController(this.game.canvas);
-    this.tuning = new TuningPanel(this.sim);
+    this.tuning = new TuningPanel(this.sim, () => this.applyZoom());
     // Entre morrer e a tela de morte aparecer, pausar deixaria as duas telas sobrepostas.
     const pause = () => { if (this.sim.player.state !== 'dead') useUi.getState().setPaused(true); };
     this.controls.onMenu = () => { const s = useUi.getState(); if (s.paused) s.setPaused(false); else pause(); };
@@ -102,7 +100,7 @@ export class GameScene extends Phaser.Scene {
       }
       const alpha = this.accumulator / STEP_MS;
       for (const v of this.actors.values()) v.update(alpha, dt);
-      this.fx.update(alpha, dt, this.sim.enemies.values());
+      this.fx.update(alpha, dt, this.sim.enemies.values(), this.sim.controller.targeting.current);
       this.footsteps(dt);
       this.placeCamera(dt);
     }
@@ -116,13 +114,13 @@ export class GameScene extends Phaser.Scene {
     const c = this.cameras.main, r = this.game.canvas.getBoundingClientRect(), { pointer } = this.controls;
     const w = c.getWorldPoint(((pointer.x - r.left) / r.width) * this.scale.width, ((pointer.y - r.top) / r.height) * this.scale.height);
     // O cursor aponta para o corpo do inimigo; a simulação mira os pés.
-    return { x: w.x, y: w.y + 40 };
+    return { x: w.x, y: w.y + 32 };
   }
 
   private addActor(id: number): void {
     const a = id === this.sim.player.id ? this.sim.player : this.sim.enemies.get(id)?.actor;
     if (!a || this.actors.has(id)) return;
-    this.actors.set(id, new ActorView(this, a, getManifest(this, a.kind === 'player' ? heroId() : a.sprite)));
+    this.actors.set(id, new ActorView(this, a, getManifest(this, a.kind === 'player' ? heroId() : a.sprite), () => this.sim.controller.targeting.current === a));
   }
 
   private onEvent(e: SimEvent): void {
@@ -177,11 +175,11 @@ export class GameScene extends Phaser.Scene {
 
   private shake(amount: number): void { if (useUi.getState().settings.screenShake) this.trauma = Math.min(1, Math.max(this.trauma, amount)); }
 
-  private applyZoom(): void { this.cameras.main.setZoom(clamp(this.scale.height / VIEW_HEIGHT, 0.5, 3)); }
+  private applyZoom(): void { this.cameras.main.setZoom(clamp(this.scale.height / this.tuning.viewHeight, 0.5, 3)); }
 
   private placeCamera(dt: number): void {
     const c = this.cameras.main, p = this.actors.get(this.sim.player.id), map = this.sim.map;
-    const px = p?.x || this.sim.player.pos.x, py = (p?.y || this.sim.player.pos.y) - 40;
+    const px = p?.x || this.sim.player.pos.x, py = (p?.y || this.sim.player.pos.y) - 32;
     // Olha um pouco para onde o jogador mira, para dar visão do que vem.
     const a = this.aim(), k = 1 - Math.exp(-dt / 130);
     const tx = px + clamp((a.x - px) * 0.1, -60, 60), ty = py + clamp((a.y - py) * 0.1, -45, 45);

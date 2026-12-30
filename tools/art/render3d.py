@@ -1,14 +1,16 @@
 """Blender (bpy/Cycles): recebe vértices já posados e devolve passes por pixel, sem suavização, em alta resolução."""
 import os, tempfile, numpy as np, bpy, OpenEXR
-Q = 256; ESC = 4
+Q = 96; ESC = 6            # lado do quadro em pixels de arte; amostras por pixel de arte
+VQ = 256                  # lado do mesmo quadro na escala em que as poses e passadas foram escritas
+MUNDO = 2 * Q / VQ        # um pixel de arte cobre 2 unidades do mundo (ART_SCALE do cenário)
 ANC = (0.5, 0.69)          # pés dentro do quadro
 class Camera:
-    """pitch: altura da câmera; escala: px por unidade; alto: estica a vertical (o corpo achata menos, o chão não muda).
+    """pitch: altura da câmera; escala: px por unidade, num quadro de lado VQ; alto: estica a vertical (o corpo achata menos, o chão não muda).
     k: quanto uma distância vertical na tela cresce no chão 3D. SE/NE são corrigidos por k para casar com a diagonal do movimento."""
     def __init__(s, pitch, escala, alto):
         s.pitch, s.escala, s.alto = pitch, escala, alto; r = np.radians(pitch); s.seno, s.cosseno = np.sin(r), np.cos(r); s.k = 1 / s.seno; d = np.degrees(np.arctan2(1, s.k))
         s.giro = {'S': 0.0, 'SE': d, 'E': 90.0, 'NE': 180 - d, 'N': 180.0}; s.vis = np.array([0, -s.cosseno, s.seno])
-CAMERAS = {'goblin': Camera(45.0, .83, 1.10), 'heroi': Camera(40.0, .80, 1.12)}
+CAMERAS = {'goblin': Camera(45.0, .83, 1.10), 'heroi': Camera(40.0, .80, 1.02)}
 def camera(id): return CAMERAS['goblin' if id == 'goblin' else 'heroi']
 SOL = np.array([-.52, -.42, .74]); SOL /= np.linalg.norm(SOL)
 
@@ -27,11 +29,11 @@ class Cena:
         for n in ('cor', 'dados', 'verso'):
             a = vl.aovs.add(); a.name = n; a.type = 'COLOR'
         p = np.radians(cm.pitch)
-        ca = bpy.data.cameras.new('cam'); ca.type = 'ORTHO'; ca.ortho_scale = Q / cm.escala; ca.clip_end = 2000
+        ca = bpy.data.cameras.new('cam'); ca.type = 'ORTHO'; ca.ortho_scale = VQ / cm.escala; ca.clip_end = 2000
         co = bpy.data.objects.new('cam', ca); sc.collection.objects.link(co); sc.camera = co
         co.rotation_euler = (np.pi / 2 - p, 0, 0)
         s.fr = np.array([0, np.cos(p), -np.sin(p)]); s.up = np.array([0, np.sin(p), np.cos(p)])
-        co.location = -s.fr * 600 + s.up * ((ANC[1] - .5) * Q / cm.escala)
+        co.location = -s.fr * 600 + s.up * ((ANC[1] - .5) * VQ / cm.escala)
         sol = bpy.data.lights.new('sol', 'SUN'); sol.angle = 0; sol.energy = np.pi
         so = bpy.data.objects.new('sol', sol); sc.collection.objects.link(so)
         import mathutils; so.rotation_euler = mathutils.Vector(SOL).to_track_quat('Z', 'Y').to_euler()

@@ -13,7 +13,8 @@ Baixe e abra `Ashenfall-Portatil-<versão>.exe` (Windows, 64 bits). Não precisa
 | WASD | Andar |
 | Botão esquerdo | Atacar na direção do mouse |
 | Botão direito ou Espaço | Bloquear; no momento exato do golpe, contra-atacar |
-| Shift | Esquivar |
+| Shift | Esquivar (parado, recua do alvo) |
+| Tab | Trocar de alvo; atacar com o cursor sobre um inimigo também o escolhe |
 | Q / E | Estocada / Dardo de Brasa (projétil de demonstração) |
 | Esc | Pausa |
 | F1 | Painel de ajuste do combate, com um botão que traz 20 goblins para medir o FPS |

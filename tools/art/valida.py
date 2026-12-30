@@ -6,13 +6,13 @@ AQ = os.path.dirname(os.path.abspath(__file__)); dest = sys.argv[1] if len(sys.a
 def erro(*a):
     global erros; erros += 1; print('ERRO', *a)
 from clipes import clipes
-from render3d import camera, Q
+from render3d import camera, Q, MUNDO
 from esqueleto import Rz, IDX
 import modelos
 def tela(cam, p): return np.array([p[0], -(p[1] * cam.seno + p[2] * cam.alto * cam.cosseno)]) * cam.escala
 for id in sys.argv[2:] or ['hero-m', 'hero-f', 'goblin']:
     m = json.load(open(f'{dest}/{id}.json')); nomes = {f'{c}/{d}/{i:02d}' for c, v in m['clips'].items() for d in m['dirs'] for i in range(v['frames'])}
-    for cam in ('body', 'weapon'):
+    for cam in ('body', 'legs', 'weapon'):
         if cam not in m: continue
         at = json.load(open(f"{dest}/{m[cam]['atlas']}")); im = Image.open(f"{dest}/{m[cam]['image']}"); A = np.asarray(im.convert('RGBA'))[..., 3]
         if set(at['frames']) != nomes: erro(id, cam, 'nomes diferentes', len(set(at['frames']) ^ nomes))
@@ -41,5 +41,5 @@ for id in sys.argv[2:] or ['hero-m', 'hero-f', 'goblin']:
                     if apoio and L in ant: pior = max(pior, np.linalg.norm(s - ant[L]))
                     if apoio: ant.setdefault(L, s)
                     else: ant.pop(L, None)
-        print(f'  {id} {c}: passada {C[c].passada}px, deslize máx. do pé no apoio {pior:.2f}px')
+        print(f'  {id} {c}: passada {C[c].passada * MUNDO:.0f} unidades, deslize máx. do pé no apoio {pior * MUNDO / 2:.1f} px de arte')
 print('ERROS:', erros); sys.exit(bool(erros))

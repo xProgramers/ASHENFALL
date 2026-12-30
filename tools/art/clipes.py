@@ -4,7 +4,7 @@ mX: mão (azimute, elevação, distância do ombro); gX: para onde aponta a lâm
 pX: pé (x, y, altura, ângulo, abertura) — ângulo + levanta o calcanhar girando na bola do pé."""
 import numpy as np
 from esqueleto import anima
-from render3d import camera
+from render3d import camera, MUNDO
 CAM = camera('heroi')     # trocada por clipes(id) antes de montar os clipes
 
 def chao(cam, d):
@@ -22,7 +22,7 @@ class Clipe:
     def meta(s):
         m = dict(frames=len(s.tempos), loop=s.laco, fps=s.fps)
         if s.ativo is not None: m.update(activeFrame=s.ativo, recoveryFrame=s.recup)
-        if s.passada: m['strideLength'] = s.passada
+        if s.passada: m['strideLength'] = round(s.passada * MUNDO)
         return m
 
 def laco(f, T, n, **k): return Clipe(f, T, [i * T / n for i in range(n)], True, round(n * 1000 / T, 2), **k)
@@ -61,6 +61,7 @@ def passo(base, T, S, duty, sobe, bob, lat, giroq, girop, incl, braco, corre, la
         return y, z, pit
     def f(t, d):
         ph = (t / T) % 1; w = 2 * np.pi * ph; L = S / cam.escala * chao(cam, d); q = dict(base)
+        if corre: L *= {'E': 1.0, 'S': .68, 'N': .68}.get(d, .86)      # de frente, a passada inteira esticaria a perna na tela
         fu = np.cos(np.radians(cam.giro[d])) ** 2; duty = duty0 - fundo[0] * fu; zb = zb0 - fundo[1] * fu
         yl, zl, al = pe(ph, L, duty); yr, zr, ar = pe(ph + .5, L, duty)
         q['pL'] = (-largura, yl + centro, zl, al, 5); q['pR'] = (largura, yr + centro, zr, ar, -5)
@@ -114,8 +115,8 @@ def heroi():
     C['thrust'] = golpe([
         (0, dict(fim)),
         (108, dict(pel=(-2, 12, -14), rpel=(-38, 2, 0), rche=(-66, 0, 4), rcab=(2, -6, 0), mR=(158, -30, 31), gR=(2, 4), cotR=(170, 10), mL=(4, -10, 50), gL=(0, 60), cotL=(-90, -50), pL=(3, -10, 6, -14, 4), pR=(-5, 14, 0, 0, -50), ombR=(0, 4, 0))),
-        (165, dict(pel=(1, -3, -21), rpel=(18, 8, 0), rche=(40, 20, -3), rcab=(2, -8, 0), mR=(4, -5, 57), gR=(0, -1), cotR=(90, -60), mL=(-140, -20, 48), gL=(-140, 0), cotL=(-150, 0), pL=(3, -30, 0, 0, 2), pR=(-5, 27, 0, 40, -32), ombR=(0, -7, 0))),
-        (232, dict(pel=(1, -5, -22), rche=(46, 21, -3), rpel=(20, 8, 0), mR=(2, -5, 58), gR=(0, -2), mL=(-146, -24, 48), ombR=(0, -8, 0))),
+        (165, dict(pel=(1, -3, -21), rpel=(18, 8, 0), rche=(40, 20, -3), rcab=(2, -8, 0), mR=(4, -5, 53), gR=(0, -1), cotR=(90, -60), mL=(-140, -20, 48), gL=(-140, 0), cotL=(-150, 0), pL=(3, -30, 0, 0, 2), pR=(-5, 27, 0, 40, -32), ombR=(0, -7, 0))),
+        (232, dict(pel=(1, -5, -22), rche=(46, 21, -3), rpel=(20, 8, 0), mR=(2, -5, 54), gR=(0, -2), mL=(-146, -24, 48), ombR=(0, -8, 0))),
         (285, dict(pel=(1, -4, -21), rche=(42, 18, -3), mR=(4, -8, 54), gR=(2, -4), pL=(3, -30, 0, 0, 2), pR=(-5, 27, 0, 38, -32))),
         (380, dict(pel=(0, -4, -12), pL=(3, -18, 5, 6, 5), rche=(4, 10, 0), mR=(28, -40, 48), gR=(28, -24))),
         (460, dict(fim))], base, [(120, 4), (110, 3), (230, 5)], baixa=1.0)
@@ -188,7 +189,7 @@ def goblin():
         (440, dict(pel=(-2, 11, 1), rche=(-46, -17, 9), mR=(74, 74, 45), gR=(178, 22), rcab=(6, -18, 0), pL=(6, -16, 12, -24, 10))),
         (500, dict(pel=(-1, 7, -2), rche=(-36, -8, 6), mR=(50, 78, 48), gR=(174, 48), pL=(6, -18, 9, -20, 10), rpel=(-20, 0, 0))),
         (550, dict(pel=(1, -10, -14), rpel=(4, 26, 0), rche=(8, 44, 0), rcab=(0, -14, 0), mR=(8, 6, 51), gR=(6, 20), cotR=(90, -20), mL=(-70, -30, 42), gL=(-60, 20), pL=(6, -24, 0, 0, 8), pR=(-6, 11, 0, 18, -30), ombR=(0, -4, 0))),
-        (585, dict(pel=(1, -13, -19), rpel=(8, 32, 0), rche=(14, 52, 0), rcab=(0, -4, 0), mR=(2, -25, 49), gR=(0, -10), mL=(-110, -10, 44), gL=(-90, 20), cotL=(-120, 30), pR=(-6, 11, 0, 26, -28))),
+        (585, dict(pel=(1, -13, -19), rpel=(8, 32, 0), rche=(14, 52, 0), rcab=(0, -4, 0), mR=(2, -25, 43), gR=(0, -6), mL=(-110, -10, 44), gL=(-90, 20), cotL=(-120, 30), pR=(-6, 11, 0, 26, -28))),
         (640, dict(pel=(1, -12, -17), rche=(14, 48, 0), rcab=(0, -14, 0), mR=(2, -22, 48), gR=(0, -5), mL=(-104, -20, 44))),
         (740, dict(pel=(1, -12, -18), rpel=(8, 30, 0), rche=(14, 50, 0), rcab=(0, -14, 0), mR=(2, -24, 48), gR=(0, -8), pL=(6, -24, 0, 0, 8), pR=(-6, 11, 0, 24, -28), mL=(-96, -30, 43))),
         (880, dict(pel=(0, -3, -9), rche=(0, 34, 0), mR=(24, -48, 44), gR=(24, -30), pL=(6, -14, 5, 6, 12), rcab=(0, -18, 0))),

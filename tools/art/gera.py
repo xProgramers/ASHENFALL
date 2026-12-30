@@ -1,6 +1,6 @@
 """Renderiza quadros: gera.py <id> <saida> [--clipes a,b] [--dirs S,E] [--threads 1] [--parte i/n]
 Cada quadro vira <saida>/<id>/{body,sword}/<clipe>_<dir>_<NN>.png"""
-import argparse, os, sys
+import argparse, json, os, sys
 os.environ.setdefault('OMP_NUM_THREADS', '1'); os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode = True
@@ -44,16 +44,18 @@ def simula(P, C, d):
         X.append(p.simula(am, P.sk.P0, m.get('cols_por', {}).get(p.nome, m['cols']), T, ts, C.laco, vel, C.pre, fase=i * 1.7, sob=sob)); p.puxa = solta; feito[p.nome] = p
     return [(*am(t), [x[i] for x in X]) for i, t in enumerate(ts)]
 
+INTEIROS = ('dodge', 'death')     # o corpo gira: não faz sentido separar as pernas
+PASTA = dict(corpo='body', pernas='legs', arma='sword')
 if __name__ == '__main__':
     a = argparse.ArgumentParser(); a.add_argument('id'); a.add_argument('saida'); a.add_argument('--clipes'); a.add_argument('--dirs'); a.add_argument('--threads', type=int, default=1); a.add_argument('--parte', default='0/1')
     o = a.parse_args(); P = Personagem(o.id, o.threads); Cs = clipes(o.id); i, n = map(int, o.parte.split('/')); k = 0
-    for camada in ('body', 'sword'): os.makedirs(f'{o.saida}/{o.id}/{camada}', exist_ok=True)
+    for camada in [*PASTA.values(), 'hips']: os.makedirs(f'{o.saida}/{o.id}/{camada}', exist_ok=True)
     for c in (o.clipes.split(',') if o.clipes else Cs):
         for d in (o.dirs.split(',') if o.dirs else DIRS):
             k += 1
             if k % n != i: continue
+            hs = []
             for f, (RR, PP, X) in enumerate(simula(P, Cs[c], d)):
-                corpo, arma = P.quadro(RR, PP, X, P.cam.giro[d]); nome = f'{c}_{d}_{f:02d}.png'
-                Image.fromarray(corpo).save(f'{o.saida}/{o.id}/body/{nome}', compress_level=1)
-                if arma is not None: Image.fromarray(arma).save(f'{o.saida}/{o.id}/sword/{nome}', compress_level=1)
-            print('OK', o.id, c, d, flush=True)
+                cam, h = P.quadro(RR, PP, X, P.cam.giro[d], c in INTEIROS); hs.append([round(float(v), 2) for v in h])
+                for n_, im in cam.items(): Image.fromarray(im).save(f'{o.saida}/{o.id}/{PASTA[n_]}/{c}_{d}_{f:02d}.png')
+            json.dump(hs, open(f'{o.saida}/{o.id}/hips/{c}_{d}.json', 'w')); print('OK', o.id, c, d, flush=True)

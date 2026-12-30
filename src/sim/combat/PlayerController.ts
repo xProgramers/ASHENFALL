@@ -1,10 +1,14 @@
 import type { Vec2 } from '../../shared/types';
 import type { ActionDef } from '../../data/schema';
-import { angleTo } from '../../shared/math';
+import { angleTo, dist } from '../../shared/math';
 import type { PlayerCommand } from '../types';
 import type { World } from '../world/World';
 import { STEP_MS } from '../world/World';
 import { canCancel, setState } from './states';
+import { Targeting } from './Targeting';
+
+/** Com o alvo até esta distância, o personagem não tira os olhos dele, ande para onde andar. */
+const FACE_RANGE = 480;
 
 type Buffered = { kind: 'attack' } | { kind: 'dodge' } | { kind: 'skill'; slot: 0 | 1 | 2 | 3 };
 
@@ -24,10 +28,13 @@ export class PlayerController {
   /** O bloqueio foi apertado depois que a ação atual começou? Só então ele a interrompe na preparação. */
   private blockFresh = false;
 
-  constructor(private readonly w: World) {}
+  readonly targeting: Targeting;
+
+  constructor(private readonly w: World) { this.targeting = new Targeting(w); }
 
   reset(): void {
     this.buffer = null; this.comboIndex = 0; this.dodgeCooldownMs = 0; this.counterBuffMs = 0; this.counterArmed = false; this.sinceBlockMs = 9999;
+    this.targeting.clear();
   }
 
   canCounter(): boolean { return this.counterArmed && this.w.player.stateMs <= this.w.data.player.block.counterWindowMs; }
@@ -41,6 +48,8 @@ export class PlayerController {
     this.comboLeftMs = Math.max(0, this.comboLeftMs - STEP_MS);
     this.counterBuffMs = Math.max(0, this.counterBuffMs - STEP_MS);
     this.sinceBlockMs += STEP_MS;
+    if (cmd.targetPressed) this.targeting.cycle();
+    this.targeting.update();
     if (!cmd.block) this.blockFresh = false;
     else if (!this.blockHeld) this.blockFresh = true;
     this.blockHeld = cmd.block;
@@ -55,7 +64,7 @@ export class PlayerController {
     const p = this.w.player, d = this.w.data.player;
     if (p.state === 'dead') { p.vel = { x: 0, y: 0 }; this.buffer = null; return; }
     const move = normalize(cmd.move);
-    const aim = angleTo(p.pos, cmd.aim);
+    const target = this.targeting.current, watch = target && dist(p.pos, target.pos) <= FACE_RANGE ? angleTo(p.pos, target.pos) : null;
 
     if (p.state === 'hit') {
       p.vel = { x: 0, y: 0 };
@@ -79,7 +88,7 @@ export class PlayerController {
       }
     }
 
-    if (this.tryStart(move, aim, cmd)) return;
+    if (this.tryStart(move, cmd)) return;
 
     if (p.action) { this.driveAction(move); return; }
 
@@ -90,7 +99,7 @@ export class PlayerController {
         this.w.emit({ type: 'blockStart', actorId: p.id });
       }
       this.sinceBlockMs = 0;
-      p.facing = aim;
+      p.facing = watch ?? angleTo(p.pos, cmd.aim);
       this.accelerate(move, d.runSpeed * d.blockMoveScale);
       return;
     }
@@ -98,14 +107,15 @@ export class PlayerController {
     this.accelerate(move, d.runSpeed);
     p.running = moving;
     setState(p, moving ? 'moving' : 'idle');
-    if (moving) p.facing = Math.atan2(move.y, move.x);
+    if (watch !== null) p.facing = watch;
+    else if (moving) p.facing = Math.atan2(move.y, move.x);
   }
 
-  private tryStart(move: Vec2, aim: number, cmd: PlayerCommand): boolean {
+  private tryStart(move: Vec2, cmd: PlayerCommand): boolean {
     const p = this.w.player, d = this.w.data.player, want = this.buffer?.cmd;
     if (want?.kind === 'dodge' && this.dodgeCooldownMs <= 0 && canCancel(p)) {
       this.buffer = null;
-      this.dodgeAngle = move.x || move.y ? Math.atan2(move.y, move.x) : p.facing;
+      this.dodgeAngle = move.x || move.y ? Math.atan2(move.y, move.x) : p.facing + (this.targeting.current ? Math.PI : 0); // parado diante do alvo, recua
       this.dodgeCooldownMs = d.dodge.durationMs + d.dodge.cooldownMs;
       this.comboIndex = 0;
       setState(p, 'dodging', d.dodge.durationMs);
@@ -118,12 +128,11 @@ export class PlayerController {
     if (want?.kind === 'skill') {
       const def = this.w.data.skills[want.slot];
       this.buffer = null;
-      if (def && this.checkSkill(want.slot) && this.w.startAction(p, def, aim)) {
+      if (def && this.checkSkill(want.slot) && this.begin(def, cmd.aim)) {
         this.w.mana -= def.manaCost;
         this.cooldowns[want.slot] = def.cooldownMs;
         this.comboIndex = 0;
         this.blockFresh = false;
-        p.vel = { x: 0, y: 0 };
         return true;
       }
     }
@@ -132,9 +141,15 @@ export class PlayerController {
       if (this.comboLeftMs <= 0) this.comboIndex = 0;
       const def = this.w.data.basicCombo[this.comboIndex] as ActionDef;
       this.blockFresh = false;
-      return this.w.startAction(p, def, aim);
+      return this.begin(def, cmd.aim);
     }
     return false;
+  }
+
+  /** Todo golpe nasce apontado para o alvo; sem ninguém por perto, vai para o cursor. */
+  private begin(def: ActionDef, aim: Vec2): boolean {
+    const p = this.w.player, t = this.targeting.choose(aim, def);
+    return this.w.startAction(p, def, angleTo(p.pos, t?.pos ?? aim));
   }
 
   private checkSkill(slot: 0 | 1 | 2 | 3): boolean {
@@ -161,8 +176,14 @@ export class PlayerController {
   private driveAction(move: Vec2): void {
     const p = this.w.player, a = p.action;
     if (!a) return;
+    const t = this.targeting.current;
+    // Na preparação o golpe acompanha o alvo; depois que sai, a direção não muda mais.
+    if (a.phase === 'windup' && t) p.facing = a.angle = angleTo(p.pos, t.pos);
     const speed = this.w.data.player.runSpeed * a.def.moveScale;
-    const lunge = a.phase === 'active' ? a.def.lunge / (a.def.activeMs / 1000) : 0;
+    // Recuando, o avanço do golpe não briga com as teclas.
+    const away = move.x * Math.cos(a.angle) + move.y * Math.sin(a.angle) < -0.1 && a.def.moveScale > 0;
+    const lunge = a.phase === 'active' && !away ? a.def.lunge / (a.def.activeMs / 1000) : 0;
+    p.running = move.x !== 0 || move.y !== 0;
     p.vel = { x: move.x * speed + Math.cos(a.angle) * lunge, y: move.y * speed + Math.sin(a.angle) * lunge };
   }
 

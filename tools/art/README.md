@@ -9,8 +9,8 @@ Tudo é gerado por código: não há arquivo `.blend` nem material de terceiros.
 | `clipes.py` | Animações (poses-chave, tempos, passada) |
 | `esqueleto.py` / `pano.py` | Ossos e cinemática inversa / simulação de capa, saia e trança |
 | `escultura.py` | Volumes esculpidos e pintura por vértice |
-| `render3d.py` | Blender/Cycles: câmera, sol, passes a 1024 px |
-| `pintura.py` | Acabamento 2D: três tons, luz de contorno, traço colorido, redução para 256 px |
+| `render3d.py` | Blender/Cycles: câmera, sol, passes com 6×6 amostras por pixel de arte |
+| `pixel.py` | Pixel art: tons por votação, contorno de um pixel, paleta única por personagem |
 | `gera.py` / `atlas.py` | Quadros soltos / atlas e manifesto |
 | `folha.py` / `valida.py` | Folha de contato / conferência final |
 
@@ -53,11 +53,22 @@ Em `passo(...)`, `S` é a passada em px de tela e vira `strideLength`: o pé fic
    pasta de quadros, renomeie `sword` para o nome novo e chame `camada(...)` com ele.
    Os nomes dos quadros são iguais, então o jogo só precisa trocar a textura.
 
-Mantenha a ponta a no máximo ~66 unidades do punho; acima disso a estocada sai do quadro de 256 px (o `valida.py` avisa).
+Mantenha a ponta a no máximo ~66 unidades do punho; acima disso a estocada sai do quadro (o `valida.py` avisa).
+
+## Camadas
+
+`legs` (só heróis), `body` e `sword`. Pernas e tronco são separados para o personagem correr numa direção e golpear em outra;
+`hips`, no manifesto, guarda o quadril de cada quadro e o jogo encaixa um no outro. Em `dodge` e `death` (`INTEIROS`, em `gera.py`)
+as pernas vão desenhadas no corpo.
 
 ## Medidas
 
 Cada personagem tem sua câmera em `CAMERAS` (`render3d.py`): inclinação, px por unidade e quanto a vertical é esticada
-para o corpo não parecer achatado. Heróis: 40°, 0,80 px, 12%. Goblin: 45°, 0,83 px, 10%.
+para o corpo não parecer achatado. Heróis: 40°, 0,80 px, 2%. Goblin: 45°, 0,83 px, 10%.
 SE/NE não giram exatos 45°/135°: o ângulo sai da inclinação, para coincidir com a diagonal na tela.
 O passo é corrigido por direção (`chao` em `clipes.py`), então o pé continua cravado se a câmera mudar.
+
+O quadro tem 96 px de arte e cada pixel cobre 2 unidades do mundo, a mesma grade do cenário (`ART_SCALE`). As poses e passadas
+continuam escritas na escala antiga, de um quadro de 256 (`VQ`); `MUNDO` converte. `VOLUME`, em `personagem.py`, aumenta cabeça,
+mãos e botas para lerem em poucos pixels. De frente e de costas a passada de corrida é encurtada, senão a perna estica na tela:
+por isso o `valida.py` acusa ali um deslize pequeno do pé.
