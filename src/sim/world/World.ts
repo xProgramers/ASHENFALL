@@ -1,15 +1,16 @@
-import type { MapDef, Vec2 } from '../../shared/types';
+import type { MapDef, Vec2, WeaponId } from '../../shared/types';
 import type { GameData } from '../../data';
-import type { ActionDef, EnemyDef } from '../../data/schema';
+import type { ActionDef, EffectDef, EnemyDef } from '../../data/schema';
 import { Rng } from '../../shared/rng';
-import { angleDiff, angleTo, dist } from '../../shared/math';
-import type { Actor, PlayerCommand, Projectile, SimEvent } from '../types';
+import { angleDiff, angleTo, dist, groundDist } from '../../shared/math';
+import type { Actor, Area, PlayerCommand, Projectile, SimEvent } from '../types';
 import { CollisionWorld, segmentCircle } from './collision';
 import { Navigator } from './Navigator';
 import { setState } from '../combat/states';
 import { rollDamage } from '../combat/damage';
 import { PlayerController } from '../combat/PlayerController';
 import { EnemyBrain } from '../ai/EnemyBrain';
+import { Arsenal, weaponOf } from '../weapons/Arsenal';
 import { xpToNext } from '../progression/levels';
 
 export const STEP_MS = 1000 / 60;
@@ -26,8 +27,14 @@ const PLAYER_SPACING = 1.3;
 const BODY_OFFSETS = [-22, -4, 14] as const;
 /** Fração do empurrão perdida por segundo (decaimento exponencial). */
 const KNOCK_DECAY = 9;
+const BURN_TICK_MS = 500;
+/** Alcance do salto do raio, e velocidade da nuvem que persegue o alvo (unidades/s). */
+const BOUNCE_RANGE = 250;
+const FOLLOW_SPEED = 170;
+/** Quem pisa nesta fração do raio aciona a armadilha. */
+const TRAP_TRIGGER = 0.55;
 
-export interface WorldOptions { map: MapDef; data: GameData; seed: number }
+export interface WorldOptions { map: MapDef; data: GameData; seed: number; weapon?: WeaponId }
 
 export class World {
   readonly map: MapDef;
@@ -39,6 +46,9 @@ export class World {
   readonly controller: PlayerController;
   readonly enemies = new Map<number, EnemyBrain>();
   readonly projectiles = new Map<number, Projectile>();
+  readonly areas = new Map<number, Area>();
+  readonly arsenal: Arsenal;
+  shield: { left: number; max: number; leftMs: number; totalMs: number } | null = null;
   timeMs = 0;
   xp = 0;
   mana: number;
@@ -56,6 +66,7 @@ export class World {
     this.nav = new Navigator(o.map, this.collision);
     this.player = this.createPlayer();
     this.mana = this.maxMana;
+    this.arsenal = new Arsenal(o.data, o.weapon ?? 'sword', (e) => this.emit(e));
     this.controller = new PlayerController(this);
     this.spawnTimers = new Map(o.map.spawnAreas.map((a) => [a.id, Array.from({ length: a.maxAlive }, () => 0)]));
     this.updateSpawns();
@@ -72,9 +83,11 @@ export class World {
     this.timeMs += STEP_MS;
     this.mana = Math.min(this.maxMana, this.mana + (this.data.player.manaRegenPerSec * STEP_MS) / 1000);
     this.rest();
+    if (this.shield && (this.shield.leftMs -= STEP_MS) <= 0) this.dropShield();
     this.controller.readInput(cmd);
     if (this.tickActor(this.player)) this.controller.update(cmd);
     for (const e of this.enemies.values()) {
+      this.tickStatus(e.actor);
       if (this.tickActor(e.actor)) e.update();
       if (e.actor.state === 'dead' && e.actor.stateMs > CORPSE_MS) {
         this.enemies.delete(e.actor.id);
@@ -85,6 +98,7 @@ export class World {
     for (const e of this.enemies.values()) this.moveActor(e.actor);
     this.separateEnemies();
     this.updateProjectiles();
+    this.updateAreas();
     this.updateSpawns();
   }
 
@@ -100,6 +114,8 @@ export class World {
     const p = this.player;
     if (p.state !== 'dead') return;
     for (const q of [...this.projectiles.values()]) this.endProjectile(q, 'cleared');
+    for (const id of [...this.areas.keys()]) this.endArea(id);
+    this.shield = null;
     Object.assign(p, { ...this.createPlayer(p.level), id: p.id });
     this.mana = this.maxMana;
     p.invulnerableMs = 1500;
@@ -111,8 +127,8 @@ export class World {
   /* ---------- Ações e dano ---------- */
 
   startAction(a: Actor, def: ActionDef, angle: number): boolean {
-    if (!setState(a, def.effect.kind === 'projectile' ? 'casting' : 'attacking')) return false;
-    a.action = { def, phase: 'windup', phaseMs: 0, angle, hitIds: new Set(), fired: false };
+    if (!setState(a, isMelee(def.effect) ? 'attacking' : 'casting')) return false;
+    a.action = { def, phase: 'windup', phaseMs: 0, angle, hitIds: new Set(), fired: false, strike: 0 };
     a.facing = angle;
     this.emit({ type: 'actionStart', actorId: a.id, actionId: def.id, clip: def.clip });
     return true;
@@ -125,16 +141,58 @@ export class World {
     act.phaseMs += STEP_MS;
     if (act.phase === 'windup' && act.phaseMs >= act.def.windupMs) {
       act.phase = 'active'; act.phaseMs -= act.def.windupMs;
-      this.emit({ type: 'actionActive', actorId: a.id, actionId: act.def.id, angle: act.angle });
-      if (a.kind === 'player') this.strikeProps(a, act.def, act.angle);
+      this.beginStrike(a);
     }
     if (act.phase === 'active') {
-      if (act.def.effect.kind === 'projectile') { if (!act.fired) { act.fired = true; this.fire(a, act.def, act.angle); } }
-      else this.meleeSweep(a);
-      if (act.phaseMs >= act.def.activeMs) { act.phase = 'recovery'; act.phaseMs -= act.def.activeMs; }
+      if (isMelee(act.def.effect)) this.meleeSweep(a);
+      else if (!act.fired) { act.fired = true; this.release(a, act.def, act.angle); }
+      if (act.phaseMs >= act.def.activeMs) {
+        act.phaseMs -= act.def.activeMs;
+        if (act.strike + 1 < (act.def.strikes ?? 1)) {
+          act.strike++; act.fired = false; act.hitIds.clear();
+          // Cada golpe da sequência volta a procurar o alvo.
+          const t = a.kind === 'player' ? this.controller.targeting.current : null;
+          if (t) a.facing = act.angle = angleTo(a.pos, t.pos);
+          this.beginStrike(a);
+        } else act.phase = 'recovery';
+      }
     }
     return !(act.phase === 'recovery' && act.phaseMs >= act.def.recoveryMs);
   }
+
+  private beginStrike(a: Actor): void {
+    const act = a.action;
+    if (!act) return;
+    this.emit({ type: 'actionActive', actorId: a.id, actionId: act.def.id, angle: act.angle, strike: act.strike });
+    if (a.kind === 'player') this.strikeProps(a, act.def, act.angle);
+  }
+
+  /** O que não é golpe corpo a corpo: projéteis, áreas no chão e escudo. */
+  private release(a: Actor, def: ActionDef, angle: number): void {
+    const e = def.effect;
+    if (e.kind === 'projectile') {
+      const n = e.count ?? 1, spread = ((e.spreadDeg ?? 0) * Math.PI) / 180;
+      for (let i = 0; i < n; i++) this.fire(a, def, angle + (n > 1 ? (i / (n - 1) - 0.5) * spread : spread ? this.rng.range(-0.5, 0.5) * spread : 0));
+    } else if (e.kind === 'area') this.openArea(a, def);
+    else if (e.kind === 'shield') {
+      const max = Math.round(a.maxHp * e.amount);
+      this.shield = { left: max, max, leftMs: e.ms, totalMs: e.ms };
+      this.emit({ type: 'shield', on: true });
+    }
+    if (def.blink) this.blink(a, def.blink);
+  }
+
+  private blink(a: Actor, distance: number): void {
+    const from = { ...a.pos }, ang = this.controller.blinkAngle();
+    const at = (d: number) => ({ x: from.x + Math.cos(ang) * d, y: from.y + Math.sin(ang) * d });
+    const free = this.collision.sweep(from, at(distance), a.radius);
+    let d = free === null ? distance : Math.max(0, distance * free - 2);
+    while (d > 0 && (this.collision.overlaps(at(d), a.radius))) d -= 8;
+    a.pos = at(Math.max(0, d)); a.prev = { ...a.pos };
+    this.emit({ type: 'blink', actorId: a.id, from, to: { ...a.pos } });
+  }
+
+  private dropShield(): void { this.shield = null; this.emit({ type: 'shield', on: false }); }
 
   private targetsOf(a: Actor): Actor[] {
     if (a.kind === 'enemy') return this.player.state === 'dead' ? [] : [this.player];
@@ -144,7 +202,7 @@ export class World {
   /** Golpe que encosta em pedra, árvore ou barril: só efeito, sem gastar o golpe. */
   private strikeProps(a: Actor, def: ActionDef, angle: number): void {
     const e = def.effect;
-    if (e.kind === 'projectile') return;
+    if (!isMelee(e)) return;
     const at = e.kind === 'arc' ? this.collision.struck(a.pos, angle, e.range, (e.angleDeg * Math.PI) / 360) : this.collision.struck(a.pos, angle, e.length, 0.25);
     if (at) this.emit({ type: 'propHit', pos: at, angle: angleTo(a.pos, at) });
   }
@@ -153,7 +211,7 @@ export class World {
     const act = a.action;
     if (!act) return;
     const e = act.def.effect;
-    if (e.kind === 'projectile') return;
+    if (!isMelee(e)) return;
     for (const t of this.targetsOf(a)) {
       if (act.hitIds.has(t.id)) continue;
       const d = dist(a.pos, t.pos);
@@ -181,6 +239,7 @@ export class World {
     const p: Projectile = {
       id: this.nextId++, ownerId: a.id, visual: e.visual, pos, prev: { ...pos },
       vel: { x: Math.cos(angle) * e.speed, y: Math.sin(angle) * e.speed }, radius: e.radius, travelled: 0, def, hitIds: new Set(),
+      targetId: a.kind === 'player' ? (this.controller.targeting.current?.id ?? null) : this.player.id, bouncesLeft: e.bounces ?? 0,
     };
     this.projectiles.set(p.id, p);
     this.emit({ type: 'projectileSpawn', id: p.id, visual: p.visual, pos: { ...pos }, angle });
@@ -196,6 +255,7 @@ export class World {
     if (targetIsPlayer && t.state === 'blocking') {
       const from = angleTo(t.pos, source.pos);
       blocked = Math.abs(angleDiff(t.facing, from)) <= (pd.block.arcDeg * Math.PI) / 360;
+      if (blocked) this.controller.onBlocked();
       if (blocked && this.controller.canCounter()) {
         this.controller.gainCounter();
         this.emit({ type: 'counter', actorId: t.id, sourceId: source.id, pos: { ...t.pos }, angle: from });
@@ -205,33 +265,67 @@ export class World {
       }
     }
 
-    const boosted = source.kind === 'player' && this.controller.consumeCounter();
+    const boosted = source.kind === 'player' && this.controller.consumeCounter(), weapon = source.kind === 'player' ? weaponOf(def) : null;
     const { amount: raw, crit } = rollDamage({
-      power: source.power, attackerLevel: source.level, defense: t.defense,
-      multiplier: e.damage * (boosted ? pd.block.counterDamage : 1),
-      critChance: source.kind === 'player' ? pd.critChance : 0, critMultiplier: pd.critMultiplier, variance: pd.damageVariance,
+      power: source.power, attackerLevel: source.level, defense: t.defense * (1 - (e.ignoreDefense ?? 0)),
+      multiplier: e.damage * (boosted ? pd.block.counterDamage : 1) * (weapon ? this.arsenal.bonus(weapon) : 1) * (1 + (e.execute ?? 0) * (1 - t.hp / t.maxHp)),
+      critChance: source.kind !== 'player' ? 0 : e.sureCrit ? 1 : pd.critChance, critMultiplier: pd.critMultiplier, variance: pd.damageVariance,
     }, this.rng);
     const amount = blocked ? Math.max(1, Math.round(raw * (1 - pd.block.reduction))) : raw;
-    t.hp = Math.max(0, t.hp - amount);
+    const soaked = targetIsPlayer && this.shield ? Math.min(this.shield.left, amount) : 0, absorbed = soaked === amount;
+    if (this.shield && soaked > 0 && (this.shield.left -= soaked) <= 0) this.dropShield();
+    this.hurt(t, amount - soaked, weapon);
     if (targetIsPlayer) { this.sinceHurtMs = 0; if (source.kind === 'enemy') this.controller.targeting.onHurtBy(source); }
     t.hitstopMs = Math.max(t.hitstopMs, e.hitstopMs);
     if (melee) melee.hitstopMs = Math.max(melee.hitstopMs, e.hitstopMs);
     this.emit({
-      type: 'hit', sourceId: source.id, targetId: t.id, amount, crit, blocked, countered: boosted, angle,
+      type: 'hit', sourceId: source.id, targetId: t.id, amount, crit, blocked, countered: boosted, absorbed, angle,
       pos: { ...t.pos }, hitstopMs: e.hitstopMs, actionId: def.id,
     });
-    if (source.kind === 'player') this.mana = Math.min(this.maxMana, this.mana + pd.manaOnHit);
+    // Só os golpes sem custo devolvem mana.
+    if (source.kind === 'player' && def.manaCost === 0) this.mana = Math.min(this.maxMana, this.mana + pd.manaOnHit);
 
     if (t.hp === 0) { this.kill(t, angle, e.knockback); return; }
     if (targetIsPlayer) {
+      if (absorbed) return;
       if (blocked) this.push(t, angle, e.knockback * 0.35);
       else { this.stagger(t, pd.hitStaggerMs, angle, e.knockback, false); t.invulnerableMs = pd.hitGraceMs; }
     } else {
       const brain = this.enemies.get(t.id);
       brain?.onHurt();
-      if (boosted || !brain || brain.canStagger()) { this.stagger(t, e.staggerMs, angle, e.knockback, false); brain?.staggered(); }
+      if (e.slow) t.slow = { scale: e.slow.scale, leftMs: e.slow.ms };
+      if (e.burn) this.ignite(t, source.power * e.burn.damage * (weapon ? this.arsenal.bonus(weapon) : 1), e.burn.ms, weapon);
+      if (e.stunMs) { this.stagger(t, e.stunMs, angle, e.knockback, true); brain?.staggered(); }
+      else if (boosted || !brain || brain.canStagger()) { this.stagger(t, e.staggerMs, angle, e.knockback, false); brain?.staggered(); }
       else this.push(t, angle, e.knockback * 0.3);
     }
+  }
+
+  private hurt(t: Actor, amount: number, weapon: WeaponId | null): void {
+    const dealt = Math.min(t.hp, amount);
+    t.hp -= dealt;
+    if (weapon) this.enemies.get(t.id)?.credit(weapon, dealt);
+  }
+
+  private ignite(t: Actor, total: number, ms: number, weapon: WeaponId | null): void {
+    const ticks = Math.max(1, Math.round(ms / BURN_TICK_MS)), perTick = total / ticks;
+    // Reacender renova o tempo, sem somar: fica a queimadura mais forte.
+    t.burn = { perTick: Math.max(perTick, t.burn?.perTick ?? 0), ticksLeft: ticks, nextMs: BURN_TICK_MS, weapon };
+  }
+
+  private tickStatus(a: Actor): void {
+    if (a.slow && (a.slow.leftMs -= STEP_MS) <= 0) a.slow = null;
+    const b = a.burn;
+    if (!b) return;
+    if (a.state === 'dead') { a.burn = null; return; }
+    if ((b.nextMs -= STEP_MS) > 0) return;
+    b.nextMs += BURN_TICK_MS;
+    if (--b.ticksLeft <= 0) a.burn = null;
+    const k = 50 + 10 * this.player.level, amount = Math.max(1, Math.round(b.perTick * (k / (k + a.defense))));
+    this.hurt(a, amount, b.weapon);
+    this.enemies.get(a.id)?.onHurt();
+    this.emit({ type: 'burn', targetId: a.id, amount, pos: { ...a.pos } });
+    if (a.hp === 0) this.kill(a, a.facing + Math.PI, 0);
   }
 
   private push(a: Actor, angle: number, speed: number): void {
@@ -255,6 +349,8 @@ export class World {
     if (!brain) return;
     this.kills++;
     this.spawnTimers.get(brain.area.id)?.push(brain.area.respawnMs);
+    // Cada arma aprende na medida do dano que causou.
+    for (const [id, share] of brain.shares()) this.arsenal.gainXp(id, brain.def.xp * share);
     this.gainXp(brain.def.xp);
   }
 
@@ -286,7 +382,7 @@ export class World {
   private moveActor(a: Actor): void {
     if (a.hitstopMs > 0) return;
     const dt = STEP_MS / 1000;
-    const vx = a.vel.x + a.knock.x, vy = a.vel.y + a.knock.y;
+    const k0 = a.slow?.scale ?? 1, vx = a.vel.x * k0 + a.knock.x, vy = a.vel.y * k0 + a.knock.y;
     if (vx || vy) a.pos = this.collision.move(a.pos, vx * dt, vy * dt, a.radius);
     const k = Math.exp(-KNOCK_DECAY * dt);
     a.knock = Math.hypot(a.knock.x, a.knock.y) < 4 ? { x: 0, y: 0 } : { x: a.knock.x * k, y: a.knock.y * k };
@@ -315,6 +411,7 @@ export class World {
       const e = p.def.effect;
       if (e.kind !== 'projectile') continue;
       p.prev = { ...p.pos };
+      if (e.homing) this.steer(p, (e.homing * Math.PI * dt) / 180);
       const next = { x: p.pos.x + p.vel.x * dt, y: p.pos.y + p.vel.y * dt };
       const wall = this.collision.sweep(p.pos, next, p.radius * 0.5);
       const owner = p.ownerId === this.player.id ? this.player : this.enemies.get(p.ownerId)?.actor;
@@ -329,7 +426,8 @@ export class World {
       for (const h of hits) {
         p.hitIds.add(h.target.id);
         const angle = Math.atan2(p.vel.y, p.vel.x);
-        if (owner) this.applyHit(owner, h.target, p.def, angle, null);
+        if (owner && !e.blast) this.applyHit(owner, h.target, p.def, angle, null);
+        if (p.bouncesLeft > 0 && this.bounce(p, h.target)) { ended = true; break; }
         if (p.hitIds.size > e.pierce) {
           p.pos = along(p.pos, next, h.t);
           this.endProjectile(p, 'hit');
@@ -345,6 +443,28 @@ export class World {
     }
   }
 
+  private steer(p: Projectile, max: number): void {
+    const t = p.targetId === null ? null : p.targetId === this.player.id ? this.player : this.enemies.get(p.targetId)?.actor;
+    if (!t || t.state === 'dead' || p.hitIds.has(t.id)) return;
+    const now = Math.atan2(p.vel.y, p.vel.x), d = angleDiff(now, angleTo(p.pos, t.pos)), to = now + Math.max(-max, Math.min(max, d)), s = Math.hypot(p.vel.x, p.vel.y);
+    p.vel = { x: Math.cos(to) * s, y: Math.sin(to) * s };
+  }
+
+  /** Salta do alvo atingido para o mais próximo ainda não atingido. */
+  private bounce(p: Projectile, hit: Actor): boolean {
+    let next: Actor | null = null, best = BOUNCE_RANGE;
+    for (const t of this.targetsOf(this.player)) {
+      const d = dist(hit.pos, t.pos);
+      if (!p.hitIds.has(t.id) && d < best && this.collision.lineOfSight(hit.pos, t.pos)) { best = d; next = t; }
+    }
+    if (!next) return false;
+    const ang = angleTo(hit.pos, next.pos), s = Math.hypot(p.vel.x, p.vel.y);
+    p.bouncesLeft--; p.travelled = 0; p.targetId = next.id;
+    p.pos = { ...hit.pos }; p.vel = { x: Math.cos(ang) * s, y: Math.sin(ang) * s };
+    this.emit({ type: 'bounce', id: p.id, from: { ...hit.pos }, to: { ...next.pos } });
+    return true;
+  }
+
   private bodyHit(p: Projectile, next: Vec2, t: Actor): number | null {
     let first: number | null = null;
     for (const off of BODY_OFFSETS) {
@@ -356,8 +476,67 @@ export class World {
 
   private endProjectile(p: Projectile, reason: 'hit' | 'wall' | 'range' | 'cleared'): void {
     this.projectiles.delete(p.id);
+    const e = p.def.effect;
+    if (e.kind === 'projectile' && e.blast && reason !== 'cleared') {
+      this.emit({ type: 'blast', visual: p.visual, pos: { ...p.pos }, radius: e.blast });
+      this.strikeCircle(p.pos, e.blast, p.def, p.hitIds);
+    }
     this.emit({ type: 'projectileEnd', id: p.id, visual: p.visual, pos: { ...p.pos }, angle: Math.atan2(p.vel.y, p.vel.x), reason });
   }
+
+  /* ---------- Áreas no chão ---------- */
+
+  /** Atinge todos no círculo. `sure`: quem já foi tocado em cheio não depende de linha de visão. */
+  private strikeCircle(at: Vec2, radius: number, def: ActionDef, sure?: Set<number>): void {
+    const far = def.effect.kind === 'area' ? groundDist : dist;
+    for (const t of this.targetsOf(this.player)) {
+      if (far(at, t.pos) > radius + t.radius && !sure?.has(t.id)) continue;
+      if (!sure?.has(t.id) && !this.collision.lineOfSight(at, t.pos)) continue;
+      this.applyHit(this.player, t, def, dist(at, t.pos) > 1 ? angleTo(at, t.pos) : 0, null);
+    }
+  }
+
+  private openArea(a: Actor, def: ActionDef): void {
+    const e = def.effect;
+    if (e.kind !== 'area') return;
+    const area: Area = {
+      id: this.nextId++, ownerId: a.id, def, visual: e.visual, pos: e.at === 'self' ? { ...a.pos } : this.controller.castPoint(e.reach), radius: e.radius,
+      ageMs: 0, ticksDone: 0, nextMs: e.delayMs, waiting: e.trapMs !== undefined, targetId: this.controller.targeting.current?.id ?? null,
+    };
+    this.areas.set(area.id, area);
+    this.emit({ type: 'areaStart', area });
+    if (e.delayMs === 0) this.tickArea(area);
+  }
+
+  private updateAreas(): void {
+    for (const a of [...this.areas.values()]) {
+      const e = a.def.effect;
+      if (e.kind !== 'area') continue;
+      a.ageMs += STEP_MS;
+      const t = e.follows && a.targetId !== null ? this.enemies.get(a.targetId)?.actor : null;
+      if (t && t.state !== 'dead') {
+        const d = dist(a.pos, t.pos), k = d > 1 ? Math.min(1, (FOLLOW_SPEED * STEP_MS) / 1000 / d) : 0;
+        a.pos = { x: a.pos.x + (t.pos.x - a.pos.x) * k, y: a.pos.y + (t.pos.y - a.pos.y) * k };
+      }
+      if (a.waiting) {
+        if (a.ageMs >= (e.trapMs ?? 0)) { this.endArea(a.id); continue; }
+        if (a.ageMs < e.delayMs || !this.targetsOf(this.player).some((q) => groundDist(a.pos, q.pos) <= a.radius * TRAP_TRIGGER + q.radius)) continue;
+        a.waiting = false; a.nextMs = 0;
+      }
+      if ((a.nextMs -= STEP_MS) <= 0) this.tickArea(a);
+    }
+  }
+
+  private tickArea(a: Area): void {
+    const e = a.def.effect;
+    if (e.kind !== 'area') return;
+    a.nextMs += e.everyMs;
+    this.emit({ type: 'areaTick', id: a.id, visual: a.visual, pos: { ...a.pos }, first: a.ticksDone === 0 });
+    this.strikeCircle(a.pos, a.radius, a.def);
+    if (++a.ticksDone >= e.ticks) this.endArea(a.id);
+  }
+
+  private endArea(id: number): void { if (this.areas.delete(id)) this.emit({ type: 'areaEnd', id }); }
 
   /* ---------- Criação ---------- */
 
@@ -414,11 +593,14 @@ export class World {
   }
 }
 
+function isMelee(e: EffectDef): e is Extract<EffectDef, { kind: 'arc' | 'line' }> { return e.kind === 'arc' || e.kind === 'line'; }
+
 function along(a: Vec2, b: Vec2, t: number): Vec2 { return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; }
 
 function blankActor(pos: Vec2) {
   return {
     pos: { ...pos }, prev: { ...pos }, vel: { x: 0, y: 0 }, knock: { x: 0, y: 0 }, facing: Math.PI / 2,
     state: 'idle' as const, stateMs: 0, stateDurationMs: 0, action: null, invulnerableMs: 0, hitstopMs: 0, stunned: false, running: false,
+    slow: null, burn: null,
   };
 }

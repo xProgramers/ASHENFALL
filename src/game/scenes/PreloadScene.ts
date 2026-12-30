@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { useUi } from '../../ui/store';
 import { getManifest, preloadCharacter } from '../assets/characters';
+import { WEAPON_IDS } from '../../shared/types';
 import { createEffectTextures } from '../effects/Effects';
+import { FX } from '../effects/Sprites';
 import { crispTexture, WorldView } from '../world/WorldView';
 
 export const MAP_KEY = 'map-greenfall-01';
@@ -18,14 +20,16 @@ export class PreloadScene extends Phaser.Scene {
     WorldView.preload(this);
     preloadCharacter(this, heroId());
     preloadCharacter(this, 'goblin');
+    this.load.atlas(FX, 'assets/effects/fx.png', 'assets/effects/fx.json');
   }
 
   create(): void {
     if (useUi.getState().fatalError) return;
     for (const id of [heroId(), 'goblin']) {
       getManifest(this, id);
-      for (const layer of ['body', 'legs', 'weapon']) if (this.textures.exists(`${id}-${layer}`)) crispTexture(this, `${id}-${layer}`);
+      for (const layer of ['body', 'legs', ...WEAPON_IDS]) if (this.textures.exists(`${id}-${layer}`)) crispTexture(this, `${id}-${layer}`);
     }
+    crispTexture(this, FX);
     createEffectTextures(this);
     this.scene.start('game');
   }

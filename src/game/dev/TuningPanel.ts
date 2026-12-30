@@ -16,7 +16,7 @@ export class TuningPanel {
   destroy(): void { this.root?.remove(); this.root = null; }
 
   private knobs(): Knob[] {
-    const d = this.world.data, p = d.player, [b1, b2] = d.basicCombo, gob = d.enemies.goblin;
+    const d = this.world.data, p = d.player, [b1, b2] = d.weapons.sword.basicCombo, gob = d.enemies.goblin;
     const k = (label: string, min: number, max: number, step: number, get: () => number, set: (v: number) => void): Knob => ({ label, min, max, step, get, set });
     const list = [
       k('Velocidade do jogo', 0.1, 1.5, 0.05, () => this.timeScale, (v) => { this.timeScale = v; }),
@@ -88,7 +88,11 @@ export class TuningPanel {
     horde.textContent = 'Trazer 20 goblins (teste de FPS)';
     horde.style.cssText = copy.style.cssText;
     horde.onclick = () => { this.spawnHorde(20); useUi.setState({ devPanel: true }); horde.blur(); };
-    root.append(horde, copy);
+    const unlock = document.createElement('button');
+    unlock.textContent = 'Liberar todas as habilidades';
+    unlock.style.cssText = copy.style.cssText;
+    unlock.onclick = () => { this.world.arsenal.unlockAll(); unlock.textContent = 'Habilidades liberadas. Abra com K'; unlock.blur(); };
+    root.append(unlock, horde, copy);
     document.body.append(root);
     this.root = root;
   }

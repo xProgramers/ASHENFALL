@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import type { CharacterManifest } from '../../shared/types';
+import type { CharacterManifest, WeaponId } from '../../shared/types';
+import type { Effects } from '../effects/Effects';
 import type { Actor } from '../../sim/types';
 import { lerp } from '../../shared/math';
 import { ART_SCALE } from '../world/tmj';
@@ -13,6 +14,8 @@ export class ActorView {
   private readonly legs: Phaser.GameObjects.Sprite | null;
   private readonly body: Phaser.GameObjects.Sprite;
   private readonly weapon: Phaser.GameObjects.Sprite | null;
+  /** Quadros ao longo da ação, para o rastro de vultos. */
+  private ghostMs = 0;
   private readonly bar: Phaser.GameObjects.Graphics | null;
   private idleMs = Math.random() * 2000;
   private travelled = 0;
@@ -23,14 +26,14 @@ export class ActorView {
   x = 0;
   y = 0;
 
-  constructor(scene: Phaser.Scene, readonly actor: Actor, private readonly m: CharacterManifest, private readonly targeted: () => boolean) {
+  constructor(scene: Phaser.Scene, readonly actor: Actor, private readonly m: CharacterManifest, private readonly targeted: () => boolean, private readonly weaponId: () => WeaponId, private readonly fx: Effects) {
     const { x, y } = actor.pos;
     this.shadow = scene.add.image(x, y, 'fx-shadow').setDepth(-1).setAlpha(0.42);
     this.shadow.setDisplaySize(actor.radius * 2.7, actor.radius * 1.4);
     const layer = (name: string) => scene.add.sprite(x, y, `${m.id}-${name}`).setOrigin(m.anchor.x, m.anchor.y).setScale(ART_SCALE);
     this.legs = m.legs ? layer('legs') : null;
     this.body = layer('body');
-    this.weapon = m.weapon ? layer('weapon') : null;
+    this.weapon = m.weapons ? layer(weaponId()) : null;
     this.bar = actor.kind === 'enemy' ? scene.add.graphics() : null;
   }
 
@@ -44,7 +47,10 @@ export class ActorView {
     this.x = x; this.y = y;
     this.idleMs += dtMs;
 
-    const pose = choosePose(a, this.m, { idleMs: this.idleMs, travelled: this.travelled });
+    const act = a.action, spinning = act?.phase === 'active' && act.def.spin;
+    const shown = spinning ? { ...a, facing: act.angle + (act.phaseMs / act.def.activeMs) * Math.PI * 2 } : a;
+    if (this.weapon) { const key = `${this.m.id}-${this.weaponId()}`; if (this.weapon.texture.key !== key) this.weapon.setTexture(key); }
+    const pose = choosePose(shown, this.m, { idleMs: this.idleMs, travelled: this.travelled });
     const sx = pose.shift.x * ART_SCALE, sy = pose.shift.y * ART_SCALE;
     const depth = a.state === 'dead' ? y - 20 : y;
     const fade = a.state === 'dead' && a.kind === 'enemy' ? Phaser.Math.Clamp(1 - (a.stateMs - CORPSE_FADE_FROM) / 600, 0, 1) : 1;
@@ -55,8 +61,15 @@ export class ActorView {
       if (!s) continue;
       if (!part || !s.texture.has(part.name)) { s.setVisible(false); continue; }
       s.setFrame(part.name).setVisible(true).setFlipX(part.flip).setPosition(x + shake + dx, y + dy).setDepth(depth + above).setAlpha(fade);
+      if (this.flashMs <= 0 && a.slow) { s.setTint(0x16345c).setTintMode(Phaser.TintModes.ADD); continue; }
       if (this.flashMs > 0) s.setTint(this.flashColor).setTintMode(Phaser.TintModes.ADD);
       else s.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
+    }
+    // Investida, salto e esquiva deixam vultos para trás.
+    const dashing = a.state === 'dodging' || (act?.phase === 'active' && Math.abs(act.def.lunge) > 150);
+    if (dashing && a.kind === 'player' && (this.ghostMs -= dtMs) <= 0) {
+      this.ghostMs = 40;
+      for (const s of [this.legs, this.body]) if (s?.visible) this.fx.ghost(s, a.state === 'dodging' ? 0x7fa9b8 : act?.def.evades ? 0x83cdb2 : 0xee5a3f);
     }
     this.shadow.setPosition(x, y).setAlpha(0.42 * fade);
     this.drawBar(x, y, dtMs);

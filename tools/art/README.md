@@ -5,6 +5,8 @@ Tudo é gerado por código: não há arquivo `.blend` nem material de terceiros.
 | Arquivo | O que faz |
 |---|---|
 | `heroi.py` | Forma, cores e panos de `hero-m` e `hero-f`, e a espada |
+| `armas.py` | Arco e cajado, e quais clipes cada arma usa |
+| `efeitos.py` | Efeitos das habilidades (`public/assets/effects`), sem Blender: `efeitos.py public/assets/effects previa.png` |
 | `modelos.py` | Forma, cores e panos do `goblin`; `constroi(id)` escolhe o personagem |
 | `clipes.py` | Animações (poses-chave, tempos, passada) |
 | `esqueleto.py` / `pano.py` | Ossos e cinemática inversa / simulação de capa, saia e trança |
@@ -28,6 +30,8 @@ Se o `pip` não achar o `bpy`, baixe o wheel em <https://download.blender.org/py
 ```sh
 PY=~/venv-arte/bin/python; Q=/tmp/quadros        # Q fica fora do git
 for i in 0 1 2; do $PY tools/art/gera.py hero-m $Q --parte $i/3 & done; wait
+# arco e cajado: nos clipes comuns, só a camada da arma
+for a in arco cajado; do $PY tools/art/gera.py hero-m $Q --arma $a; done
 $PY tools/art/atlas.py $Q hero-m public/assets/characters
 $PY tools/art/valida.py
 ```

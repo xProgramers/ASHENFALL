@@ -128,6 +128,38 @@ def heroi():
         (320, dict(pel=(1, -14, -14), rche=(-50, 15, -4), mL=(4, -4, 55), gL=(10, 75), mR=(114, -38, 46), gR=(136, -20), pL=(3, -27, 0, 0, 4), pR=(-5, 11, 0, 24, -34), ombL=(0, -6, 0))),
         (415, dict(mL=(-14, -38, 48), rche=(-34, 9, -1), pL=(3, -16, 4, 4, 6), mR=(70, -52, 46), gR=(85, -28))),
         (500, dict(fim))], base, [(220, 6), (60, 2), (220, 4)])
+    # arco: braço direito firme na frente, o esquerdo puxa a corda (tensa) até o rosto; a flecha some quando sai
+    mira = dict(rpel=(34, 2, 0), rcab=(0, -6, 0), mR=(2, 1, 55), gR=(28, 74), cotR=(95, -40), pL=(6, 11, 0, 0, 34), pR=(-3, -15, 0, 0, -4), pel=(0, 0, -10))
+    C['shoot'] = golpe([
+        (0, dict(fim, tensa=0, flecha=0)),
+        (60, dict(mira, rche=(44, 4, 0), mL=(20, 4, 48), gL=(60, 20), cotL=(-120, 0), tensa=0, flecha=1)),
+        (85, dict(tensa=1, flecha=1, mL=(22, 6, 42))),
+        (190, dict(mira, rche=(62, -1, -3), mL=(16, 12, 17), gL=(60, 20), cotL=(-165, 14), tensa=1, flecha=1, ombL=(0, 3, 0))),
+        (208, dict(tensa=1, flecha=1)), (212, dict(tensa=0, flecha=0, mR=(2, 1, 56))),
+        (250, dict(mira, rche=(70, -3, -5), mL=(-150, 6, 34), gL=(-120, 20), cotL=(-160, 0), mR=(0, 4, 57), gR=(20, 66), ombL=(0, 5, 0), tensa=0, flecha=0)),
+        (330, dict(rche=(50, 2, -2), mL=(-120, -34, 44), mR=(8, -16, 54), gR=(24, 56))),
+        (450, dict(fim, gR=(48, 24), tensa=0, flecha=0))], base, [(210, 6), (60, 2), (180, 4)])
+    def inclina(f, cam=CAM):
+        # de frente e de costas o arco em pé fica de perfil para a câmera e some: inclina para o lado
+        def g(t, d): q = dict(f(t, d)); k = abs(np.cos(np.radians(cam.giro[d]))); q['gR'] = np.array(q['gR'], float) + (50 * k, -36 * k); return q
+        return g
+    C['shoot'].f = inclina(C['shoot'].f)
+    # cajado: 1 aponta e dispara; 2 ergue com as duas mãos e bate no chão
+    C['staff1'] = golpe([
+        (0, dict(fim, gR=(35, 80))),
+        (110, dict(pel=(-2, 7, -11), rpel=(-26, 0, 0), rche=(-48, -4, 5), rcab=(2, -7, 0), mR=(104, -4, 42), gR=(150, 62), cotR=(130, -30), mL=(-4, -8, 46), gL=(10, 40), cotL=(-90, -40), pL=(4, -12, 4, -12, 6), pR=(-5, 11, 0, 0, -36), ombR=(0, 3, 2))),
+        (175, dict(pel=(1, -9, -14), rpel=(12, 7, 0), rche=(28, 14, -3), rcab=(2, -6, 0), mR=(6, -4, 54), gR=(0, 24), cotR=(95, -50), mL=(-100, -34, 44), gL=(-60, 20), cotL=(-150, 0), pL=(5, -24, 0, 0, 4), pR=(-5, 11, 0, 20, -32), ombR=(0, -5, 0))),
+        (240, dict(pel=(1, -10, -14), rche=(32, 14, -3), mR=(4, -6, 54), gR=(0, 18), pL=(5, -24, 0, 0, 4), pR=(-5, 11, 0, 20, -32))),
+        (310, dict(rche=(8, 8, 0), mR=(28, -40, 48), gR=(20, 52), pL=(4, -16, 4, 4, 6))),
+        (400, dict(fim, gR=(35, 80)))], base, [(150, 4), (70, 3), (180, 4)])
+    C['staff2'] = golpe([
+        (0, dict(fim, gR=(35, 80))),
+        (150, dict(pel=(0, 4, -7), rpel=(-6, -2, 0), rche=(-10, -8, 2), rcab=(0, -18, 0), mR=(14, 40, 48), gR=(10, 82), cotR=(120, -20), mL=(-16, 34, 48), gL=(0, 80), cotL=(-120, -20), pL=(5, -8, 0, 0, 10), pR=(-5, 10, 0, 0, -30), ombR=(0, 0, 4), ombL=(0, 0, 4))),
+        (330, dict(pel=(0, 5, -2), rche=(-10, -12, 2), rcab=(0, -24, 0), mR=(10, 62, 52), gR=(30, 86), mL=(-20, 50, 52), gL=(-10, 80), pL=(5, -8, 0, 0, 10), pR=(-5, 10, 0, 14, -30))),
+        (400, dict(pel=(0, 5, -2), rche=(-12, -13, 2), mR=(10, 66, 52), gR=(30, 86), mL=(-20, 54, 52))),
+        (450, dict(pel=(0, -5, -20), rpel=(4, 14, 0), rche=(6, 26, 0), rcab=(0, 4, 0), mR=(8, -22, 50), gR=(20, 84), cotR=(130, 0), mL=(-60, -20, 50), gL=(-60, 30), cotL=(-140, 10), pL=(6, -20, 0, 0, 8), pR=(-6, 13, 0, 24, -28), ombR=(0, 0, -2), ombL=(0, 0, 0))),
+        (560, dict(pel=(0, -5, -19), rche=(6, 24, 0), mR=(8, -21, 50), mL=(-70, -14, 52), pL=(6, -20, 0, 0, 8), pR=(-6, 13, 0, 24, -28))),
+        (740, dict(fim, gR=(35, 80)))], base, [(400, 7), (120, 3), (220, 4)])
     tuck = dict(pel=(0, -4, -46), rpel=(0, 40, 0), rche=(0, 78, 0), rcab=(0, 104, 0), mL=(-8, -30, 34), mR=(10, -34, 34), gR=(96, 0), gL=(40, 0), cotL=(-100, -30), cotR=(100, -30), pL=(1, -12, 0, 10, 4), pR=(-1, -9, 0, 14, -4), refL=0, refR=0)
     C['dodge'] = solto([
         (0, dict(fim, rolo=(0, 0), pel=(0, -4, -14), rche=(-8, 22, 0))),

@@ -42,8 +42,10 @@ export class Targeting {
     const p = this.w.player, e = def.effect;
     const pointed = this.nearest(KEEP_RANGE, (a) => dist(a.pos, aim) <= PICK_RADIUS, (a) => dist(a.pos, aim));
     let pick = pointed ?? this.current;
-    if (!pointed && e.kind !== 'projectile') {
-      const reach = (e.kind === 'arc' ? e.range : e.length + def.lunge) + REACH_SLACK;
+    // Escudo e magias em volta do corpo não escolhem ninguém.
+    if (e.kind === 'shield' || (e.kind === 'area' && e.at === 'self')) return this.current;
+    if (!pointed && (e.kind === 'arc' || e.kind === 'line')) {
+      const reach = (e.kind === 'arc' ? e.range : e.length + Math.max(0, def.lunge)) + REACH_SLACK;
       if (!pick || dist(pick.pos, p.pos) > reach) pick = this.nearest(reach) ?? pick;
     }
     pick ??= this.nearest(ASSIST_RANGE, () => true, (a) => dist(a.pos, p.pos) + 160 * Math.abs(angleDiff(angleTo(p.pos, aim), angleTo(p.pos, a.pos))));

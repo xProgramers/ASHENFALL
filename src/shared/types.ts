@@ -9,6 +9,8 @@ export type Dir8 = (typeof DIRS)[number];
 
 export type Gender = 'male' | 'female';
 export type ClassId = 'warrior' | 'rogue' | 'archer' | 'mage';
+export const WEAPON_IDS = ['sword', 'bow', 'staff'] as const;
+export type WeaponId = (typeof WEAPON_IDS)[number];
 
 /* ---------- Mapa ---------- */
 /** `blocksSight`: falso no que é baixo (barril, cerca), por cima do qual se enxerga e se golpeia. Ausente = igual a `blocksProjectiles`. */
@@ -37,6 +39,7 @@ export interface MapDef {
 export type ClipId =
   | 'idle' | 'walk' | 'run'
   | 'attack1' | 'attack2' | 'thrust' | 'cast'
+  | 'shoot' | 'staff1' | 'staff2'
   | 'dodge' | 'block' | 'hit' | 'death';
 
 /**
@@ -66,8 +69,8 @@ export interface CharacterManifest {
   clips: Partial<Record<ClipId, ClipMeta>>;
   /** Atlas Phaser (JSON hash). Quadros: "<clip>/<dir>/<indice 2 dígitos>". */
   body: { image: string; atlas: string };
-  /** Mesmos nomes e enquadramento de `body`, já recortados pela oclusão do corpo. */
-  weapon?: { image: string; atlas: string };
+  /** Mesmos nomes e enquadramento de `body`, já recortados pela oclusão do corpo; cada arma só traz os clipes que usa. */
+  weapons?: Partial<Record<WeaponId, { image: string; atlas: string }>>;
   /** Pernas em camada própria, desenhadas sob o corpo: correm para um lado enquanto o tronco golpeia para outro. */
   legs?: { image: string; atlas: string };
   /** Clipes em que as pernas já vêm no corpo (rolamento, morte). */

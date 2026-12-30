@@ -1,4 +1,4 @@
-import type { SpawnArea, Vec2 } from '../../shared/types';
+import type { SpawnArea, Vec2, WeaponId } from '../../shared/types';
 import type { EnemyDef } from '../../data/schema';
 import { angleDiff, angleTo, clamp, dist } from '../../shared/math';
 import type { Actor } from '../types';
@@ -33,6 +33,16 @@ export class EnemyBrain {
   constructor(private readonly w: World, readonly actor: Actor, readonly def: EnemyDef, readonly area: SpawnArea) {
     this.waitMs = w.rng.range(300, 2500);
     this.flank = w.rng.next() < 0.5 ? -1 : 1;
+  }
+
+  private readonly damageBy = new Map<WeaponId, number>();
+
+  credit(weapon: WeaponId, amount: number): void { this.damageBy.set(weapon, (this.damageBy.get(weapon) ?? 0) + amount); }
+  /** Parte do dano que coube a cada arma. */
+  shares(): [WeaponId, number][] {
+    let total = 0;
+    for (const v of this.damageBy.values()) total += v;
+    return total > 0 ? [...this.damageBy].map(([id, v]) => [id, v / total]) : [];
   }
 
   get fighting(): boolean { return this.mode === 'chase'; }

@@ -1,14 +1,35 @@
 import Phaser from 'phaser';
 import type { Vec2 } from '../../shared/types';
 import type { ActionDef } from '../../data/schema';
-import type { Actor, Projectile } from '../../sim/types';
-import { lerp } from '../../shared/math';
+import type { Actor, Area, Projectile } from '../../sim/types';
+import { angleTo, GROUND_FLAT, lerp } from '../../shared/math';
+import { ART_SCALE } from '../world/tmj';
+import { FX, Sprites, type Fx } from './Sprites';
 
 /** Altura visual do tronco: a simulação é no chão, os golpes acontecem na altura do peito. */
 const CHEST = 38;
 const TOP = 80000;
+/** Círculos de runas: acima do chão, abaixo de sombras e corpos. */
+const FLOOR = -1.5;
+const rand = Phaser.Math.FloatBetween;
 
-interface Slash { g: Phaser.GameObjects.Graphics; age: number; life: number; actor: Actor; def: ActionDef; angle: number; dirSign: number; color: number }
+/** Preparação de cada habilidade: círculo sob os pés e energia que se junta na arma. */
+const CASTS: Record<string, { circle?: string; gather?: string }> = {
+  fireCast: { circle: 'cast-fire', gather: 'gather-fire' }, meteorCast: { circle: 'cast-fire', gather: 'gather-fire' },
+  iceCast: { circle: 'cast-ice', gather: 'gather-ice' }, stormCast: { circle: 'cast-storm', gather: 'gather-storm' },
+  arcaneCast: { circle: 'cast-arcane', gather: 'gather-arcane' }, galeCast: { circle: 'cast-wind', gather: 'gather-wind' },
+  draw: { gather: 'gather-wind' }, fireDraw: { gather: 'gather-fire' }, frostDraw: { gather: 'gather-ice' },
+  snipe: { circle: 'cast-gold', gather: 'gather-gold' }, falcon: { circle: 'cast-gold', gather: 'gather-gold' }, plant: { circle: 'cast-gold' },
+  execution: { circle: 'cast-gold' }, rupture: { gather: 'gather-fire' },
+};
+/** Projéteis: animação, luz em volta, faíscas do rastro e o que aparece ao acertar. */
+const BOLTS: Record<string, { light?: number; size?: number; embers?: boolean; pop: string; scale?: number }> = {
+  arrow: { pop: 'hit' }, pierceArrow: { light: 0x83cdb2, size: 90, pop: 'pop-wind' }, fireArrow: { light: 0xff8a35, size: 110, embers: true, pop: 'pop-fire' },
+  frostArrow: { light: 0x57b2e2, size: 100, pop: 'pop-frost' }, snipeArrow: { light: 0xffce55, size: 140, pop: 'crit' }, falconArrow: { light: 0xffce55, size: 90, pop: 'pop-gold' },
+  spark: { light: 0xffb04a, size: 80, pop: 'pop-gold' }, fireball: { light: 0xff7a25, size: 170, embers: true, pop: 'pop-fire' },
+  iceLance: { light: 0x57b2e2, size: 110, pop: 'pop-frost' }, lightning: { light: 0x5b9cf5, size: 130, pop: 'pop-storm' },
+};
+
 interface Label { t: Phaser.GameObjects.Text; age: number; vx: number; x: number; y: number; big: boolean }
 
 export function createEffectTextures(scene: Phaser.Scene): void {
@@ -39,16 +60,22 @@ export class Effects {
   private readonly sparks: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly dust: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly embers: Phaser.GameObjects.Particles.ParticleEmitter;
-  private readonly slashes: Slash[] = [];
-  private readonly slashPool: Phaser.GameObjects.Graphics[] = [];
+  private readonly sprites: Sprites;
+  /** Pontas soltas de cada área, para encerrar junto com ela. */
+  private readonly areas = new Map<number, { area: Area; fx: Fx[] }>();
+  private readonly status = new Map<string, Fx>();
+  private readonly ghosts: { g: Phaser.GameObjects.Image; age: number }[] = [];
+  private readonly ghostPool: Phaser.GameObjects.Image[] = [];
+  private bubble: Fx | null = null;
   private readonly labels: Label[] = [];
   private readonly labelPool: Phaser.GameObjects.Text[] = [];
-  private readonly bolts = new Map<number, { p: Projectile; glow: Phaser.GameObjects.Image; core: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image }>();
+  private readonly bolts = new Map<number, { p: Projectile; glow: Phaser.GameObjects.Image | null; core: Fx; shadow: Phaser.GameObjects.Image; embers: boolean }>();
   private readonly telegraph: Phaser.GameObjects.Graphics;
   private readonly rings: { g: Phaser.GameObjects.Image; age: number; life: number; size: number }[] = [];
   private sparkAngle = 0;
 
   constructor(private readonly scene: Phaser.Scene) {
+    this.sprites = new Sprites(scene);
     this.sparks = scene.add.particles(0, 0, 'fx-spark', {
       emitting: false, maxAliveParticles: 160, lifespan: { min: 120, max: 300 }, speed: { min: 160, max: 620 },
       angle: { onEmit: () => Phaser.Math.RadToDeg(this.sparkAngle) + Phaser.Math.Between(-38, 38) },
@@ -66,17 +93,172 @@ export class Effects {
     this.telegraph = scene.add.graphics().setDepth(-0.5);
   }
 
-  slash(actor: Actor, def: ActionDef, angle: number): void {
-    if (def.effect.kind === 'projectile') return;
-    const g = this.slashPool.pop() ?? this.scene.add.graphics();
-    g.setVisible(true).setBlendMode(Phaser.BlendModes.ADD);
-    const enemy = actor.kind === 'enemy';
-    this.slashes.push({ g, age: 0, life: enemy ? 170 : 150, actor, def, angle, dirSign: def.clip === 'attack2' ? -1 : 1, color: enemy ? 0xd98a5a : 0xeaf2ff });
+  /** Começo da preparação: runas sob os pés e energia na arma. */
+  windup(a: Actor, def: ActionDef): void {
+    const c = CASTS[def.fx ?? ''], ms = def.windupMs;
+    if (!c) return;
+    const still = () => a.action?.def === def;
+    if (c.circle) {
+      const fx = this.sprites.play(c.circle, a.pos.x, a.pos.y, { ms: 1100, loop: true, life: ms + 260, fadeIn: 70, fadeOut: 180, depth: FLOOR, at: () => { if (!still()) fx.stop(); return a.pos; } });
+    }
+    if (c.gather && this.sprites.has(c.gather)) {
+      const staff = def.clip === 'staff2', reach = staff ? 14 : 34, up = staff ? 96 : CHEST;
+      const fx = this.sprites.play(c.gather, a.pos.x, a.pos.y, {
+        ms, sort: 60, scale: def.fx === 'draw' ? 0.55 : 0.9,
+        at: () => { if (!still()) fx.stop(); const f = a.action?.angle ?? a.facing; return { x: a.pos.x + Math.cos(f) * reach, y: a.pos.y + Math.sin(f) * reach * 0.7 - up }; },
+      });
+    }
+    if (def.fx === 'execution') this.sprites.play('gather-gold', a.pos.x, a.pos.y, { ms, sort: 60, scale: 1.4, at: () => ({ x: a.pos.x, y: a.pos.y - 100 }) });
+  }
+
+  slash(a: Actor, def: ActionDef, angle: number, strike: number, target: Actor | null): void {
+    const e = def.effect, s = this.sprites, up = Math.sin(angle) < -0.35 ? -2 : 40;
+    if (e.kind !== 'arc' && e.kind !== 'line') return;
+    const chest = () => ({ x: a.pos.x, y: a.pos.y - CHEST });
+    const arc = (name: string, o: { rot?: number; delay?: number; scale?: number; ms?: number } = {}) => s.play(name, a.pos.x, a.pos.y, {
+      ms: o.ms ?? 210, delay: o.delay ?? 0, rot: angle + (o.rot ?? 0), scale: (o.scale ?? 1) * (e.kind === 'arc' ? e.range / 92 : 1), flipY: (def.clip === 'attack2') !== (strike % 2 === 1), at: chest, sort: up + CHEST,
+    });
+    const line = (name: string, width: number, scale = 1) => s.play(name, a.pos.x, a.pos.y, { ms: 240, rot: angle, originX: 0, scale: ((e.kind === 'line' ? e.length : 100) / (width * ART_SCALE)) * 1.15 * scale, at: chest, sort: up + CHEST });
+    if (a.kind === 'enemy') { arc('slash-red'); return; }
+    const front = (d: number) => ({ x: a.pos.x + Math.cos(angle) * d, y: a.pos.y + Math.sin(angle) * d });
+    switch (def.fx) {
+      case 'quick': arc('slash'); arc('slash-cyan', { delay: 35, rot: 0.18, scale: 0.82 }); break;
+      case 'cross': arc(strike ? 'slash-gold' : 'slash', { rot: strike ? -0.35 : 0.35, scale: 1.08 }); break;
+      case 'whirl': s.play('whirl', a.pos.x, a.pos.y, { ms: 380, rot: angle, scale: 1, at: chest, sort: CHEST + 30 }); this.puff(a.pos.x, a.pos.y, 12); break;
+      case 'dance': arc((['slash', 'slash-cyan', 'slash', 'slash-gold', 'slash-cyan'] as const)[strike % 5] ?? 'slash', { rot: rand(-0.5, 0.5), scale: 1.05, ms: 170 }); break;
+      case 'riposte': arc('slash-cyan', { scale: 1.12 }); arc('slash', { delay: 60, scale: 0.9 }); this.ring(a.pos.x, a.pos.y - CHEST, 190, 200, 0x8fe0ff); break;
+      case 'thrust': line('thrust', 74); break;
+      case 'pierce': line('thrust-gold', 82, 1.1); s.play('pop-gold', front(110).x, front(110).y - CHEST, { ms: 220, delay: 60, depth: a.pos.y + 60 }); break;
+      case 'charge': line('thrust-red', 76, 2); this.puff(a.pos.x, a.pos.y, 14); break;
+      case 'galeCast':
+        s.play('gale', a.pos.x, a.pos.y, { ms: 420, rot: angle, originX: 0, at: chest, depth: a.pos.y + 60, alpha: 0.95 });
+        for (let d = 50; d < 200; d += 50) this.puff(front(d).x, front(d).y, 4);
+        break;
+      case 'rupture': {
+        arc('slash-red', { scale: 1.25 });
+        s.play('crack', a.pos.x + Math.cos(angle) * 14, a.pos.y + Math.sin(angle) * 14, { ms: 1300, rot: angle, originX: 0, depth: FLOOR });
+        for (let i = 0; i < 4; i++) { const p = front(50 + i * 48); s.play('rocks', p.x, p.y - 34, { ms: 520, delay: i * 45, depth: p.y + 10 }); this.puff(p.x, p.y, 5); }
+        break;
+      }
+      case 'execution': {
+        arc('slash-gold', { scale: 1.3, ms: 260 });
+        const p = target && target.state !== 'dead' ? { ...target.pos } : front(80);
+        s.play('cast-gold', p.x, p.y, { ms: 900, loop: true, life: 650, fadeOut: 250, scale: 1.3, depth: FLOOR });
+        s.play('judge', p.x, p.y, { life: 480, fadeOut: 180, originY: 1, sort: 30, at: (k) => ({ x: p.x, y: p.y - 420 * Math.max(0, 1 - k * 4.5) ** 2 }) });
+        s.play('pillar-gold', p.x, p.y, { ms: 480, delay: 90, originY: 1, depth: p.y + 20, alpha: 0.9 });
+        s.play('crit', p.x, p.y - CHEST, { ms: 260, delay: 90, scale: 1.4, depth: TOP });
+        break;
+      }
+      default: if (e.kind === 'line') line('thrust', 74); else arc('slash');
+    }
+  }
+
+  ghost(from: Phaser.GameObjects.Sprite, tint: number): void {
+    const g = this.ghostPool.pop() ?? this.scene.add.image(0, 0, FX);
+    g.setTexture(from.texture.key, from.frame.name).setOrigin(from.originX, from.originY).setScale(from.scaleX, from.scaleY).setFlipX(from.flipX).setPosition(from.x, from.y).setDepth(from.depth - 1)
+      .setTint(tint).setTintMode(Phaser.TintModes.FILL).setVisible(true);
+    this.ghosts.push({ g, age: 0 });
+  }
+
+  /* ---------- Áreas no chão ---------- */
+
+  areaStart(a: Area): void {
+    const s = this.sprites, fx: Fx[] = [], { x, y } = a.pos, follow = () => a.pos;
+    const rune = (name: string, base: number, alpha = 0.95) => fx.push(s.play(name, x, y, { ms: 2400, loop: true, fadeIn: 160, fadeOut: 300, depth: FLOOR, alpha, scale: a.radius / (base * ART_SCALE), at: follow }));
+    switch (a.visual) {
+      case 'trap': rune('rune-trap', 41, 0.8); s.play('pop-gold', x, y, { ms: 260, depth: y + 4 }); break;
+      case 'arrowRain': rune('rune-rain', 65); break;
+      case 'flames': {
+        rune('rune-flames', 55);
+        for (let i = 0; i < 16; i++) {
+          const ang = i * 2.4, r = Math.sqrt((i + 0.5) / 16) * a.radius * 0.88, fxy = { x: x + Math.cos(ang) * r, y: y + Math.sin(ang) * r * GROUND_FLAT };
+          fx.push(s.play(i % 3 === 0 ? 'flame-big' : 'flame', fxy.x, fxy.y, { ms: 520, loop: true, phase: rand(0, 1), originY: 0.95, delay: 330 + i * 12, fadeIn: 120, fadeOut: 260, depth: fxy.y }));
+        }
+        break;
+      }
+      case 'storm':
+        rune('rune-storm', 52);
+        fx.push(s.play('cloud', x, y, { ms: 900, loop: true, fadeIn: 300, fadeOut: 350, depth: TOP - 2, alpha: 0.95, at: () => ({ x: a.pos.x, y: a.pos.y - 330 }) }));
+        break;
+      case 'meteor': {
+        rune('rune-meteor', 88);
+        const e = a.def.effect, wait = e.kind === 'area' ? e.delayMs : 0, fall = 480, rot = Math.atan2(640, -300);
+        const at = (k: number) => ({ x: x + 300 * (1 - k), y: y - 640 * (1 - k) });
+        s.play('meteor', x, y, { ms: 260, loop: true, life: fall, delay: Math.max(0, wait - fall), rot, originX: 0.72, scale: 1.2, depth: TOP - 1, at });
+        break;
+      }
+      case 'nova': s.play('rune-nova', x, y, { ms: 1600, loop: true, life: 900, fadeOut: 500, depth: FLOOR }); break;
+    }
+    this.areas.set(a.id, { area: a, fx });
+  }
+
+  areaTick(id: number, at: Vec2, first: boolean): void {
+    const rec = this.areas.get(id), s = this.sprites;
+    if (!rec) return;
+    const { visual, radius, def } = rec.area, spot = (k = 0.85) => { const a = rand(0, Math.PI * 2), r = Math.sqrt(rand(0, 1)) * radius * k; return { x: at.x + Math.cos(a) * r, y: at.y + Math.sin(a) * r * GROUND_FLAT }; };
+    switch (visual) {
+      case 'trap':
+        s.play('pillar-gold', at.x, at.y, { ms: 460, originY: 1, depth: at.y + 10 }); s.play('crit', at.x, at.y - 20, { ms: 280, scale: 1.3, depth: at.y + 40 });
+        this.ring(at.x, at.y, radius * 2.4, 260, 0xffce55);
+        break;
+      case 'arrowRain': {
+        const every = def.effect.kind === 'area' ? def.effect.everyMs : 280;
+        for (let i = 0; i < 7; i++) {
+          const p = spot(), delay = rand(0, every);
+          s.play('arrow', p.x, p.y, { life: 170, delay, rot: Math.PI / 2 + 0.12, originX: 1, depth: p.y, at: (k) => ({ x: p.x + 40 * (1 - k), y: p.y - 340 * (1 - k) }), onEnd: () => { s.play('stuck', p.x, p.y, { life: 620, fadeOut: 220, originY: 0.95, rot: 0.12, depth: p.y }); this.puff(p.x, p.y, 1); } });
+        }
+        break;
+      }
+      case 'nova': s.play('nova', at.x, at.y - 28, { ms: 900, depth: at.y - 40, scale: radius / 150 }); this.ring(at.x, at.y - 20, radius * 2.2, 300, 0x9be0f5); break;
+      case 'storm': {
+        const p = first ? at : spot(0.7);
+        s.play(Math.random() < 0.5 ? 'strike' : 'strike2', p.x, p.y, { ms: 260, originY: 0.927, depth: p.y + 6 });
+        s.play('pop-storm', p.x, p.y - 8, { ms: 260, depth: p.y + 7 }); this.ring(p.x, p.y - 20, 200, 160, 0x9fd6ff);
+        break;
+      }
+      case 'meteor':
+        s.play('scorch', at.x, at.y, { life: 4200, fadeOut: 1500, depth: FLOOR - 0.1, scale: radius / 175 });
+        s.play('blast-meteor', at.x, at.y - 30, { ms: 780, depth: at.y + 60, scale: radius / 184 });
+        for (let i = 0; i < 7; i++) { const a = i * 0.9, p = { x: at.x + Math.cos(a) * radius * 0.7, y: at.y + Math.sin(a) * radius * 0.5 }; s.play('rocks', p.x, p.y - 34, { ms: 620, delay: 40 + i * 15, depth: p.y + 70 }); this.puff(p.x, p.y, 4); }
+        this.embers.explode(60, at.x, at.y - 20); this.ring(at.x, at.y - 20, radius * 4, 420, 0xff9a3c);
+        break;
+    }
+  }
+
+  areaEnd(id: number): void { const r = this.areas.get(id); this.areas.delete(id); r?.fx.forEach((f) => f.stop()); }
+
+  blast(visual: string, at: Vec2, radius: number): void {
+    const s = this.sprites, y = at.y - CHEST * 0.6;
+    if (visual === 'frostArrow') { s.play('blast-frost', at.x, y, { ms: 420, depth: at.y + 60, scale: radius / 100 }); this.ring(at.x, y, radius * 2.6, 260, 0x9be0f5); return; }
+    s.play('blast-fire', at.x, y, { ms: 520, depth: at.y + 60, scale: radius / 88 });
+    s.play('scorch', at.x, at.y, { life: 1800, fadeOut: 900, depth: FLOOR - 0.1, scale: 0.4 });
+    this.embers.explode(24, at.x, y); this.ring(at.x, y, radius * 3.4, 280, 0xff9a3c);
+  }
+
+  chain(from: Vec2, to: Vec2): void {
+    const d = Math.hypot(to.x - from.x, to.y - from.y);
+    const f = this.sprites.play('arc', from.x, from.y - CHEST, { ms: 180, originX: 0, rot: angleTo(from, to), depth: TOP - 3 });
+    f.img.setScale(d / 64, ART_SCALE);
+  }
+
+  blink(from: Vec2, to: Vec2): void {
+    const s = this.sprites;
+    s.play('blast-arcane', from.x, from.y - 24, { ms: 440, depth: from.y + 30, scale: 0.96 });
+    for (const p of [from, to]) s.play('pillar-arcane', p.x, p.y + 6, { ms: 380, originY: 1, depth: p.y + 5 });
+    s.play('cast-arcane', to.x, to.y, { ms: 900, loop: true, life: 420, fadeOut: 250, depth: FLOOR });
+  }
+
+  burn(at: Vec2): void { this.sprites.play('pop-fire', at.x + rand(-8, 8), at.y - CHEST - rand(0, 14), { ms: 260, scale: 0.7, depth: at.y + 20 }); }
+
+  levelUp(p: Actor): void {
+    this.sprites.play('cast-gold', p.pos.x, p.pos.y, { ms: 1200, loop: true, life: 1100, fadeIn: 80, fadeOut: 400, scale: 1.4, depth: FLOOR, at: () => p.pos });
+    this.sprites.play('pillar-gold', p.pos.x, p.pos.y, { ms: 720, originY: 1, depth: p.pos.y - 2, at: () => p.pos });
   }
 
   impact(at: Vec2, angle: number, crit: boolean, blocked: boolean): void {
     this.sparkAngle = blocked ? angle + Math.PI : angle;
-    this.sparks.explode(blocked ? 14 : crit ? 20 : 9, at.x, at.y - CHEST);
+    this.sprites.play(crit ? 'crit' : 'hit', at.x, at.y - CHEST, { ms: crit ? 260 : 190, rot: rand(0, 6), depth: TOP });
+    this.sparks.explode(blocked ? 14 : crit ? 20 : 7, at.x, at.y - CHEST);
     this.ring(at.x, at.y - CHEST, crit ? 120 : 74, crit ? 170 : 110);
   }
 
@@ -93,30 +275,34 @@ export class Effects {
     this.ring(x, y, 220, 260);
   }
 
-  private ring(x: number, y: number, size: number, life: number): void {
-    const g = this.scene.add.image(x, y, 'fx-glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(TOP + 1).setTint(0xfff0c8);
+  private ring(x: number, y: number, size: number, life: number, tint = 0xfff0c8): void {
+    const g = this.scene.add.image(x, y, 'fx-glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(TOP + 1).setTint(tint);
     this.rings.push({ g, age: 0, life, size });
   }
 
   puff(x: number, y: number, count: number): void { this.dust.setDepth(y - 1); this.dust.explode(count, x, y); }
 
   boltSpawn(p: Projectile): void {
-    const glow = this.scene.add.image(p.pos.x, p.pos.y, 'fx-glow').setBlendMode(Phaser.BlendModes.ADD).setTint(0xff8a35).setDisplaySize(92, 92);
-    const core = this.scene.add.image(p.pos.x, p.pos.y, 'fx-spark').setBlendMode(Phaser.BlendModes.ADD).setTint(0xfff0b8).setScale(1.7, 2.4);
-    const shadow = this.scene.add.image(p.pos.x, p.pos.y, 'fx-shadow').setDisplaySize(26, 12).setAlpha(0.3).setDepth(-1);
-    core.setRotation(Math.atan2(p.vel.y, p.vel.x));
-    this.bolts.set(p.id, { p, glow, core, shadow });
-    this.embers.explode(8, p.pos.x, p.pos.y - CHEST);
+    const b = BOLTS[p.visual], name = this.sprites.has(p.visual) ? p.visual : 'spark', { x, y } = p.pos;
+    const glow = b?.light ? this.scene.add.image(x, y, 'fx-glow').setBlendMode(Phaser.BlendModes.ADD).setTint(b.light).setDisplaySize(b.size ?? 90, b.size ?? 90).setAlpha(0.6) : null;
+    const shadow = this.scene.add.image(x, y, 'fx-shadow').setDisplaySize(30, 12).setAlpha(0.3).setDepth(-1);
+    // A ponta fica no ponto que a simulação testa; a cauda vem atrás.
+    const core = this.sprites.play(name, x, y, { ms: 300, loop: true, rot: Math.atan2(p.vel.y, p.vel.x), originX: 0.74, depth: y + 1 });
+    this.bolts.set(p.id, { p, glow, core, shadow, embers: b?.embers ?? false });
+    if (b?.light) this.sprites.play(b.pop === 'hit' || b.pop === 'crit' ? 'pop-gold' : b.pop, x, y - CHEST, { ms: 180, scale: 0.75, depth: y + 2 });
+    if (b?.embers) this.embers.explode(12, x, y - CHEST);
   }
 
   boltEnd(id: number, at: Vec2, reason: string): void {
     const b = this.bolts.get(id);
     if (!b) return;
     this.bolts.delete(id);
-    b.glow.destroy(); b.core.destroy(); b.shadow.destroy();
+    b.core.stop(); b.glow?.destroy(); b.shadow.destroy();
     if (reason === 'cleared') return;
-    this.embers.explode(reason === 'range' ? 7 : 26, at.x, at.y - CHEST);
-    if (reason !== 'range') this.ring(at.x, at.y - CHEST, 150, 200);
+    const def = b.p.def.effect, pop = BOLTS[b.p.visual]?.pop ?? 'hit';
+    if (def.kind === 'projectile' && def.blast) return;
+    if (reason !== 'range' || pop !== 'hit') this.sprites.play(pop, at.x, at.y - CHEST, { ms: 280, depth: at.y + 40 });
+    else this.puff(at.x, at.y, 2);
   }
 
   text(at: Vec2, value: string, color: string, big = false): void {
@@ -125,13 +311,10 @@ export class Effects {
     this.labels.push({ t, age: 0, vx: Phaser.Math.Between(-26, 26), x: at.x + Phaser.Math.Between(-8, 8), y: at.y - 92, big });
   }
 
-  update(alpha: number, dtMs: number, enemies: Iterable<{ actor: Actor }>, target: Actor | null): void {
-    for (let i = this.slashes.length - 1; i >= 0; i--) {
-      const s = this.slashes[i] as Slash;
-      if (s.actor.hitstopMs <= 0) s.age += dtMs;
-      if (s.age >= s.life) { s.g.clear().setVisible(false); this.slashPool.push(s.g); this.slashes.splice(i, 1); }
-      else this.drawSlash(s, alpha);
-    }
+  update(alpha: number, dtMs: number, enemies: Iterable<{ actor: Actor }>, target: Actor | null, shielded: Actor | null): void {
+    this.sprites.update(dtMs);
+    if (shielded && !this.bubble) this.bubble = this.sprites.play('barrier', shielded.pos.x, shielded.pos.y, { ms: 900, loop: true, fadeIn: 120, fadeOut: 200, sort: 70, at: () => ({ x: shielded.pos.x, y: shielded.pos.y - 36 }) });
+    if (!shielded && this.bubble) { this.bubble.stop(); this.bubble = null; }
     for (let i = this.labels.length - 1; i >= 0; i--) {
       const l = this.labels[i] as Label;
       l.age += dtMs;
@@ -149,11 +332,46 @@ export class Effects {
     }
     for (const b of this.bolts.values()) {
       const x = lerp(b.p.prev.x, b.p.pos.x, alpha), y = lerp(b.p.prev.y, b.p.pos.y, alpha);
-      b.glow.setPosition(x, y - CHEST).setDepth(y); b.core.setPosition(x, y - CHEST).setDepth(y + 1); b.shadow.setPosition(x, y);
-      this.embers.emitParticleAt(x, y - CHEST, 1);
+      b.glow?.setPosition(x, y - CHEST).setDepth(y); b.shadow.setPosition(x, y);
+      b.core.img.setPosition(x, y - CHEST).setDepth(y + 1).setRotation(Math.atan2(b.p.vel.y, b.p.vel.x));
+      if (b.embers) this.embers.emitParticleAt(x, y - CHEST, 1);
+    }
+    for (let i = this.ghosts.length - 1; i >= 0; i--) {
+      const h = this.ghosts[i];
+      if (!h) continue;
+      h.age += dtMs;
+      if (h.age >= 240) { h.g.setVisible(false); this.ghostPool.push(h.g); this.ghosts.splice(i, 1); } else h.g.setAlpha(0.42 * (1 - h.age / 240));
     }
     this.drawTelegraphs(enemies);
+    this.drawMeteorFill();
+    this.syncStatus(enemies);
     if (target) this.drawTarget(target, alpha);
+  }
+
+  /** Chama, gelo e estrelas em quem está queimando, lento ou atordoado. */
+  private syncStatus(enemies: Iterable<{ actor: Actor }>): void {
+    const wanted = new Set<string>();
+    const keep = (a: Actor, name: string, dy: number, sort: number, scale = 1) => {
+      const key = `${a.id}:${name}`;
+      wanted.add(key);
+      if (!this.status.has(key)) this.status.set(key, this.sprites.play(name, a.pos.x, a.pos.y, { ms: 640, loop: true, fadeIn: 80, fadeOut: 160, originY: name === 'stun' ? 0.5 : 0.95, scale, sort: sort - dy, at: () => ({ x: a.pos.x, y: a.pos.y + dy }) }));
+    };
+    for (const { actor: a } of enemies) {
+      if (a.state === 'dead') continue;
+      if (a.burn) keep(a, 'flame', -6, 8, 1.15);
+      if (a.slow) keep(a, 'frost-feet', 6, 7);
+      if (a.stunned) keep(a, 'stun', -78, 90);
+    }
+    for (const [key, f] of this.status) if (!wanted.has(key)) { f.stop(); this.status.delete(key); }
+  }
+
+  /** O círculo do meteoro enche até a hora da queda. */
+  private drawMeteorFill(): void {
+    for (const { area: a } of this.areas.values()) {
+      if (a.visual !== 'meteor' || a.def.effect.kind !== 'area') continue;
+      const d = a.radius * 2 * Math.min(1, a.ageMs / a.def.effect.delayMs);
+      this.telegraph.fillStyle(0xe0603a, 0.28).fillEllipse(a.pos.x, a.pos.y, d, d * GROUND_FLAT);
+    }
   }
 
   /** Quatro cantos em volta dos pés de quem está na mira. */
@@ -183,33 +401,7 @@ export class Effects {
     }
   }
 
-  private drawSlash(s: Slash, alpha: number): void {
-    const { g, def, angle } = s, e = def.effect, k = s.age / s.life;
-    const x = lerp(s.actor.prev.x, s.actor.pos.x, alpha), y = lerp(s.actor.prev.y, s.actor.pos.y, alpha) - CHEST;
-    // Para trás (norte), o rastro passa por trás do corpo.
-    g.clear().setDepth(s.actor.pos.y + (Math.sin(angle) < -0.35 ? -2 : 2));
-    const fade = (1 - k) ** 1.4;
-    if (e.kind === 'line') {
-      const tip = e.length * Math.min(1, 0.55 + k * 1.6), tail = e.length * k * 0.7, w = (e.width / 3) * (1 - k);
-      const at = (d: number, side: number) => new Phaser.Math.Vector2(x + Math.cos(angle) * d - Math.sin(angle) * side, y + Math.sin(angle) * d + Math.cos(angle) * side);
-      g.fillStyle(s.color, 0.32 * fade).fillPoints([at(tail, 0), at(tip * 0.75, w), at(tip + 14, 0), at(tip * 0.75, -w)], true);
-      g.fillStyle(0xffffff, 0.85 * fade).fillPoints([at(tail, 0), at(tip * 0.8, w * 0.35), at(tip + 10, 0), at(tip * 0.8, -w * 0.35)], true);
-      return;
-    }
-    if (e.kind !== 'arc') return;
-    const half = (e.angleDeg * Math.PI) / 360, sweep = Math.min(1, k * 2.4), back = Math.max(0, k * 1.5 - 0.5);
-    const from = angle + s.dirSign * lerp(-half, half, back), to = angle + s.dirSign * lerp(-half, half, sweep);
-    const crescent = (outer: number, thick: number) => {
-      const N = 16, pts: Phaser.Math.Vector2[] = [];
-      for (let i = 0; i <= N; i++) { const a = lerp(from, to, i / N); pts.push(new Phaser.Math.Vector2(x + Math.cos(a) * outer, y + Math.sin(a) * outer)); }
-      for (let i = N; i >= 0; i--) { const u = i / N, a = lerp(from, to, u), r = outer - thick * Math.sin(Math.PI * Math.min(1, u * 0.85 + 0.05)); pts.push(new Phaser.Math.Vector2(x + Math.cos(a) * r, y + Math.sin(a) * r)); }
-      return pts;
-    };
-    g.fillStyle(s.color, 0.3 * fade).fillPoints(crescent(e.range, 40), true);
-    g.fillStyle(0xffffff, 0.75 * fade).fillPoints(crescent(e.range - 2, 13), true);
-  }
-
   get activeCount(): number {
-    return this.slashes.length + this.labels.length + this.rings.length + this.bolts.size + this.sparks.getAliveParticleCount() + this.embers.getAliveParticleCount() + this.dust.getAliveParticleCount();
+    return this.sprites.count + this.ghosts.length + this.labels.length + this.rings.length + this.bolts.size + this.sparks.getAliveParticleCount() + this.embers.getAliveParticleCount() + this.dust.getAliveParticleCount();
   }
 }

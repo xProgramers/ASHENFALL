@@ -16,3 +16,7 @@ export function angleToDir(angle: number): Dir8 {
   const i = Math.round((angle - Math.PI / 2) / (Math.PI / 4));
   return DIRS[((i % 8) + 8) % 8] as Dir8;
 }
+
+/** O chão é visto de lado: círculos no chão aparecem achatados, e a área que atinge acompanha o desenho. */
+export const GROUND_FLAT = 0.72;
+export const groundDist = (a: { x: number; y: number }, b: { x: number; y: number }): number => Math.hypot(a.x - b.x, (a.y - b.y) / GROUND_FLAT);

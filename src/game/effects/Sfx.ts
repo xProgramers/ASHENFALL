@@ -1,5 +1,5 @@
 /** Efeitos sonoros sintetizados: sem arquivos e sem licença de terceiros. */
-export type SfxId = 'swing' | 'heavySwing' | 'hit' | 'crit' | 'hurt' | 'block' | 'counter' | 'dodge' | 'cast' | 'impact' | 'death' | 'alert' | 'denied' | 'levelUp';
+export type SfxId = 'swing' | 'heavySwing' | 'hit' | 'crit' | 'hurt' | 'block' | 'counter' | 'dodge' | 'cast' | 'impact' | 'death' | 'alert' | 'denied' | 'levelUp' | 'bow' | 'ice' | 'thunder' | 'blink' | 'meteor';
 
 export class Sfx {
   private ctx: AudioContext | null = null;
@@ -72,6 +72,11 @@ export class Sfx {
       case 'impact': this.hiss(1300 * v, 180, 200, 0.7); this.tone('sine', 150, 48, 190, 0.5); break;
       case 'death': this.tone('sawtooth', 210 * v, 52, 320, 0.2); this.hiss(500, 140, 260, 0.5, 60); break;
       case 'alert': this.tone('square', 330 * v, 520 * v, 90, 0.07); break;
+      case 'bow': this.tone('triangle', 420 * v, 150, 70, 0.22); this.hiss(1800 * v, 3600, 110, 0.3, 10, 1.4); break;
+      case 'ice': [1900, 2500, 3100].forEach((f, i) => this.tone('triangle', f * v, f * 0.8, 170, 0.1, i * 28)); this.hiss(5200, 1600, 220, 0.4, 0, 2); break;
+      case 'thunder': this.hiss(3800 * v, 260, 190, 0.75); this.tone('sawtooth', 140 * v, 42, 170, 0.18); break;
+      case 'blink': this.tone('sine', 420, 1500, 160, 0.2); this.tone('sine', 1500, 600, 200, 0.12, 120); this.hiss(900, 3200, 220, 0.2); break;
+      case 'meteor': this.tone('sine', 110, 26, 760, 0.95); this.hiss(900, 70, 820, 1); this.hiss(2600, 300, 240, 0.7); break;
       case 'denied': this.tone('square', 150, 120, 80, 0.08); break;
       case 'levelUp': [523, 659, 784, 1047].forEach((f, i) => this.tone('triangle', f, f, 380, 0.22, i * 90)); break;
     }

@@ -1,11 +1,12 @@
 """Folha de contato: folha.py <quadros> <id> <clipe,...> <dir,...> <zoom> <saida.png>"""
-import sys, glob, numpy as np
+import sys, os, glob, numpy as np
+ARMA = os.environ.get('ARMA', 'sword')
 from PIL import Image
 def linha(q, id, c, d, fundo=(92, 122, 70)):
     r = []
     for f in sorted(glob.glob(f'{q}/{id}/body/{c}_{d}_*.png')):
         o = Image.new('RGBA', Image.open(f).size, (*fundo, 255))
-        for cam in ('legs', 'body', 'sword'):
+        for cam in ('legs', 'body', ARMA):
             try: o.alpha_composite(Image.open(f.replace('/body/', f'/{cam}/')))
             except FileNotFoundError: pass
         r.append(np.asarray(o.convert('RGB')))

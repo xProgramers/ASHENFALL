@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { WEAPON_IDS } from '../shared/types';
 
 const ms = z.number().min(0).max(5000);
 
@@ -9,6 +10,18 @@ const impact = {
   staggerMs: ms,
   /** Pausa curta do atacante e do alvo; é o que dá peso ao golpe. */
   hitstopMs: z.number().min(0).max(160),
+  /** Fração da defesa ignorada. */
+  ignoreDefense: z.number().min(0).max(1).optional(),
+  /** Atordoa por este tempo, mesmo quem está imune a tropeços. */
+  stunMs: ms.optional(),
+  /** Lentidão: fração da velocidade que sobra. */
+  slow: z.object({ scale: z.number().min(0.1).max(1), ms }).optional(),
+  /** Queimadura: `damage` é o multiplicador total, dividido ao longo do tempo. */
+  burn: z.object({ damage: z.number().positive().max(5), ms }).optional(),
+  /** Acerto crítico garantido. */
+  sureCrit: z.boolean().optional(),
+  /** Dano extra quanto menos vida o alvo tem: 1 = o dobro no fim. */
+  execute: z.number().min(0).max(3).optional(),
 };
 
 export const effectSchema = z.discriminatedUnion('kind', [
@@ -16,8 +29,29 @@ export const effectSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('line'), length: z.number().positive(), width: z.number().positive(), ...impact }),
   z.object({
     kind: z.literal('projectile'), visual: z.string(), speed: z.number().positive(), radius: z.number().positive(),
-    range: z.number().positive(), pierce: z.number().int().min(0), ...impact,
+    range: z.number().positive(), pierce: z.number().int().min(0),
+    /** Quantos saem juntos e o leque que ocupam. */
+    count: z.number().int().min(1).max(12).optional(), spreadDeg: z.number().min(0).max(180).optional(),
+    /** Curva em direção ao alvo, em graus por segundo. */
+    homing: z.number().min(0).max(1080).optional(),
+    /** Ao acertar, salta para outro inimigo próximo, até este número de vezes. */
+    bounces: z.number().int().min(0).max(8).optional(),
+    /** Raio da explosão no fim do trajeto; atinge todos ali. */
+    blast: z.number().positive().max(300).optional(),
+    ...impact,
   }),
+  /** Área no chão. Espera `delayMs`, depois atinge `ticks` vezes, a cada `everyMs`. */
+  z.object({
+    kind: z.literal('area'), visual: z.string(), at: z.enum(['self', 'target']), reach: z.number().min(0), radius: z.number().positive().max(400),
+    delayMs: ms, ticks: z.number().int().min(1).max(30), everyMs: ms,
+    /** Armadilha: fica até este tempo no chão e só dispara quando alguém pisa. */
+    trapMs: z.number().min(0).max(30000).optional(),
+    /** A área acompanha o alvo. */
+    follows: z.boolean().optional(),
+    ...impact,
+  }),
+  /** Escudo que absorve dano: fração da vida máxima. */
+  z.object({ kind: z.literal('shield'), visual: z.string(), amount: z.number().positive().max(1), ms: z.number().positive().max(20000), ...impact }),
 ]);
 
 export const actionSchema = z.object({
@@ -25,12 +59,24 @@ export const actionSchema = z.object({
   name: z.string(),
   description: z.string(),
   icon: z.string(),
-  clip: z.enum(['attack1', 'attack2', 'thrust', 'cast']),
+  clip: z.enum(['attack1', 'attack2', 'thrust', 'cast', 'shoot', 'staff1', 'staff2']),
   windupMs: ms, activeMs: ms, recoveryMs: ms,
   /** Fração da velocidade de movimento mantida durante a ação. */
   moveScale: z.number().min(0).max(1),
   /** Avanço (unidades) distribuído na fase ativa. */
-  lunge: z.number().min(0).max(300),
+  lunge: z.number().min(-300).max(400),
+  /** Golpes da mesma ação: a fase ativa se repete, e o corpo alterna os cortes. */
+  strikes: z.number().int().min(1).max(10).optional(),
+  /** O corpo gira durante a fase ativa. */
+  spin: z.boolean().optional(),
+  /** Invulnerável na fase ativa. */
+  evades: z.boolean().optional(),
+  /** Teletransporta na direção das teclas (ou para longe do alvo) ao entrar na fase ativa. */
+  blink: z.number().positive().max(400).optional(),
+  /** Só funciona logo depois de bloquear um golpe. */
+  needsBlock: z.boolean().optional(),
+  /** Efeito visual próprio da habilidade; sem ele, usa o padrão do tipo de golpe. */
+  fx: z.string().optional(),
   /** Fases que a esquiva e o bloqueio podem cancelar. A fase ativa nunca é cancelável. */
   cancelWindup: z.boolean(), cancelRecovery: z.boolean(),
   /** Tempo de recuperação após o qual o próximo golpe da sequência já pode sair. */
@@ -65,6 +111,8 @@ export const playerSchema = z.object({
   runSpeed: z.number().positive(), acceleration: z.number().positive(),
   blockMoveScale: z.number().min(0).max(1),
   inputBufferMs: ms,
+  /** Depois de bloquear, por quanto tempo valem as habilidades de resposta. */
+  afterBlockMs: ms,
   hitStaggerMs: ms, hitGraceMs: ms,
   dodge: z.object({ durationMs: ms, distance: z.number().positive(), invulnerableFromMs: ms, invulnerableToMs: ms, cooldownMs: ms }),
   block: z.object({
@@ -73,6 +121,14 @@ export const playerSchema = z.object({
   }),
 });
 
+export const weaponSchema = z.object({
+  id: z.enum(WEAPON_IDS), name: z.string(), title: z.string(), icon: z.string(),
+  basicCombo: z.array(actionSchema).min(1),
+  /** Exatamente dez, com o nível de proficiência que libera cada uma. */
+  skills: z.array(z.object({ unlock: z.number().int().min(1), action: actionSchema })).length(10),
+});
+
+export type WeaponDef = z.infer<typeof weaponSchema>;
 export type EffectDef = z.infer<typeof effectSchema>;
 export type ActionDef = z.infer<typeof actionSchema>;
 export type EnemyDef = z.infer<typeof enemySchema>;

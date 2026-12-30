@@ -22,7 +22,9 @@ export function chooseFrame(a: Actor, m: CharacterManifest, clocks: { idleMs: nu
   };
   const act = a.action;
   if (act) {
-    return pick(act.def.clip, (c) => {
+    // Sequência de golpes de espada: vai e volta.
+    const swing: ClipId = act.strike % 2 === 0 ? act.def.clip : act.def.clip === 'attack1' ? 'attack2' : act.def.clip === 'attack2' ? 'attack1' : act.def.clip;
+    return pick(swing, (c) => {
       const on = c.activeFrame ?? Math.floor(c.frames * 0.4), off = c.recoveryFrame ?? Math.floor(c.frames * 0.65);
       if (act.phase === 'windup') return within(0, on, act.phaseMs / act.def.windupMs);
       if (act.phase === 'active') return within(on, off, act.phaseMs / act.def.activeMs);

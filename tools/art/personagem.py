@@ -2,7 +2,7 @@
 import numpy as np
 from escultura import ruido
 from esqueleto import IDX, Rz
-import modelos, pixel
+import armas, modelos, pixel
 from render3d import Cena, camera, Q, VQ, ANC
 
 class Malhao:
@@ -31,11 +31,12 @@ VOLUME = dict(heroi=dict(cabeca=1.56, mecha=1.56, maoL=1.4, maoR=1.4, peL=1.22, 
 
 class Personagem:
     """camadas: pernas (só nos heróis, para correr numa direção e golpear em outra), corpo e arma"""
-    def __init__(s, id, threads=1):
-        s.m = modelos.constroi(id); s.sk = s.m['sk']; mats = {}; vol = VOLUME['goblin' if id == 'goblin' else 'heroi']; P0 = s.sk.P0
+    def __init__(s, id, threads=1, arma='espada'):
+        s.m = modelos.constroi(id); s.nome_arma = arma; s.sk = s.m['sk']; mats = {}; vol = VOLUME['goblin' if id == 'goblin' else 'heroi']; P0 = s.sk.P0
         for p in s.m['pecas']:
             f = np.stack([np.full(len(p.V), vol.get(b, 1.0)) for b in p.ossos[:2]], 1); f = (f * p.w).sum(1, keepdims=True); p.V = P0[IDX[p.ossos[0]]] + (p.V - P0[IDX[p.ossos[0]]]) * f
-        for p in s.m['arma'] or []: c = P0[IDX['maoR']] + (0, 0, -s.sk.mao); p.V = c + (p.V - c) * (2.0, 1.12, 1.75)
+        if arma != 'espada': s.m['arma'] = armas.ARMAS[arma](s.sk, None)
+        for p in (s.m['arma'] or []) if arma == 'espada' else []: c = P0[IDX['maoR']] + (0, 0, -s.sk.mao); p.V = c + (p.V - c) * (2.0, 1.12, 1.75)
         perna = [p for p in s.m['pecas'] if p.ossos[0] in PERNAS] if id != 'goblin' else []; resto = [p for p in s.m['pecas'] if not any(p is q for q in perna)]
         s.partes = dict(corpo=Malhao(resto, s.m['panos'], mats))
         if perna: s.partes['pernas'] = Malhao(perna, [], mats)
@@ -43,11 +44,13 @@ class Personagem:
         s.humano = id != 'goblin'; s.cam = camera(id); s.mats = mats; s.pele = [i for n, i in mats.items() if n.startswith(('pele', 'rosto', 'mao', 'cabeca', 'braco', 'perna')) and not n.startswith('pele_animal')]
         s.olhos = [i for n, i in mats.items() if 'olho' in n]; s.cena = Cena(s.cam, threads)
         for n, m in s.partes.items(): s.cena.malha(n, m.V, m.T, m.cor, m.dados)
-    def quadro(s, RR, PP, X, giro, inteiro=False):
+    def quadro(s, RR, PP, X, giro, inteiro=False, tensa=0.0, flecha=0.0):
         """devolve {corpo, pernas, arma: RGBA} e a posição do quadril no quadro. inteiro: as pernas vão desenhadas no corpo (rolamento, morte)"""
         G = Rz(np.radians(giro)); P0 = s.sk.P0; t = {}
         for n, m in s.partes.items():
-            s.cena.atualiza(n, m.posa(RR, PP, P0, X if n == 'corpo' else []) @ G.T); t[n] = pixel.pinta(s.cena.tira(n), s.pele, {i: 3.0 for i in s.olhos}, s.humano)
+            V = m.posa(RR, PP, P0, X if n == 'corpo' else [])
+            if n == 'arma' and s.nome_arma == 'arco': V = armas.puxa(m, V, RR, PP, P0, s.sk, tensa, flecha)
+            s.cena.atualiza(n, V @ G.T); t[n] = pixel.pinta(s.cena.tira(n), s.pele, {i: 3.0 for i in s.olhos}, s.humano)
         if inteiro and 'pernas' in t:
             c, q = t['corpo'], t['pernas']; f = q['z'] < c['z']
             for k in ('cor', 'a', 'z', 'mat'): c[k] = np.where(f[..., None] if k == 'cor' else f, q[k], c[k])

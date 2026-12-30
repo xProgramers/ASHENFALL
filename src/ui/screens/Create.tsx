@@ -5,6 +5,7 @@ import { useUi } from '../store';
 import { Scene } from '../Scene';
 import { HeroPreview } from '../HeroPreview';
 import { Icon } from '../icons';
+import { CLASS_WEAPON } from '../../data';
 import { nameError, normalizeName } from '../name';
 
 const genders: { id: Gender; label: string }[] = [
@@ -100,7 +101,7 @@ export function Create() {
         </fieldset>
 
         <p className="notice">
-          Neste protótipo, todas as classes começam com a espada e um projétil de demonstração, e o progresso ainda não é salvo.
+          Todos levam espada, arco e cajado e trocam com 1, 2 e 3. As adagas ainda não existem: por enquanto, o Ladino começa com a espada. O progresso ainda não é salvo.
         </p>
 
         <div className="form-actions">
@@ -108,7 +109,7 @@ export function Create() {
           <button type="button" className="action" onClick={() => goTo('title')}>Voltar</button>
         </div>
       </form>
-      <HeroPreview gender={gender} />
+      <HeroPreview gender={gender} weapon={CLASS_WEAPON[classId]} />
     </main>
   );
 }

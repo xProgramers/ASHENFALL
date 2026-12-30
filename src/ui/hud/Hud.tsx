@@ -19,6 +19,7 @@ export function Hud() {
       {ready && (
         <>
           <MapName />
+          <Notice />
           <div className="hud-left">
             <Effects />
             <div className="vitals">
@@ -111,9 +112,13 @@ function Experience() {
 function Weapon() {
   const icon = useUi(hud((h) => h.weapon.icon, ''));
   const name = useUi(hud((h) => h.weapon.name, ''));
+  const level = useUi(hud((h) => h.weapon.level, 1));
+  const share = useUi(hud((h) => (h.weapon.xpToNext > 0 ? Math.round(ratio(h.weapon.xp, h.weapon.xpToNext) * 100) / 100 : 1), 0));
   return (
-    <div className="weapon" role="img" aria-label={`Arma: ${name}`}>
+    <div className="weapon" role="img" aria-label={`Arma: ${name}, proficiência ${level}`}>
       <Icon id={icon} />
+      <b>{level}</b>
+      <i style={{ transform: `scaleX(${share})` }} />
     </div>
   );
 }
@@ -133,13 +138,14 @@ const Skill = memo(function Skill({ index }: { index: number }) {
     return !!s.hud && !!found && found.id !== null && s.hud.mana < found.manaCost;
   });
   const cooling = useUi(slot((s) => s.cooldownLeftMs > 0, false));
+  const waiting = useUi(slot((s) => s.waiting ?? false, false));
 
   if (locked) {
     return <div className="skill locked" role="img" aria-label={`${key}: habilidade bloqueada`}><Icon id="lock" /><kbd>{key}</kbd></div>;
   }
-  const state = `${cooling ? ' cooling' : ' ready'}${poor ? ' poor' : ''}`;
+  const state = `${cooling ? ' cooling' : ' ready'}${poor ? ' poor' : ''}${waiting ? ' waiting' : ''}`;
   return (
-    <div className={`skill${state}`} role="img" aria-label={`${key}: ${name}${poor ? ', mana insuficiente' : ''}${cooling ? ', recarregando' : ''}`}>
+    <div className={`skill${state}`} role="img" aria-label={`${key}: ${name}${poor ? ', mana insuficiente' : ''}${cooling ? ', recarregando' : ''}${waiting ? ', depois de bloquear' : ''}`}>
       <Icon id={icon} />
       {cooling && <Cooldown index={index} />}
       {cost > 0 && <em>{formatInt(cost)}</em>}
@@ -201,6 +207,21 @@ function MapName() {
 
 const HINT_MS = 16000;
 
+const NOTICE_MS = 5000;
+
+/** Aviso de proficiência: some sozinho e recomeça a contagem a cada novo. */
+function Notice() {
+  const notice = useUi((s) => s.notice);
+  const [gone, setGone] = useState(0);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setGone(notice.id), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  if (!notice || gone === notice.id) return null;
+  return <div key={notice.id} className="unlocked" role="status"><h2>{notice.title}</h2><p>{notice.text}</p></div>;
+}
+
 function ControlsHint() {
   const [visible, setVisible] = useState(true);
   const paused = useUi((s) => s.paused);
@@ -219,6 +240,8 @@ function ControlsHint() {
       <div><dt><Mouse button="right" /><i>ou</i><Key>Espaço</Key></dt><dd>Bloquear</dd></div>
       <div><dt><Key>Shift</Key></dt><dd>Esquivar</dd></div>
       <div><dt><Key>Tab</Key></dt><dd>Trocar alvo</dd></div>
+      <div><dt><Key>1</Key><Key>2</Key><Key>3</Key></dt><dd>Trocar de arma</dd></div>
+      <div><dt><Key>K</Key></dt><dd>Habilidades</dd></div>
       {q && <div><dt><Key>Q</Key></dt><dd>{q}</dd></div>}
       {e && <div><dt><Key>E</Key></dt><dd>{e}</dd></div>}
     </dl>

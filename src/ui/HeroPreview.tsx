@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { CharacterManifest, ClipMeta, Dir8, Gender } from '../shared/types';
+import type { CharacterManifest, ClipMeta, Dir8, Gender, WeaponId } from '../shared/types';
 import { DIRS } from '../shared/types';
 import { Icon } from './icons';
 import { useReducedMotion } from './useReducedMotion';
@@ -7,7 +7,7 @@ import { useReducedMotion } from './useReducedMotion';
 interface Rect { x: number; y: number; w: number; h: number }
 interface AtlasFrame { frame: Rect; rotated?: boolean; spriteSourceSize?: Rect }
 interface Layer { image: HTMLImageElement; frames: Record<string, AtlasFrame> }
-interface Hero { manifest: CharacterManifest; idle: ClipMeta; layers: Layer[] }
+interface Hero { manifest: CharacterManifest; idle: ClipMeta; layers: Layer[]; weapons: Partial<Record<WeaponId, Layer>> }
 
 const FOLDER = 'assets/characters/';
 const resolve = (path: string) => (path.startsWith(FOLDER) ? path : FOLDER + path.replace(/^\.?\//, ''));
@@ -32,8 +32,9 @@ async function loadHero(gender: Gender): Promise<Hero> {
   const layers = manifest.legs ? [await loadLayer(manifest.legs)] : [];
   layers.push(await loadLayer(manifest.body));
   // A arma é um extra: se faltar, o corpo ainda aparece.
-  if (manifest.weapon) await loadLayer(manifest.weapon).then((l) => layers.push(l), () => undefined);
-  return { manifest, idle, layers };
+  const weapons: Hero['weapons'] = {};
+  await Promise.all(Object.entries(manifest.weapons ?? {}).map(([id, l]) => loadLayer(l).then((layer) => { weapons[id as WeaponId] = layer; }, () => undefined)));
+  return { manifest, idle, layers, weapons };
 }
 
 const mirrored: Partial<Record<Dir8, Dir8>> = { SW: 'SE', W: 'E', NW: 'NE' };
@@ -42,14 +43,14 @@ const facing: Record<Dir8, string> = {
   N: 'de costas', NE: 'de costas, virado para a direita', E: 'de lado, para a direita', SE: 'de frente, virado para a direita',
 };
 
-function drawHero(ctx: CanvasRenderingContext2D, hero: Hero, dir: Dir8, index: number): void {
+function drawHero(ctx: CanvasRenderingContext2D, hero: Hero, weapon: WeaponId, dir: Dir8, index: number): void {
   const size = hero.manifest.frameSize;
   const source = mirrored[dir] ?? dir;
   const name = `idle/${source}/${String(index).padStart(2, '0')}`;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, size, size);
   if (source !== dir) ctx.setTransform(-1, 0, 0, 1, size, 0);
-  for (const { image, frames } of hero.layers) {
+  for (const { image, frames } of [...hero.layers, hero.weapons[weapon]].filter((l) => l !== undefined)) {
     const f = frames[name];
     if (!f) continue;
     const { x, y, w, h } = f.frame;
@@ -67,7 +68,7 @@ function drawHero(ctx: CanvasRenderingContext2D, hero: Hero, dir: Dir8, index: n
   }
 }
 
-export function HeroPreview({ gender }: { gender: Gender }) {
+export function HeroPreview({ gender, weapon }: { gender: Gender; weapon: WeaponId }) {
   const [heroes, setHeroes] = useState<Partial<Record<Gender, Hero | 'missing'>>>({});
   const [turn, setTurn] = useState(0);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -87,12 +88,12 @@ export function HeroPreview({ gender }: { gender: Gender }) {
   useEffect(() => {
     const ctx = canvas.current?.getContext('2d');
     if (!ctx || !hero) return;
-    drawHero(ctx, hero, dir, 0);
+    drawHero(ctx, hero, weapon, dir, 0);
     if (still || hero.idle.frames < 2) return;
     let i = 0;
-    const timer = setInterval(() => drawHero(ctx, hero, dir, (i = (i + 1) % hero.idle.frames)), 1000 / hero.idle.fps);
+    const timer = setInterval(() => drawHero(ctx, hero, weapon, dir, (i = (i + 1) % hero.idle.frames)), 1000 / hero.idle.fps);
     return () => clearInterval(timer);
-  }, [hero, dir, still]);
+  }, [hero, weapon, dir, still]);
 
   const rotate = (step: number) => setTurn((t) => (t + step + DIRS.length) % DIRS.length);
 

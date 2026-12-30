@@ -70,7 +70,7 @@ test('perder o foco pausa e solta as teclas; pausar com Esc mantém a tecla segu
   await expect.poll(async () => (await read(page)).state).toBe('moving');
 });
 
-test('ataque, esquiva, bloqueio, Estocada e projétil respondem', async ({ page }) => {
+test('ataque, esquiva, bloqueio, habilidade e disparo de arco respondem', async ({ page }) => {
   await enter(page);
   await page.mouse.move(900, 330);
   const seen = async (state: string) => expect.poll(async () => (await read(page)).state, { intervals: [20] }).toBe(state);
@@ -79,8 +79,28 @@ test('ataque, esquiva, bloqueio, Estocada e projétil respondem', async ({ page 
   await page.mouse.down({ button: 'right' }); await seen('blocking'); await page.mouse.up({ button: 'right' }); await seen('idle');
   await page.keyboard.press('ShiftLeft'); await seen('dodging'); await seen('idle');
   await page.keyboard.press('KeyQ'); await seen('attacking'); await seen('idle');
-  await page.keyboard.press('KeyE');
+  await page.keyboard.press('Digit2');
+  await page.mouse.down();
   await expect.poll(async () => (await read(page)).projectiles, { intervals: [20] }).toBe(1);
+  await page.mouse.up();
+});
+
+test('K abre as habilidades, para o jogo e troca a habilidade da tecla', async ({ page }) => {
+  await enter(page, 'Feminino', 'Mago');
+  await page.evaluate(() => (window.__game.scene.getScene('game') as GameScene).sim.arsenal.unlockAll());
+  await page.keyboard.press('KeyK');
+  await expect(page.getByRole('heading', { name: 'Habilidades' })).toBeVisible();
+  const stopped = (await read(page)).time;
+  await page.getByRole('button', { name: /^Meteoro/ }).click();
+  await page.keyboard.press('KeyR');
+  await expect(page.getByRole('button', { name: 'Tecla R: Meteoro' })).toBeVisible();
+  await page.getByRole('tab', { name: /Arco/ }).click();
+  await expect(page.getByRole('button', { name: /^Chuva de Flechas/ })).toBeVisible();
+  expect((await read(page)).time).toBe(stopped);
+  await page.keyboard.press('KeyK');
+  await expect(page.getByRole('heading', { name: 'Habilidades' })).toBeHidden();
+  await page.keyboard.press('KeyR');
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('game') as GameScene).sim.player.action?.def.id)).toBe('staff.meteor');
 });
 
 test('derrota um goblin com a espada', async ({ page }) => {
@@ -171,6 +191,8 @@ test('a criação de personagem funciona em janela baixa', async ({ page }) => {
 test('dez minutos de luta simulada, sem desenhar, não acumulam objetos nem memória', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   await enter(page);
+  // Roda pelas 30 habilidades: cada uma cria e tem de devolver seus efeitos.
+  await page.evaluate(() => (window.__game.scene.getScene('game') as GameScene).sim.arsenal.unlockAll());
   const run = (steps: number) => page.evaluate((steps) => {
     const g = window.__game, s = g.scene.getScene('game') as GameScene, w = s.sim;
     g.loop.stop();
@@ -184,8 +206,11 @@ test('dez minutos de luta simulada, sem desenhar, não acumulam objetos nem mem�
       if (i % 1800 === 0) w.player.pos = { x: camp.x, y: camp.y };
       if (i % 1800 === 1000) w.player.pos = { ...w.map.playerSpawn };
       w.player.hp = w.player.maxHp; w.mana = w.maxMana;
+      const ids = (['sword', 'bow', 'staff'] as const), turn = Math.floor(i / 90), weapon = ids[turn % 3] ?? 'sword', skill = w.data.weapons[weapon].skills[Math.floor(turn / 3) % 10]?.action.id;
+      const cast = i % 90 === 10 && w.arsenal.current === weapon && !!skill;
+      if (cast && skill) { w.arsenal.equip(weapon, 0, skill); w.controller.onBlocked(); }
       const foe = [...w.enemies.values()].find((e) => e.actor.state !== 'dead' && Math.hypot(e.actor.pos.x - w.player.pos.x, e.actor.pos.y - w.player.pos.y) < 110);
-      input.consume = () => ({ move: { x: 0, y: 0 }, aim: foe?.actor.pos ?? { x: 0, y: 0 }, attack: !!foe, block: false, attackPressed: false, dodgePressed: false, targetPressed: false, skillPressed: null });
+      input.consume = () => ({ move: { x: 0, y: 0 }, aim: foe?.actor.pos ?? { x: 0, y: 0 }, attack: !!foe, block: false, attackPressed: false, dodgePressed: false, targetPressed: false, skillPressed: cast ? 0 : null, weaponPressed: i % 90 === 0 ? weapon : null });
       // Atualiza tudo menos o desenho: sem placa de vídeo, desenhar 36 mil quadros levaria muito tempo.
       g.scene.update(t += 1000 / 60, 1000 / 60);
     }

@@ -15,7 +15,7 @@ const BOTS: Bot[] = [
 ];
 
 function fight(bot: Bot, seed: number, enemies: number) {
-  const r = new Rig(undefined, seed);
+  const r = new Rig(undefined, seed, undefined, 'sword');
   const list = Array.from({ length: enemies }, (_, i) => r.goblin(260, (i - (enemies - 1) / 2) * 70));
   const decided = new Map<object, boolean>();
   let engagedAt = -1, t = 0;
@@ -32,7 +32,7 @@ function fight(bot: Bot, seed: number, enemies: number) {
       if (decided.get(act)) { cmd.dodgePressed = true; cmd.move = { x: -Math.sin(act.angle), y: Math.cos(act.angle) }; }
     }
     if (!cmd.dodgePressed) {
-      if (d(near) < 95) { cmd.attack = true; if (bot.skills && r.world.mana >= 12 && (r.world.controller.cooldowns[0] ?? 1) === 0) cmd.skillPressed = 0; }
+      if (d(near) < 95) { cmd.attack = true; if (bot.skills) for (const s of [1, 0] as const) { const k = r.world.arsenal.equipped(s); if (k && r.world.mana >= k.manaCost && r.world.arsenal.cooldownOf(k.id) === 0) { cmd.skillPressed = s; break; } } }
       else cmd.move = { x: near.actor.pos.x - r.p.pos.x, y: near.actor.pos.y - r.p.pos.y };
     }
     if (engagedAt < 0 && r.count('hit')) engagedAt = t;

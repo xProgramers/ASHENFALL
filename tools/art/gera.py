@@ -1,4 +1,5 @@
-"""Renderiza quadros: gera.py <id> <saida> [--clipes a,b] [--dirs S,E] [--threads 1] [--parte i/n]
+"""Renderiza quadros: gera.py <id> <saida> [--clipes a,b] [--dirs S,E] [--threads 1] [--parte i/n] [--arma espada|arco|cajado]
+Com arco ou cajado, os clipes comuns gravam só a camada da arma: corpo e pernas já saíram com a espada.
 Cada quadro vira <saida>/<id>/{body,sword}/<clipe>_<dir>_<NN>.png"""
 import argparse, json, os, sys
 os.environ.setdefault('OMP_NUM_THREADS', '1'); os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
@@ -8,6 +9,7 @@ from PIL import Image
 from personagem import Personagem
 from clipes import clipes
 from esqueleto import IDX, Rx, Ry, Rz
+from armas import CLIPES, PROPRIOS, PASTA as PASTA_ARMA, empunha
 DIRS = ['S', 'SE', 'E', 'NE', 'N']
 
 def amostrador(P, C, d):
@@ -45,17 +47,20 @@ def simula(P, C, d):
     return [(*am(t), [x[i] for x in X]) for i, t in enumerate(ts)]
 
 INTEIROS = ('dodge', 'death')     # o corpo gira: não faz sentido separar as pernas
-PASTA = dict(corpo='body', pernas='legs', arma='sword')
 if __name__ == '__main__':
-    a = argparse.ArgumentParser(); a.add_argument('id'); a.add_argument('saida'); a.add_argument('--clipes'); a.add_argument('--dirs'); a.add_argument('--threads', type=int, default=1); a.add_argument('--parte', default='0/1')
-    o = a.parse_args(); P = Personagem(o.id, o.threads); Cs = clipes(o.id); i, n = map(int, o.parte.split('/')); k = 0
+    a = argparse.ArgumentParser(); a.add_argument('id'); a.add_argument('saida'); a.add_argument('--clipes'); a.add_argument('--dirs'); a.add_argument('--threads', type=int, default=1); a.add_argument('--parte', default='0/1'); a.add_argument('--arma', default='espada')
+    o = a.parse_args(); P = Personagem(o.id, o.threads, o.arma); Cs = clipes(o.id); PASTA = dict(corpo='body', pernas='legs', arma=PASTA_ARMA[o.arma]); i, n = map(int, o.parte.split('/')); k = 0
     for camada in [*PASTA.values(), 'hips']: os.makedirs(f'{o.saida}/{o.id}/{camada}', exist_ok=True)
-    for c in (o.clipes.split(',') if o.clipes else Cs):
+    for c in (o.clipes.split(',') if o.clipes else CLIPES[o.arma] if o.id != 'goblin' else Cs):
         for d in (o.dirs.split(',') if o.dirs else DIRS):
             k += 1
             if k % n != i: continue
-            hs = []
-            for f, (RR, PP, X) in enumerate(simula(P, Cs[c], d)):
-                cam, h = P.quadro(RR, PP, X, P.cam.giro[d], c in INTEIROS); hs.append([round(float(v), 2) for v in h])
-                for n_, im in cam.items(): Image.fromarray(im).save(f'{o.saida}/{o.id}/{PASTA[n_]}/{c}_{d}_{f:02d}.png')
-            json.dump(hs, open(f'{o.saida}/{o.id}/hips/{c}_{d}.json', 'w')); print('OK', o.id, c, d, flush=True)
+            hs = []; C = Cs[c]; f0 = C.f; C.f = lambda t, d_, f0=f0, c=c: empunha(o.arma, c, f0(t, d_)); proprio = o.id == 'goblin' or c in PROPRIOS[o.arma]
+            for f, (RR, PP, X) in enumerate(simula(P, C, d)):
+                q = C.f(C.tempos[f], d)
+                cam, h = P.quadro(RR, PP, X, P.cam.giro[d], c in INTEIROS, float(q.get('tensa', 0)), float(q.get('flecha', 0))); hs.append([round(float(v), 2) for v in h])
+                for n_, im in cam.items():
+                    if proprio or n_ == 'arma': Image.fromarray(im).save(f'{o.saida}/{o.id}/{PASTA[n_]}/{c}_{d}_{f:02d}.png')
+            C.f = f0
+            if proprio: json.dump(hs, open(f'{o.saida}/{o.id}/hips/{c}_{d}.json', 'w'))
+            print('OK', o.id, c, d, flush=True)

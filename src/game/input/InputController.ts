@@ -1,23 +1,27 @@
-import type { Vec2 } from '../../shared/types';
+import type { Vec2, WeaponId } from '../../shared/types';
 import { NO_COMMAND, type PlayerCommand } from '../../sim/types';
 
 export type GameAction =
-  | 'up' | 'down' | 'left' | 'right' | 'skill1' | 'skill2' | 'skill3' | 'skill4' | 'dodge' | 'block' | 'attack' | 'target' | 'menu' | 'tuning' | 'metrics';
+  | 'up' | 'down' | 'left' | 'right' | 'skill1' | 'skill2' | 'skill3' | 'skill4' | 'dodge' | 'block' | 'attack' | 'target'
+  | 'sword' | 'bow' | 'staff' | 'skills' | 'menu' | 'tuning' | 'metrics';
 
 /** Teclas por posição física (code), para funcionar em qualquer layout. Remapear = trocar esta tabela. */
 export const DEFAULT_BINDINGS: Record<GameAction, readonly string[]> = {
   up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   skill1: ['KeyQ'], skill2: ['KeyE'], skill3: ['KeyR'], skill4: ['KeyF'],
   dodge: ['ShiftLeft', 'ShiftRight'], block: ['Mouse2', 'Space'], attack: ['Mouse0'], target: ['Tab'],
+  sword: ['Digit1', 'Numpad1'], bow: ['Digit2', 'Numpad2'], staff: ['Digit3', 'Numpad3'], skills: ['KeyK'],
   menu: ['Escape'], tuning: ['F1'], metrics: ['F3'],
 };
 
+const WEAPONS: readonly WeaponId[] = ['sword', 'bow', 'staff'];
 const SKILLS = ['skill1', 'skill2', 'skill3', 'skill4'] as const;
 
 export class InputController {
   /** Posição do cursor em px da janela. */
   readonly pointer: Vec2 = { x: innerWidth / 2, y: innerHeight / 2 };
   onMenu: () => void = () => {};
+  onSkills: () => void = () => {};
   onTuning: () => void = () => {};
   onMetrics: () => void = () => {};
   /** Com a interface por cima (pausa, morte), o jogo ignora comandos, mas segue anotando as teclas seguradas. */
@@ -39,6 +43,7 @@ export class InputController {
         return;
       }
       if (e.target instanceof HTMLInputElement) return;
+      if (a === 'skills') { if (!e.repeat) this.onSkills(); return; }
       if (this.enabled) e.preventDefault();
       if (!e.repeat) this.down(e.code);
     }, opt);
@@ -76,6 +81,7 @@ export class InputController {
       attack: this.isHeld('attack'), block: this.isHeld('block'),
       attackPressed: this.pressed.has('attack'), dodgePressed: this.pressed.has('dodge'), targetPressed: this.pressed.has('target'),
       skillPressed: slot < 0 ? null : (slot as 0 | 1 | 2 | 3),
+      weaponPressed: WEAPONS.find((w) => this.pressed.has(w)) ?? null,
     };
     this.pressed.clear();
     return cmd;

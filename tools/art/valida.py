@@ -9,12 +9,16 @@ from clipes import clipes
 from render3d import camera, Q, MUNDO
 from esqueleto import Rz, IDX
 import modelos
+from armas import CLIPES, PASTA
 def tela(cam, p): return np.array([p[0], -(p[1] * cam.seno + p[2] * cam.alto * cam.cosseno)]) * cam.escala
 for id in sys.argv[2:] or ['hero-m', 'hero-f', 'goblin']:
-    m = json.load(open(f'{dest}/{id}.json')); nomes = {f'{c}/{d}/{i:02d}' for c, v in m['clips'].items() for d in m['dirs'] for i in range(v['frames'])}
-    for cam in ('body', 'legs', 'weapon'):
-        if cam not in m: continue
-        at = json.load(open(f"{dest}/{m[cam]['atlas']}")); im = Image.open(f"{dest}/{m[cam]['image']}"); A = np.asarray(im.convert('RGBA'))[..., 3]
+    m = json.load(open(f'{dest}/{id}.json')); todos = {f'{c}/{d}/{i:02d}' for c, v in m['clips'].items() for d in m['dirs'] for i in range(v['frames'])}
+    armas = m.get('weapons', {})
+    for cam in ('body', 'legs', *armas):
+        if cam not in m and cam not in armas: continue
+        ref = armas.get(cam) or m[cam]; cs = {PASTA[a]: v for a, v in CLIPES.items()}.get(cam) if id != 'goblin' else None
+        nomes = {n for n in todos if not cs or n.split('/')[0] in cs}
+        at = json.load(open(f"{dest}/{ref['atlas']}")); im = Image.open(f"{dest}/{ref['image']}"); A = np.asarray(im.convert('RGBA'))[..., 3]
         if set(at['frames']) != nomes: erro(id, cam, 'nomes diferentes', len(set(at['frames']) ^ nomes))
         if im.size != (at['meta']['size']['w'], at['meta']['size']['h']) or max(im.size) > 4096: erro(id, cam, im.size)
         vazio = 0

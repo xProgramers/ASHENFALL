@@ -64,6 +64,8 @@ function Controls({ onBack }: { onBack(): void }) {
         {skills.map((s) => (
           <Row key={s.key} keys={<Key>{s.key}</Key>}>{s.name}{s.description && <small>{s.description}</small>}</Row>
         ))}
+        <Row keys={<><Key>1</Key><Key>2</Key><Key>3</Key></>}>Trocar de arma: espada, arco e cajado</Row>
+        <Row keys={<Key>K</Key>}>Escolher as quatro habilidades da arma</Row>
         <Row keys={<Key>Esc</Key>}>Pausar e continuar</Row>
       </dl>
       <button type="button" className="action" autoFocus onClick={onBack}>Voltar</button>

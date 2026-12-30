@@ -12,7 +12,7 @@ export function preloadCharacter(scene: Phaser.Scene, id: string): void {
     const m = getManifest(scene, id);
     scene.load.atlas(`${id}-body`, `${DIR}/${m.body.image}`, `${DIR}/${m.body.atlas}`);
     if (m.legs) scene.load.atlas(`${id}-legs`, `${DIR}/${m.legs.image}`, `${DIR}/${m.legs.atlas}`);
-    if (m.weapon) scene.load.atlas(`${id}-weapon`, `${DIR}/${m.weapon.image}`, `${DIR}/${m.weapon.atlas}`);
+    for (const [w, l] of Object.entries(m.weapons ?? {})) scene.load.atlas(`${id}-${w}`, `${DIR}/${l.image}`, `${DIR}/${l.atlas}`);
   });
 }
 

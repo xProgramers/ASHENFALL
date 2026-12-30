@@ -10,6 +10,7 @@ import { Title } from './screens/Title';
 import { Create } from './screens/Create';
 import { FatalError, Loading } from './screens/Loading';
 import { Hud } from './hud/Hud';
+import { SkillsScreen } from './screens/Skills';
 import { DeathOverlay, PauseMenu } from './screens/Overlays';
 
 export function App() {
@@ -27,10 +28,11 @@ export function App() {
 function Game() {
   const paused = useUi((s) => s.paused);
   const dead = useUi((s) => s.dead);
+  const skills = useUi((s) => s.skillsOpen);
   return (
     <>
       <Hud />
-      {paused ? <PauseMenu /> : dead && <DeathOverlay />}
+      {paused ? <PauseMenu /> : dead ? <DeathOverlay /> : skills && <SkillsScreen />}
     </>
   );
 }

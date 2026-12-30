@@ -1,7 +1,8 @@
-import type { Vec2 } from '../../shared/types';
+import type { Vec2, WeaponId } from '../../shared/types';
 import type { ActionDef } from '../../data/schema';
 import { angleTo, dist } from '../../shared/math';
 import type { PlayerCommand } from '../types';
+import type { Slot } from '../weapons/Arsenal';
 import type { World } from '../world/World';
 import { STEP_MS } from '../world/World';
 import { canCancel, setState } from './states';
@@ -10,11 +11,10 @@ import { Targeting } from './Targeting';
 /** Com o alvo até esta distância, o personagem não tira os olhos dele, ande para onde andar. */
 const FACE_RANGE = 480;
 
-type Buffered = { kind: 'attack' } | { kind: 'dodge' } | { kind: 'skill'; slot: 0 | 1 | 2 | 3 };
+type Buffered = { kind: 'attack' } | { kind: 'dodge' } | { kind: 'skill'; slot: Slot } | { kind: 'weapon'; id: WeaponId };
 
 /** Traduz comandos em ações, respeitando estados, cancelamentos, memória de comandos e recargas. */
 export class PlayerController {
-  readonly cooldowns = [0, 0, 0, 0];
   private buffer: { cmd: Buffered; leftMs: number } | null = null;
   private comboIndex = 0;
   private comboLeftMs = 0;
@@ -24,6 +24,11 @@ export class PlayerController {
   /** O bloqueio atual foi erguido com a janela de contra-ataque armada? */
   private counterArmed = false;
   counterBuffMs = 0;
+  /** Tempo restante para as habilidades de resposta ao bloqueio. */
+  afterBlockMs = 0;
+  /** Último cursor e última direção pedidos: decidem onde caem áreas e teletransportes. */
+  private aim: Vec2 = { x: 0, y: 0 };
+  private move: Vec2 = { x: 0, y: 0 };
   private blockHeld = false;
   /** O bloqueio foi apertado depois que a ação atual começou? Só então ele a interrompe na preparação. */
   private blockFresh = false;
@@ -33,7 +38,7 @@ export class PlayerController {
   constructor(private readonly w: World) { this.targeting = new Targeting(w); }
 
   reset(): void {
-    this.buffer = null; this.comboIndex = 0; this.dodgeCooldownMs = 0; this.counterBuffMs = 0; this.counterArmed = false; this.sinceBlockMs = 9999;
+    this.buffer = null; this.comboIndex = 0; this.dodgeCooldownMs = 0; this.counterBuffMs = 0; this.afterBlockMs = 0; this.counterArmed = false; this.sinceBlockMs = 9999;
     this.targeting.clear();
   }
 
@@ -41,9 +46,26 @@ export class PlayerController {
   gainCounter(): void { this.counterBuffMs = this.w.data.player.block.counterBuffMs; this.counterArmed = false; }
   consumeCounter(): boolean { const had = this.counterBuffMs > 0; this.counterBuffMs = 0; return had; }
 
+  onBlocked(): void { this.afterBlockMs = this.w.data.player.afterBlockMs; }
+
+  /** Ponto do chão onde uma área deve cair: os pés do alvo ou o cursor, até o alcance. */
+  castPoint(reach: number): Vec2 {
+    const p = this.w.player.pos, to = this.targeting.current?.pos ?? this.aim, d = dist(p, to), k = d > reach ? reach / d : 1;
+    return { x: p.x + (to.x - p.x) * k, y: p.y + (to.y - p.y) * k };
+  }
+
+  /** Para onde some o teletransporte: as teclas mandam; parado, foge do alvo. */
+  blinkAngle(): number {
+    const p = this.w.player, t = this.targeting.current;
+    if (this.move.x || this.move.y) return Math.atan2(this.move.y, this.move.x);
+    return t ? angleTo(t.pos, p.pos) : p.facing;
+  }
+
   /** Roda em todo passo, inclusive durante a pausa de impacto, para não perder teclas. */
   readInput(cmd: PlayerCommand): void {
-    for (let i = 0; i < 4; i++) this.cooldowns[i] = Math.max(0, (this.cooldowns[i] ?? 0) - STEP_MS);
+    this.w.arsenal.tick(STEP_MS);
+    this.aim = cmd.aim; this.move = cmd.move;
+    this.afterBlockMs = Math.max(0, this.afterBlockMs - STEP_MS);
     this.dodgeCooldownMs = Math.max(0, this.dodgeCooldownMs - STEP_MS);
     this.comboLeftMs = Math.max(0, this.comboLeftMs - STEP_MS);
     this.counterBuffMs = Math.max(0, this.counterBuffMs - STEP_MS);
@@ -57,6 +79,7 @@ export class PlayerController {
     const leftMs = this.w.data.player.inputBufferMs;
     if (cmd.dodgePressed) this.buffer = { cmd: { kind: 'dodge' }, leftMs };
     else if (cmd.skillPressed !== null) { if (this.checkSkill(cmd.skillPressed)) this.buffer = { cmd: { kind: 'skill', slot: cmd.skillPressed }, leftMs }; }
+    else if (cmd.weaponPressed) { if (cmd.weaponPressed !== this.w.arsenal.current) this.buffer = { cmd: { kind: 'weapon', id: cmd.weaponPressed }, leftMs: 600 }; }
     else if (cmd.attackPressed) this.buffer = { cmd: { kind: 'attack' }, leftMs };
   }
 
@@ -80,8 +103,9 @@ export class PlayerController {
       const chains = def.chainAfterMs !== undefined && phase === 'recovery' && phaseMs >= def.chainAfterMs
         && (this.buffer ? this.buffer.cmd.kind === 'attack' : cmd.attack && !cmd.block);
       if (over || chains) {
-        if (def.id === this.w.data.basicCombo[this.comboIndex]?.id) {
-          this.comboIndex = (this.comboIndex + 1) % this.w.data.basicCombo.length;
+        const combo = this.w.arsenal.weapon.basicCombo;
+        if (def.id === combo[this.comboIndex]?.id) {
+          this.comboIndex = (this.comboIndex + 1) % combo.length;
           this.comboLeftMs = 350;
         }
         setState(p, 'idle');
@@ -123,14 +147,22 @@ export class PlayerController {
       this.driveDodge();
       return true;
     }
+    if (want?.kind === 'weapon' && canCancel(p) && p.action?.phase !== 'windup') {
+      this.buffer = null;
+      if (p.action) setState(p, 'idle');
+      this.comboIndex = 0;
+      this.w.arsenal.switchTo(want.id);
+      return false;
+    }
     if (cmd.block && p.action && (this.blockFresh || p.action.phase === 'recovery') && canCancel(p)) { setState(p, 'idle'); return false; }
     if (p.action) return false;
     if (want?.kind === 'skill') {
-      const def = this.w.data.skills[want.slot];
+      const def = this.w.arsenal.equipped(want.slot);
       this.buffer = null;
       if (def && this.checkSkill(want.slot) && this.begin(def, cmd.aim)) {
         this.w.mana -= def.manaCost;
-        this.cooldowns[want.slot] = def.cooldownMs;
+        this.w.arsenal.startCooldown(def);
+        if (def.needsBlock) this.afterBlockMs = 0;
         this.comboIndex = 0;
         this.blockFresh = false;
         return true;
@@ -139,7 +171,7 @@ export class PlayerController {
     if (want?.kind === 'attack' || (cmd.attack && !cmd.block)) {
       this.buffer = null;
       if (this.comboLeftMs <= 0) this.comboIndex = 0;
-      const def = this.w.data.basicCombo[this.comboIndex] as ActionDef;
+      const def = this.w.arsenal.weapon.basicCombo[this.comboIndex] as ActionDef;
       this.blockFresh = false;
       return this.begin(def, cmd.aim);
     }
@@ -152,12 +184,13 @@ export class PlayerController {
     return this.w.startAction(p, def, angleTo(p.pos, t?.pos ?? aim));
   }
 
-  private checkSkill(slot: 0 | 1 | 2 | 3): boolean {
-    const def = this.w.data.skills[slot];
-    const deny = (reason: 'mana' | 'cooldown' | 'locked') => { this.w.emit({ type: 'denied', reason, slot }); return false; };
+  private checkSkill(slot: Slot): boolean {
+    const def = this.w.arsenal.equipped(slot);
+    const deny = (reason: 'mana' | 'cooldown' | 'locked' | 'block') => { this.w.emit({ type: 'denied', reason, slot }); return false; };
     if (!def) return deny('locked');
     // Uma recarga que termina dentro da memória de comandos ainda vale.
-    if ((this.cooldowns[slot] ?? 0) > this.w.data.player.inputBufferMs) return deny('cooldown');
+    if (this.w.arsenal.cooldownOf(def.id) > this.w.data.player.inputBufferMs) return deny('cooldown');
+    if (def.needsBlock && this.afterBlockMs <= 0) return deny('block');
     return this.w.mana >= def.manaCost || deny('mana');
   }
 
@@ -179,6 +212,7 @@ export class PlayerController {
     const t = this.targeting.current;
     // Na preparação o golpe acompanha o alvo; depois que sai, a direção não muda mais.
     if (a.phase === 'windup' && t) p.facing = a.angle = angleTo(p.pos, t.pos);
+    if (a.phase === 'active' && a.def.evades) p.invulnerableMs = Math.max(p.invulnerableMs, STEP_MS);
     const speed = this.w.data.player.runSpeed * a.def.moveScale;
     // Recuando, o avanço do golpe não briga com as teclas.
     const away = move.x * Math.cos(a.angle) + move.y * Math.sin(a.angle) < -0.1 && a.def.moveScale > 0;

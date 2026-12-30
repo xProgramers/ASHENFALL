@@ -152,6 +152,38 @@ kbd {
 #ui .death-band .action:disabled { visibility: hidden; }
 .death-band kbd { margin-left: 0.4rem; background: var(--ink); color: var(--ash); box-shadow: none; }
 
+/* ---------- Habilidades ---------- */
+.skills-screen { width: min(68rem, 94vw); max-height: 96vh; overflow-y: auto; scrollbar-width: thin; display: grid; gap: 1.1rem; }
+.skills-head { display: flex; justify-content: space-between; align-items: center; }
+.skills-head .action { display: inline-flex; align-items: center; gap: .5rem; }
+.weapon-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+#ui .weapon-tabs button { position: relative; display: grid; grid-template-columns: 2.4rem 1fr auto; align-items: center; gap: 0.2rem 0.7rem; border: 0; padding: 0.6rem 1rem 0.8rem; text-align: left; font-weight: 700; font-size: 1.15rem; background: var(--moss-lift); clip-path: var(--chip-small); }
+#ui .weapon-tabs button:hover { background: #4b6056; }
+#ui .weapon-tabs button[aria-selected='true'] { background: var(--ash); color: var(--ink); }
+.weapon-tabs svg { width: 2.2rem; height: 2.2rem; }
+.weapon-tabs small { font-size: 0.98rem; font-weight: 500; }
+.weapon-tabs i { position: absolute; left: 0; bottom: 0; width: 100%; height: 4px; background: var(--ember); transform-origin: 0 50%; }
+.skill-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+#ui .skill-card { display: grid; grid-template-columns: 3rem 1fr auto; align-items: center; gap: 0 0.8rem; border: 0; padding: 0.45rem 1rem 0.5rem 0.5rem; min-height: 4.3rem; text-align: left; background: #1a2520; }
+#ui .skill-card:hover { background: var(--moss-lift); }
+.skill-card svg { width: 2.4rem; height: 2.4rem; justify-self: center; }
+.skill-card strong { font-size: 1.12rem; }
+.skill-card small { display: block; font-size: 0.98rem; line-height: 1.25; color: #c3ccc1; }
+.skill-card .cost { text-align: right; font-size: 0.95rem; line-height: 1.3; white-space: nowrap; }
+.skill-card .cost em { display: block; font-style: normal; color: var(--mana-light); font-weight: 700; }
+#ui .skill-card[aria-pressed='true'] { background: var(--moss-lift); box-shadow: inset 4px 0 0 var(--ember); }
+#ui .skill-card:disabled { cursor: default; background: #16201b; }
+.skill-card:disabled > :is(svg, span) { opacity: 0.62; }
+.skill-card kbd { margin-left: 0.5rem; background: var(--ember); box-shadow: none; }
+.slots { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.slots > div { display: flex; gap: 0.5rem; }
+#ui .slot { display: grid; grid-template-columns: auto auto; align-items: center; gap: 0.5rem; border: 0; padding: 0.4rem 0.9rem 0.4rem 0.6rem; background: var(--moss-lift); clip-path: var(--chip-small); }
+#ui .slot:hover { background: #4b6056; }
+.slot svg { width: 2rem; height: 2rem; }
+#ui :is(.skill-card, .weapon-tabs button, .slot):focus-visible { outline: 3px solid var(--ember); outline-offset: -3px; }
+.unlocked { position: absolute; top: 14vh; left: 50%; translate: -50% 0; padding: 0.8rem 2rem 0.9rem 1.4rem; background: var(--plate); border-left: 4px solid var(--ember); clip-path: var(--chip-small); animation: appear 0.35s; }
+#ui .unlocked h2 { font-size: 1.5rem; }
+
 /* ---------- HUD ---------- */
 .hud { --plate: rgb(24 35 30 / 0.86); position: absolute; inset: 1.3rem; }
 .hud-left { position: absolute; left: 0; bottom: 0; display: grid; gap: 0.6rem; justify-items: start; }
@@ -197,6 +229,9 @@ kbd {
 .skill.ready > svg { animation: rekindle 0.45s ease-out; }
 .skill.poor > svg { color: #6f8f9d; opacity: 0.6; }
 .skill.poor em { color: var(--ink); background: var(--mana-light); padding: 0 0.3rem; }
+.skill.waiting > svg { opacity: 0.35; }
+.weapon > b { position: absolute; right: 0.35rem; bottom: 0.3rem; font-size: 0.95rem; line-height: 1; }
+.weapon > i { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--ember); transform-origin: 0 50%; }
 .skill.locked::before { opacity: 0.78; }
 .skill.locked > svg { width: 1.3rem; height: 1.3rem; color: #8d9a90; }
 .skill.locked kbd { background: #8d9a90; box-shadow: none; }
