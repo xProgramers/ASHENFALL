@@ -1,0 +1,75 @@
+import type { HudState, SkillSlot } from '../store';
+import { useUi } from '../store';
+
+/**
+ * Dados de exemplo para ver a interface sem o jogo (só em desenvolvimento).
+ * ?mock=flow começa no título; hud, low, pause, dead, create, loading e error abrem direto.
+ */
+const skill = (key: SkillSlot['key'], rest: Partial<SkillSlot> = {}): SkillSlot =>
+  ({ key, id: null, name: '', description: '', icon: 'lock', manaCost: 0, cooldownMs: 0, cooldownLeftMs: 0, ...rest });
+
+const sampleHud = (): HudState => ({
+  hp: 96, maxHp: 120, mana: 44, maxMana: 60, level: 7, xp: 1340, xpToNext: 2100, ascension: 2, coins: 1284, kills: 23,
+  weapon: { name: 'Espada de recruta', icon: 'sword' },
+  mapName: 'Vale de Greenfall',
+  skills: [
+    skill('Q', { id: 'thrust', name: 'Estocada', description: 'Avanço curto com dano concentrado.', icon: 'thrust', manaCost: 12, cooldownMs: 5000 }),
+    skill('E', { id: 'bolt', name: 'Projétil arcano', description: 'Disparo que atinge o primeiro inimigo no caminho.', icon: 'bolt', manaCost: 20, cooldownMs: 8000, cooldownLeftMs: 5200 }),
+    skill('R'), skill('F'),
+  ],
+  effects: [
+    { id: 'counter', name: 'Contra-ataque', icon: 'counter', leftMs: 6000, totalMs: 6000, harmful: false },
+    { id: 'poison', name: 'Veneno', icon: 'poison', leftMs: 75000, totalMs: 90000, harmful: true },
+  ],
+});
+
+function tick(h: HudState, t: number, low: boolean): HudState {
+  const dt = 66;
+  const wave = low ? 18 : 78 + Math.sin(t / 1400) * 34;
+  return {
+    ...h,
+    hp: low ? wave : Math.round(wave / 14) * 14,
+    mana: low ? 6 : 34 + Math.sin(t / 2300) * 24,
+    xp: (h.xp + 1) % h.xpToNext,
+    skills: h.skills.map((s) => (s.id ? { ...s, cooldownLeftMs: s.cooldownLeftMs > 0 ? Math.max(0, s.cooldownLeftMs - dt) : t % 9000 < dt ? s.cooldownMs : 0 } : { ...s })),
+    effects: h.effects.map((e) => ({ ...e, leftMs: e.leftMs > dt ? e.leftMs - dt : e.totalMs })),
+  };
+}
+
+function paintGround(): void {
+  const game = document.getElementById('game');
+  if (game) game.style.background = 'radial-gradient(circle at 30% 40%, #7f9a5c 0 9%, transparent 10%), radial-gradient(circle at 72% 62%, #87a263 0 13%, transparent 14%), linear-gradient(120deg, #6f8b52, #5d7a4b 55%, #93855f)';
+}
+
+export function startMock(): void {
+  const mode = new URLSearchParams(location.search).get('mock');
+  const low = mode === 'low';
+  paintGround();
+
+  const enter = () => useUi.setState({ screen: 'game', hud: sampleHud(), paused: mode === 'pause', dead: mode === 'dead', devPanel: mode !== 'flow', fps: 60 });
+  const hero = { name: 'Aldren', gender: 'male', classId: 'warrior' } as const;
+
+  if (mode === 'create') useUi.setState({ screen: 'create' });
+  else if (mode === 'loading') useUi.setState({ screen: 'loading', loadingProgress: 0.62 });
+  else if (mode === 'error') useUi.setState({ fatalError: 'Falha ao ler assets/world/greenfall.json: arquivo não encontrado.' });
+  else if (mode !== 'flow') { useUi.setState({ character: hero }); enter(); }
+
+  useUi.subscribe((now, before) => {
+    if (now.respawnRequest !== before.respawnRequest) useUi.setState({ dead: false, hud: sampleHud() });
+  });
+  window.addEventListener('keydown', (e) => {
+    const s = useUi.getState();
+    if (s.screen !== 'game') return;
+    if (e.key === 'Escape') s.setPaused(!s.paused);
+    if (e.key === 'x') useUi.setState({ dead: true });
+  });
+  setInterval(() => {
+    const s = useUi.getState();
+    if (s.screen === 'loading' && mode !== 'loading') {
+      if (s.loadingProgress >= 1) enter();
+      else useUi.setState({ loadingProgress: Math.min(1, s.loadingProgress + 0.04) });
+    } else if (s.screen === 'game' && s.hud && !s.paused && !s.dead) {
+      useUi.setState({ hud: tick(s.hud, performance.now(), low), fps: 58 + Math.random() * 3 });
+    }
+  }, 66);
+}

@@ -1,0 +1,36 @@
+import '@fontsource/grenze-gotisch/latin-600.css';
+import '@fontsource/grenze/latin-500.css';
+import '@fontsource/grenze/latin-600.css';
+import '@fontsource/alegreya-sans/latin-400.css';
+import '@fontsource/alegreya-sans/latin-500.css';
+import '@fontsource/alegreya-sans/latin-700.css';
+import './styles.css';
+import { useUi } from './store';
+import { Title } from './screens/Title';
+import { Create } from './screens/Create';
+import { FatalError, Loading } from './screens/Loading';
+import { Hud } from './hud/Hud';
+import { DeathOverlay, PauseMenu } from './screens/Overlays';
+
+export function App() {
+  const screen = useUi((s) => s.screen);
+  const fatal = useUi((s) => s.fatalError);
+  if (fatal !== null) return <FatalError message={fatal} />;
+  switch (screen) {
+    case 'title': return <Title />;
+    case 'create': return <Create />;
+    case 'loading': return <Loading />;
+    case 'game': return <Game />;
+  }
+}
+
+function Game() {
+  const paused = useUi((s) => s.paused);
+  const dead = useUi((s) => s.dead);
+  return (
+    <>
+      <Hud />
+      {paused ? <PauseMenu /> : dead && <DeathOverlay />}
+    </>
+  );
+}

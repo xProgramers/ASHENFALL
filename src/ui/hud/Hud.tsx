@@ -1,0 +1,230 @@
+import { memo, useEffect, useState } from 'react';
+import type { HudState, SkillSlot, UiStore } from '../store';
+import { useUi } from '../store';
+import { Icon } from '../icons';
+import { Key, Mouse, moveKeys } from '../controls';
+import { formatCooldown, formatDuration, formatInt, formatPool, ratio } from '../format';
+
+/**
+ * O jogo troca o objeto `hud` ~15 vezes por segundo. Cada folha abaixo seleciona só valores
+ * primitivos já arredondados, então o React só refaz a parte cujo texto ou forma mudou.
+ */
+const hud = <T,>(pick: (h: HudState) => T, empty: T) => (s: UiStore): T => (s.hud ? pick(s.hud) : empty);
+
+export function Hud() {
+  const ready = useUi((s) => s.hud !== null);
+  const devPanel = useUi((s) => s.devPanel);
+  return (
+    <div className="hud">
+      {ready && (
+        <>
+          <MapName />
+          <div className="hud-left">
+            <Effects />
+            <div className="vitals">
+              <Sigil />
+              <div className="bars">
+                <Name />
+                <Health />
+                <Mana />
+                <Experience />
+              </div>
+            </div>
+          </div>
+          <div className="skillbar">
+            <Weapon />
+            {([0, 1, 2, 3] as const).map((i) => <Skill key={i} index={i} />)}
+          </div>
+          <div className="hud-right">
+            <ControlsHint />
+            <Purse />
+          </div>
+        </>
+      )}
+      {devPanel && <Fps />}
+    </div>
+  );
+}
+
+function Name() {
+  const name = useUi((s) => s.character?.name ?? '');
+  return name ? <p className="hero-name">{name}</p> : null;
+}
+
+const marks = [0, 1, 2, 3, 4].map((i) => (i * 72 * Math.PI) / 180);
+const RING = 2 * Math.PI * 27;
+
+/** Nível no centro, experiência no anel, e uma pedra por Santuário: acesa a cada ascensão. */
+function Sigil() {
+  const level = useUi(hud((h) => h.level, 1));
+  const ascension = useUi(hud((h) => h.ascension, 0));
+  const xp = useUi(hud((h) => Math.round(ratio(h.xp, h.xpToNext) * 200) / 200, 0));
+  return (
+    <svg className="sigil" viewBox="-44 -44 88 88" role="img" aria-label={`Nível ${level}. Ascensão ${ascension} de 5.`}>
+      <circle r="31" className="sigil-face" />
+      <circle r="27" className="sigil-track" />
+      <circle r="27" className="sigil-xp" transform="rotate(-90)" strokeDasharray={RING} strokeDashoffset={RING * (1 - xp)} />
+      {marks.map((a, i) => (
+        <path
+          key={i}
+          d="M-5.500-34 -3.500-41.500 3-43 6-35.500 1-31Z"
+          transform={`rotate(${(a * 180) / Math.PI})`}
+          className={i < ascension ? 'sigil-mark lit' : 'sigil-mark'}
+        />
+      ))}
+      <text y="-9" className="sigil-label">nível</text>
+      <text y="13" className="sigil-level">{level}</text>
+    </svg>
+  );
+}
+
+function Health() {
+  const value = useUi(hud((h) => Math.max(0, Math.ceil(h.hp)), 0));
+  const max = useUi(hud((h) => Math.round(h.maxHp), 1));
+  return <Bar kind="hp" label="Vida" value={value} max={max} low={value > 0 && value / max <= 0.25} />;
+}
+
+function Mana() {
+  const value = useUi(hud((h) => Math.max(0, Math.floor(h.mana)), 0));
+  const max = useUi(hud((h) => Math.round(h.maxMana), 1));
+  return <Bar kind="mana" label="Mana" value={value} max={max} />;
+}
+
+function Bar({ kind, label, value, max, low = false }: { kind: string; label: string; value: number; max: number; low?: boolean }) {
+  const scale = ratio(value, max);
+  return (
+    <div className={`bar ${kind}${low ? ' low' : ''}`} role="meter" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={max}>
+      <i className="trail" style={{ transform: `scaleX(${scale})` }} />
+      <i className="fill" style={{ transform: `scaleX(${scale})` }} />
+      <span>{label}</span>
+      <b>{formatPool(value)} / {formatInt(max)}</b>
+    </div>
+  );
+}
+
+function Experience() {
+  const xp = useUi(hud((h) => Math.floor(h.xp), 0));
+  const next = useUi(hud((h) => Math.round(h.xpToNext), 0));
+  return <p className="xp-text">{next > 0 ? <>Experiência <b>{formatInt(xp)} / {formatInt(next)}</b></> : 'Nível máximo'}</p>;
+}
+
+function Weapon() {
+  const icon = useUi(hud((h) => h.weapon.icon, ''));
+  const name = useUi(hud((h) => h.weapon.name, ''));
+  return (
+    <div className="weapon" role="img" aria-label={`Arma: ${name}`}>
+      <Icon id={icon} />
+    </div>
+  );
+}
+
+const Skill = memo(function Skill({ index }: { index: number }) {
+  const slot = <T,>(pick: (s: SkillSlot) => T, empty: T) => (s: UiStore): T => {
+    const found = s.hud?.skills[index];
+    return found ? pick(found) : empty;
+  };
+  const key = useUi(slot((s) => s.key as string, 'QERF'[index] ?? ''));
+  const locked = useUi(slot((s) => s.id === null, true));
+  const icon = useUi(slot((s) => s.icon, 'lock'));
+  const name = useUi(slot((s) => s.name, ''));
+  const cost = useUi(slot((s) => s.manaCost, 0));
+  const poor = useUi((s) => {
+    const found = s.hud?.skills[index];
+    return !!s.hud && !!found && found.id !== null && s.hud.mana < found.manaCost;
+  });
+  const cooling = useUi(slot((s) => s.cooldownLeftMs > 0, false));
+
+  if (locked) {
+    return <div className="skill locked" role="img" aria-label={`${key}: habilidade bloqueada`}><Icon id="lock" /><kbd>{key}</kbd></div>;
+  }
+  const state = `${cooling ? ' cooling' : ' ready'}${poor ? ' poor' : ''}`;
+  return (
+    <div className={`skill${state}`} role="img" aria-label={`${key}: ${name}${poor ? ', mana insuficiente' : ''}${cooling ? ', recarregando' : ''}`}>
+      <Icon id={icon} />
+      {cooling && <Cooldown index={index} />}
+      {cost > 0 && <em>{formatInt(cost)}</em>}
+      <kbd>{key}</kbd>
+    </div>
+  );
+});
+
+function Cooldown({ index }: { index: number }) {
+  const text = useUi((s) => formatCooldown(s.hud?.skills[index]?.cooldownLeftMs ?? 0));
+  const turn = useUi((s) => {
+    const slot = s.hud?.skills[index];
+    return slot ? Math.round(ratio(slot.cooldownLeftMs, slot.cooldownMs) * 360) : 0;
+  });
+  return <><i className="sweep" style={{ '--turn': `${360 - turn}deg` }} /><b>{text}</b></>;
+}
+
+function Effects() {
+  const ids = useUi((s) => s.hud?.effects.map((e) => e.id).join('\n') ?? '');
+  if (!ids) return null;
+  return <ul className="effects">{ids.split('\n').map((id, i) => <Effect key={`${id}-${i}`} index={i} />)}</ul>;
+}
+
+function Effect({ index }: { index: number }) {
+  const name = useUi((s) => s.hud?.effects[index]?.name ?? '');
+  const icon = useUi((s) => s.hud?.effects[index]?.icon ?? '');
+  const harmful = useUi((s) => s.hud?.effects[index]?.harmful ?? false);
+  const left = useUi((s) => formatDuration(s.hud?.effects[index]?.leftMs ?? 0));
+  const share = useUi((s) => {
+    const e = s.hud?.effects[index];
+    return e ? Math.round(ratio(e.leftMs, e.totalMs) * 50) / 50 : 0;
+  });
+  return (
+    <li className={harmful ? 'effect harmful' : 'effect'}>
+      <Icon id={icon} />
+      <span>{name}</span>
+      <b>{left}</b>
+      <i style={{ transform: `scaleX(${share})` }} />
+    </li>
+  );
+}
+
+function Purse() {
+  const coins = useUi(hud((h) => h.coins, 0));
+  const kills = useUi(hud((h) => h.kills, 0));
+  return (
+    <dl className="purse">
+      <div><dt>Abates</dt><dd>{formatInt(kills)}</dd></div>
+      <div className="coins"><dt><Icon id="coin" role="img" aria-hidden={false} aria-label="Moedas" /></dt><dd>{formatInt(coins)}</dd></div>
+    </dl>
+  );
+}
+
+function MapName() {
+  const name = useUi(hud((h) => h.mapName, ''));
+  // A chave reinicia a animação a cada mapa; ela termina invisível, sem precisar de temporizador.
+  return name ? <p key={name} className="map-name">{name}</p> : null;
+}
+
+const HINT_MS = 16000;
+
+function ControlsHint() {
+  const [visible, setVisible] = useState(true);
+  const paused = useUi((s) => s.paused);
+  const q = useUi((s) => s.hud?.skills.find((k) => k.key === 'Q' && k.id !== null)?.name);
+  const e = useUi((s) => s.hud?.skills.find((k) => k.key === 'E' && k.id !== null)?.name);
+  useEffect(() => {
+    if (paused || !visible) return;
+    const timer = setTimeout(() => setVisible(false), HINT_MS);
+    return () => clearTimeout(timer);
+  }, [paused, visible]);
+  if (!visible) return null;
+  return (
+    <dl className="hint">
+      <div><dt>{moveKeys}</dt><dd>Andar</dd></div>
+      <div><dt><Mouse button="left" /></dt><dd>Atacar</dd></div>
+      <div><dt><Mouse button="right" /><i>ou</i><Key>Shift</Key></dt><dd>Bloquear</dd></div>
+      <div><dt><Key>Espaço</Key></dt><dd>Esquivar</dd></div>
+      {q && <div><dt><Key>Q</Key></dt><dd>{q}</dd></div>}
+      {e && <div><dt><Key>E</Key></dt><dd>{e}</dd></div>}
+    </dl>
+  );
+}
+
+function Fps() {
+  const fps = useUi((s) => Math.round(s.fps));
+  return <p className="fps">{fps} FPS</p>;
+}
