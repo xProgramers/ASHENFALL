@@ -4,7 +4,8 @@ Tudo é gerado por código: não há arquivo `.blend` nem material de terceiros.
 
 | Arquivo | O que faz |
 |---|---|
-| `modelos.py` | Forma, cores e panos de `hero-m`, `hero-f` e `goblin`, e a espada |
+| `heroi.py` | Forma, cores e panos de `hero-m` e `hero-f`, e a espada |
+| `modelos.py` | Forma, cores e panos do `goblin`; `constroi(id)` escolhe o personagem |
 | `clipes.py` | Animações (poses-chave, tempos, passada) |
 | `esqueleto.py` / `pano.py` | Ossos e cinemática inversa / simulação de capa, saia e trança |
 | `escultura.py` | Volumes esculpidos e pintura por vértice |
@@ -44,9 +45,9 @@ Em `passo(...)`, `S` é a passada em px de tela e vira `strideLength`: o pé fic
 
 ## Nova arma na camada `weapon`
 
-1. Em `modelos.py`, copie `espada()` com outro nome. Ela trabalha no espaço da mão direita:
+1. Em `heroi.py`, copie `espada()` com outro nome. Ela trabalha no espaço da mão direita:
    punho em `(0, 0, 0)`, lâmina para `-Y`, fio em `±Z`. Devolva uma lista de peças presas a `'maoR'`.
-2. Troque a chamada `esp = espada(sk, c)` em `heroi()` pela nova função.
+2. Troque `arma=espada(sk, c)` no fim de `heroi()` pela nova função.
 3. Rode `gera.py` para os dois heróis. O corpo não muda; a arma já sai recortada pelo que está na frente dela.
 4. Em `atlas.py`, o nome da camada (`sword`) define o arquivo. Para manter as duas armas, gere em outra
    pasta de quadros, renomeie `sword` para o nome novo e chame `camada(...)` com ele.
@@ -56,5 +57,7 @@ Mantenha a ponta a no máximo ~66 unidades do punho; acima disso a estocada sai 
 
 ## Medidas
 
-1 unidade = 0,83 px (`ESCALA`). Câmera ortográfica a 45°, com a vertical esticada em 10% (`ALTO`) para o corpo não parecer achatado.
-SE/NE giram 35°/145° em vez de 45°/135°, para coincidir com a diagonal na tela.
+Cada personagem tem sua câmera em `CAMERAS` (`render3d.py`): inclinação, px por unidade e quanto a vertical é esticada
+para o corpo não parecer achatado. Heróis: 40°, 0,80 px, 12%. Goblin: 45°, 0,83 px, 10%.
+SE/NE não giram exatos 45°/135°: o ângulo sai da inclinação, para coincidir com a diagonal na tela.
+O passo é corrigido por direção (`chao` em `clipes.py`), então o pé continua cravado se a câmera mudar.

@@ -4,14 +4,17 @@ from scipy.interpolate import CubicSpline
 from escultura import F
 from esqueleto import IDX, Rz
 
+def _n(d): return np.sqrt(np.einsum('ij,ij->i', d, d))
+
 class Pano:
     def __init__(s, nome, rest, osso, cor, anel=False, fixas=1, puxa=0.0, sub=(4, 4), brilho=0.0, arrasto=2.6,
-                 massa=1.0, raio=1.2, tubo=None, osso_fix=None, vento=1.0, iters=8, mat=None, dobra=.25):
+                 massa=1.0, raio=1.2, tubo=None, osso_fix=None, vento=1.0, iters=8, mat=None, dobra=.25, frente=False):
         """rest: (nu,nv,3) em repouso; linha v=0 presa ao osso. puxa: rigidez (0..1) por linha rumo à forma de repouso.
         tubo: raios (nv,) se for uma corda (nu=1), p.ex. trança."""
         s.nome, s.osso, s.anel, s.fixas, s.arrasto, s.massa, s.raio, s.tubo = nome, osso, anel, fixas, arrasto, massa, raio, tubo
         s.rest = np.asarray(rest, float); s.nu, s.nv = s.rest.shape[:2]; s.vento = vento; s.iters = iters; s.dobra = dobra
         s.puxa = np.broadcast_to(np.asarray(puxa, float), (s.nv,)); s.sub = sub; s.brilho = brilho; s.mat = mat or nome
+        s.frente = frente      # pano frontal que a coxa empurra para fora (saia aberta)
         s.osso_fix = osso_fix  # (ossos, pesos por coluna) para linha presa entre dois ossos
         s._restricoes(); s._malha(cor)
 
@@ -43,9 +46,9 @@ class Pano:
             b = IDX[b]; out = out + ((r - P0[b]) @ RR[b].T + PP[b]) * np.repeat(np.asarray(w, float), s.nv)[:, None]
         return out
 
-    def simula(s, amostra, P0, colisores, T, tempos, laco, vel, pre=3, dt=1 / 240., fase=0.0, sob=None):
+    def simula(s, amostra, P0, colisores, T, tempos, laco, vel, pre=3, dt=1 / 240., fase=0.0, sob=()):
         """amostra(t s)->(RR,PP); tempos: instantes de saída (s); vel(t): velocidade do personagem no espaço local;
-        sob: pano já simulado que fica por baixo deste (a capa não atravessa a saia)"""
+        sob: pano já simulado que fica por baixo deste (manto sobre capa sobre saia)"""
         s.hist = {}
         g = np.array([0, 0, -620.0]) * s.massa
         ini = -pre * T if laco else -0.8
@@ -62,18 +65,18 @@ class Pano:
             sopro = ar + turb * (14 + .14 * np.linalg.norm(ar)) * jj[:, None]
             V = (X - Xa) / dt
             V += (g + (sopro - V) * s.arrasto) * dt
-            V *= np.minimum(1, 900 / np.maximum(np.linalg.norm(V, axis=1), 1e-6))[:, None]
+            V *= np.minimum(1, 900 / np.maximum(_n(V), 1e-6))[:, None]
             Xn = X + V * dt * W; Xa = X; X = Xn
             X += (A - X) * px * W
             X = np.where(W == 0, A, X)
             for k in range(s.iters):
                 for a, b, r, rig in s.L:
-                    d = X[b] - X[a]; l = np.linalg.norm(d, axis=1); w = s.w[a] + s.w[b]
+                    d = X[b] - X[a]; l = _n(d); w = s.w[a] + s.w[b]
                     c = (rig * (l - r) / np.maximum(l * np.maximum(w, 1e-9), 1e-9))[:, None] * d
                     X[a] += c * s.w[a][:, None]; X[b] -= c * s.w[b][:, None]
                 if k % 3 == 1 or k == s.iters - 1:
                     X = s._colide(X, RR, PP, P0, colisores)
-                    if sob is not None: X = s._sobre(X, sob, n)
+                    for b in sob: X = s._sobre(X, b, n)
             s.hist[n] = X.copy()
             if n in quer: saida[quer[n]] = X.copy()
         return np.array([saida[i] for i in range(len(tempos))])
@@ -89,9 +92,17 @@ class Pano:
             a = RR[IDX[ba]] @ (np.asarray(la) - P0[IDX[ba]]) + PP[IDX[ba]]
             b = RR[IDX[bb]] @ (np.asarray(lb) - P0[IDX[bb]]) + PP[IDX[bb]]
             ab = b - a; h = np.clip((X - a) @ ab / max(ab @ ab, 1e-6), 0, 1)
-            d = X - a - h[:, None] * ab; l = np.linalg.norm(d, axis=1); r = ra + (rb - ra) * h + s.raio
+            d = X - a - h[:, None] * ab; l = _n(d); r = ra + (rb - ra) * h + s.raio
             f = (l < r) & (s.w > 0)
             X[f] += (d[f] / np.maximum(l[f], 1e-6)[:, None]) * (r[f] - l[f])[:, None]
+        if s.frente:     # a coxa que sobe levanta a frente da saia em vez de furá-la
+            fr = (s.rest.reshape(-1, 3)[:, 1] < -2) & (s.w > 0)
+            for (ba, la, bb, lb, ra, rb) in cols:
+                if not ba.startswith('coxa'): continue
+                a = RR[IDX[ba]] @ (np.asarray(la) - P0[IDX[ba]]) + PP[IDX[ba]]; b = RR[IDX[bb]] @ (np.asarray(lb) - P0[IDX[bb]]) + PP[IDX[bb]]
+                c = np.linalg.norm(b - a); u = (b - a) / c; nn = np.array([0, -1., 0]); nn = nn - u * (nn @ u); nn /= max(np.linalg.norm(nn), 1e-6)
+                D = X - a; h = D @ u / c; la_ = D @ np.cross(u, nn); r = ra + (rb - ra) * np.clip(h, 0, 1) + s.raio
+                pr = np.sqrt(np.maximum(r * r - la_ * la_, 0)) - D @ nn; f = fr & (h > 0) & (h < 1) & (np.abs(la_) < r) & (pr > 0) & (pr < 2.2 * r); X[f] += nn * pr[f][:, None]
         ch = X[:, 2] < 1.5; X[ch, 2] = 1.5
         return X
 

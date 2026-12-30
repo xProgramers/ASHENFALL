@@ -3,7 +3,7 @@ import numpy as np
 from escultura import ruido
 from esqueleto import IDX, Rz
 import modelos, pintura
-from render3d import Cena, GIRO, SOL
+from render3d import Cena, camera
 
 class Malhao:
     """várias peças numa malha só"""
@@ -29,16 +29,17 @@ class Personagem:
     def __init__(s, id, threads=1):
         s.m = modelos.constroi(id); s.sk = s.m['sk']; mats = {}
         s.corpo = Malhao(s.m['pecas'], s.m['panos'], mats); s.arma = Malhao(s.m['arma'], [], mats) if s.m['arma'] else None
-        s.cena = Cena(threads); s.cena.malha('corpo', s.corpo.V, s.corpo.T, s.corpo.cor, s.corpo.dados)
+        s.cam = camera(id); s.fino = id != 'goblin'; s.capas = [mats[m] for m in ('capa_pano',) if m in mats]
+        s.cena = Cena(s.cam, threads); s.cena.malha('corpo', s.corpo.V, s.corpo.T, s.corpo.cor, s.corpo.dados)
         if s.arma: s.cena.malha('arma', s.arma.V, s.arma.T, s.arma.cor, s.arma.dados)
     def quadro(s, RR, PP, X, giro):
         """devolve (corpo RGBA, arma RGBA ou None); a arma já sai recortada pelo corpo"""
         G = Rz(np.radians(giro)); P0 = s.sk.P0
         s.cena.atualiza('corpo', s.corpo.posa(RR, PP, P0, X) @ G.T); gc = s.cena.tira('corpo')
-        A, rc = pintura.aplica(gc); corpo = pintura.reduz(A, rc)
+        A, rc = pintura.aplica(gc, s.cam.vis, fino=s.fino, capas=s.capas); corpo = pintura.reduz(A, rc)
         if not s.arma: return corpo, None
         s.cena.atualiza('arma', s.arma.posa(RR, PP, P0, []) @ G.T); ga = s.cena.tira('arma')
-        A, rc = pintura.aplica(ga, 1.1)
+        A, rc = pintura.aplica(ga, s.cam.vis, 1.1)
         if A is not None:
             # oclusão: some onde o corpo está na frente; o traço da arma também respeita o corpo
             from scipy import ndimage as nd

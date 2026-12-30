@@ -1,17 +1,18 @@
 """Renderiza quadros: gera.py <id> <saida> [--clipes a,b] [--dirs S,E] [--threads 1] [--parte i/n]
 Cada quadro vira <saida>/<id>/{body,sword}/<clipe>_<dir>_<NN>.png"""
-import argparse, os, sys, numpy as np
+import argparse, os, sys
+os.environ.setdefault('OMP_NUM_THREADS', '1'); os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
+import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode = True
 from PIL import Image
 from personagem import Personagem
 from clipes import clipes
 from esqueleto import IDX, Rx, Ry, Rz
-from render3d import ESCALA, GIRO
 DIRS = ['S', 'SE', 'E', 'NE', 'N']
 
 def amostrador(P, C, d):
     """pose(t s) com molas para cabelo e orelhas, em cache"""
-    G = np.radians(GIRO[d]); cache = {}; dt = 1 / 240.
+    G = np.radians(P.cam.giro[d]); cache = {}; dt = 1 / 240.
     def crua(n):
         t = n * dt * 1000
         q = dict(C.f(t % C.T if C.laco else min(max(t, 0), C.T), d)); rc = np.array(q['rcab'], float)
@@ -34,10 +35,13 @@ def amostrador(P, C, d):
 def simula(P, C, d):
     am = amostrador(P, C, d); T = C.T / 1000; ts = [t / 1000 for t in C.tempos]
     n0 = int(np.floor((-C.pre * T if C.laco else -.8) * 240)); [am(n / 240) for n in range(n0, int(max(ts) * 240) + 3)]
-    vel = lambda t: (0, -C.vel / ESCALA, 0) if C.laco or 0 <= t else (0, 0, 0)
-    X = []
-    for i, p in enumerate(P.m['panos']):
-        X.append(p.simula(am, P.sk.P0, P.m['cols'], T, ts, C.laco, vel, C.pre, fase=i * 1.7, sob=P.m['panos'][0] if p.nome == 'capa' else None))
+    vel = lambda t: (0, -C.vel / P.cam.escala, 0) if C.laco or 0 <= t else (0, 0, 0)
+    X, feito, m = [], {}, P.m
+    for i, p in enumerate(m['panos']):
+        sob = [feito[m.get('sob', {})[p.nome]]] if p.nome in m.get('sob', {}) else []
+        solta = p.puxa
+        if p.nome == 'capa': p.puxa = np.r_[0, np.maximum(solta[1:], C.capa)]
+        X.append(p.simula(am, P.sk.P0, m.get('cols_por', {}).get(p.nome, m['cols']), T, ts, C.laco, vel, C.pre, fase=i * 1.7, sob=sob)); p.puxa = solta; feito[p.nome] = p
     return [(*am(t), [x[i] for x in X]) for i, t in enumerate(ts)]
 
 if __name__ == '__main__':
@@ -49,7 +53,7 @@ if __name__ == '__main__':
             k += 1
             if k % n != i: continue
             for f, (RR, PP, X) in enumerate(simula(P, Cs[c], d)):
-                corpo, arma = P.quadro(RR, PP, X, GIRO[d]); nome = f'{c}_{d}_{f:02d}.png'
+                corpo, arma = P.quadro(RR, PP, X, P.cam.giro[d]); nome = f'{c}_{d}_{f:02d}.png'
                 Image.fromarray(corpo).save(f'{o.saida}/{o.id}/body/{nome}', compress_level=1)
                 if arma is not None: Image.fromarray(arma).save(f'{o.saida}/{o.id}/sword/{nome}', compress_level=1)
             print('OK', o.id, c, d, flush=True)

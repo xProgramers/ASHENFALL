@@ -4,20 +4,21 @@ mX: mão (azimute, elevação, distância do ombro); gX: para onde aponta a lâm
 pX: pé (x, y, altura, ângulo, abertura) — ângulo + levanta o calcanhar girando na bola do pé."""
 import numpy as np
 from esqueleto import anima
-from render3d import ESCALA, GIRO, PITCH
+from render3d import camera
+CAM = camera('heroi')     # trocada por clipes(id) antes de montar os clipes
 
-def chao(d):
+def chao(cam, d):
     """quanto o passo cresce no chão 3D para o pé cobrir a mesma distância NA TELA em cada direção"""
-    a = np.radians(GIRO[d]); k = 1 / np.sin(np.radians(PITCH))
-    return {'E': 1.0, 'S': k, 'N': k}.get(d, np.sqrt(.5 + .5 * k * k))
+    k = cam.k; return {'E': 1.0, 'S': k, 'N': k}.get(d, np.sqrt(.5 + .5 * k * k))
 
 GUARDA = dict(pel=(0, 0, -5), rpel=(-14, 3, 0), rche=(-20, 5, 0), rcab=(-4, -8, 0), ombL=(0, 0, 0), ombR=(0, 0, 0),
               mR=(42, -58, 46), gR=(48, -28), fioR=0.0, cotR=(150, -20), mL=(-28, -56, 45), gL=(10, 10), cotL=(-150, -10),
               pL=(2.5, -9, 0, 0, 8), pR=(-3, 9, 0, 0, -28))
 class Clipe:
-    def __init__(s, f, T, tempos, laco, fps, vel=0.0, ativo=None, recup=None, passada=None, pre=3):
-        """f(t_ms, dir)->pose; T e tempos em ms; vel em px/s de tela (vento no pano)"""
-        s.__dict__.update(f=f, T=T, tempos=tempos, laco=laco, fps=fps, vel=vel, ativo=ativo, recup=recup, passada=passada, pre=pre)
+    def __init__(s, f, T, tempos, laco, fps, vel=0.0, ativo=None, recup=None, passada=None, pre=3, capa=0.0):
+        """f(t_ms, dir)->pose; T e tempos em ms; vel em px/s de tela (vento no pano);
+        capa: rigidez mínima da capa (no rolamento ela acompanha o corpo em vez de passar para a frente)"""
+        s.__dict__.update(f=f, T=T, tempos=tempos, laco=laco, fps=fps, vel=vel, ativo=ativo, recup=recup, passada=passada, pre=pre, capa=capa)
     def meta(s):
         m = dict(frames=len(s.tempos), loop=s.laco, fps=s.fps)
         if s.ativo is not None: m.update(activeFrame=s.ativo, recoveryFrame=s.recup)
@@ -30,10 +31,10 @@ def golpe(chaves, base, segs, baixa=0.0, **k):
     t0, ts = 0, []
     for i, (d, n) in enumerate(segs):
         ts += [t0 + d * ((j + (.85 if i == 0 else .5)) / n) for j in range(n)]; t0 += d
-    f0 = anima(chaves, base); a = segs[0][1]; r = a + segs[1][1]; ini, fim_ = segs[0][0], segs[0][0] + segs[1][0]
+    cam = CAM; f0 = anima(chaves, base); a = segs[0][1]; r = a + segs[1][1]; ini, fim_ = segs[0][0], segs[0][0] + segs[1][0]
     def f(t, d):
         # de frente para a câmera a lâmina na altura do peito quase não passa dos pés: baixa a mira no meio do golpe
-        q = f0(t); k = baixa * max(0, np.cos(np.radians(GIRO[d]))) * np.clip((t - ini * .5) / (ini * .7), 0, 1) * np.clip((fim_ + 130 - t) / 110, 0, 1)
+        q = f0(t); k = baixa * max(0, np.cos(np.radians(cam.giro[d]))) * np.clip((t - ini * .5) / (ini * .7), 0, 1) * np.clip((fim_ + 130 - t) / 110, 0, 1)
         if k > 0:
             m, g = np.array(q['mR'], float), np.array(q['gR'], float); fr = lambda az: max(0, np.cos(np.radians(az))) ** .7
             m[1] -= 20 * k * fr(m[0]); g[1] -= 30 * k * fr(g[0]); q['mR'], q['gR'] = m, g; q['rche'] = np.array(q['rche'], float) + (0, 6 * k, 0)
@@ -42,9 +43,11 @@ def golpe(chaves, base, segs, baixa=0.0, **k):
 def solto(chaves, base, T, n, **k):
     f = anima(chaves, base); return Clipe(lambda t, d: f(t), T, [T * (i + .5) / n for i in range(n)], False, round(n * 1000 / T, 2), **k)
 
-def passo(base, T, S, duty, sobe, bob, lat, giroq, girop, incl, braco, corre, largura=0.0, calc=45, ponta=-16, centro=0.0, zb=-3, extra=None):
-    """andar/correr: pé cravado no chão durante o apoio (desloca exatamente na velocidade do personagem)"""
-    def pe(p, L):
+def passo(base, T, S, duty, sobe, bob, lat, giroq, girop, incl, braco, corre, largura=0.0, calc=45, ponta=-16, centro=0.0, zb=-3, extra=None, fundo=(0, 0)):
+    """andar/correr: pé cravado no chão durante o apoio (desloca exatamente na velocidade do personagem).
+    fundo: em S/N a passada cresce no chão 3D; encurta o apoio e baixa o quadril nesse tanto, para a perna não esticar"""
+    cam = CAM; duty0, zb0 = duty, zb
+    def pe(p, L, duty):
         p = p % 1; a = L * duty / 2
         if p < duty:
             u = p / duty; y = -a + 2 * a * u
@@ -57,8 +60,9 @@ def passo(base, T, S, duty, sobe, bob, lat, giroq, girop, incl, braco, corre, la
         k = np.clip(u / .30, 0, 1); q = np.clip((u - .30) / .62, 0, 1); q = q * q * (3 - 2 * q); pit = (calc + (22 if corre else 8) * np.sin(np.pi * k / 2)) * (1 - q) + ponta * q
         return y, z, pit
     def f(t, d):
-        ph = (t / T) % 1; w = 2 * np.pi * ph; L = S / ESCALA * chao(d); q = dict(base)
-        yl, zl, al = pe(ph, L); yr, zr, ar = pe(ph + .5, L)
+        ph = (t / T) % 1; w = 2 * np.pi * ph; L = S / cam.escala * chao(cam, d); q = dict(base)
+        fu = np.cos(np.radians(cam.giro[d])) ** 2; duty = duty0 - fundo[0] * fu; zb = zb0 - fundo[1] * fu
+        yl, zl, al = pe(ph, L, duty); yr, zr, ar = pe(ph + .5, L, duty)
         q['pL'] = (-largura, yl + centro, zl, al, 5); q['pR'] = (largura, yr + centro, zr, ar, -5)
         fase = duty / 2 if corre else duty / 2 + .25
         zz = -bob * np.cos(2 * (w - 2 * np.pi * fase)); lad = np.sin(w + (.0 if not corre else .4))
@@ -75,18 +79,18 @@ def passo(base, T, S, duty, sobe, bob, lat, giroq, girop, incl, braco, corre, la
 
 # ------------------------------------------------------------------ heróis
 def heroi():
-    G = GUARDA; C = {}
+    G = dict(GUARDA, pel=(0, 0, -2.5), rpel=(-12, 1, 0), rche=(-17, 2, 0), rcab=(-4, -7, 0), mR=(50, -62, 46), gR=(52, -30), mL=(-34, -60, 45)); C = {}
     def idle(t, d):
         w = 2 * np.pi * t / 1500; s, a, b = np.sin(w), np.sin(w - .7), np.sin(w - 1.2); q = dict(G)
-        q['pel'] = (.7 * np.sin(w - .3), 0, -5.6 + .9 * s); q['resp'] = 1.1 * s; q['rche'] = (-20 + 1.4 * a, 5 - 2.0 * s, .8 * a)
-        q['rcab'] = (-4 - 1.2 * b, -8 + 1.7 * a, -.6 * b); q['mR'] = (42 + 1.5 * a, -58 + 2.2 * a, 46 - .8 * s); q['gR'] = (48 + 2 * b, -28 + 3.6 * b)
-        q['mL'] = (-28 - 3 * a, -56 + 2.6 * a, 45 - .8 * s); q['ombL'] = q['ombR'] = (0, 0, .9 * s); return q
+        q['pel'] = (.7 * np.sin(w - .3), 0, -2.9 + .8 * s); q['resp'] = 1.1 * s; q['rche'] = (-17 + 1.4 * a, 2 - 2.0 * s, .8 * a)
+        q['rcab'] = (-4 - 1.2 * b, -7 + 1.7 * a, -.6 * b); q['mR'] = (50 + 1.5 * a, -62 + 2.2 * a, 46 - .8 * s); q['gR'] = (52 + 2 * b, -30 + 3.6 * b)
+        q['mL'] = (-34 - 3 * a, -60 + 2.6 * a, 45 - .8 * s); q['ombL'] = q['ombR'] = (0, 0, .9 * s); return q
     C['idle'] = laco(idle, 1500, 12, pre=2)
     def esp_anda(q, w): q['gR'] = (74, -34 + 5 * np.cos(w - .7)); q['refR'] = 1
-    C['walk'] = laco(passo(G, 800, 88, .60, 9, 2.0, 2.2, 9, 11, 6, (27, 10, 46, 45), False, .6, extra=esp_anda), 800, 12, vel=110, passada=88)
+    C['walk'] = laco(passo(G, 800, 88, .60, 9, 2.0, 2.2, 9, 11, 5, (27, 10, 50, 49), False, .6, extra=esp_anda), 800, 12, vel=110, passada=88)
     def esp_corre(q, w):
-        q['gR'] = (128 + 7 * np.cos(w - .6), -14 + 7 * np.cos(2 * w - .9)); q['mR'] = (22, -84 + 18 * np.cos(w - .2), 42); q['cotR'] = (150, 10)
-    C['run'] = laco(passo(G, 620, 142, .34, 17, 4.6, 1.8, 15, 19, 17, (52, 32, 34, 44), True, 2.2, calc=58, ponta=-6, centro=3, zb=-7, extra=esp_corre), 620, 10, vel=230, passada=142)
+        q['gR'] = (128 + 7 * np.cos(w - .6), -14 + 7 * np.cos(2 * w - .9)); q['mR'] = (22, -84 + 18 * np.cos(w - .2), 45); q['cotR'] = (150, 10)
+    C['run'] = laco(passo(G, 650, 150, .33, 21, 5.0, 1.8, 15, 20, 27, (54, 34, 36, 47), True, 1.4, calc=60, ponta=-6, centro=1, zb=-8, extra=esp_corre, fundo=(.11, 8)), 650, 10, vel=600, passada=150)
 
     fim = {k: G[k] for k in G}
     base = dict(G)
@@ -100,8 +104,8 @@ def heroi():
         (360, dict(fim))], base, [(100, 3), (80, 4), (180, 5)], baixa=1.0)
     lunge = dict(pL=(5, -20, 0, 0, 4), pR=(-5, 11, 0, 20, -30))
     C['attack2'] = golpe([
-        (0, dict(fim, **lunge, pel=(2, -8, -12), rpel=(14, 6, 0), rche=(48, 12, -4), fioR=.8, mR=(-52, -28, 44), gR=(-108, -12), cotR=(60, -60), mL=(-120, -40, 44))),
-        (90, dict(pel=(4, 2, -11), rpel=(30, 2, 0), rche=(80, 2, -7), rcab=(4, -8, 0), mR=(-78, 2, 40), gR=(-158, 28), cotR=(40, -60), mL=(-105, -42, 42), pL=(5, -20, 0, 0, 2), pR=(-5, 0, 6, 10, -20), ombR=(0, -5, 3))),
+        (0, dict(fim, **lunge, pel=(2, -8, -12), rpel=(14, 6, 0), rche=(48, 12, -4), fioR=.8, mR=(-52, -28, 44), gR=(-100, 30), cotR=(60, -60), mL=(-120, -40, 44))),
+        (90, dict(pel=(4, 2, -11), rpel=(30, 2, 0), rche=(80, 2, -7), rcab=(4, -8, 0), mR=(-78, 2, 40), gR=(-100, 65), cotR=(40, -60), mL=(-105, -42, 42), pL=(5, -20, 0, 0, 2), pR=(-5, 0, 6, 10, -20), ombR=(0, -5, 3))),
         (138, dict(pel=(0, -10, -14), rpel=(-4, 7, 0), rche=(2, 14, 0), rcab=(0, -5, 0), fioR=.95, mR=(-2, -6, 55), gR=(-14, 6), cotR=(60, -70), mL=(-60, -40, 40), pR=(-3, -26, 0, 0, -6), pL=(5, -16, 0, 16, 6))),
         (178, dict(pel=(-3, -14, -15), rpel=(-26, 7, 0), rche=(-52, 12, 6), rcab=(-6, -6, 0), mR=(72, 2, 53), gR=(98, 10), cotR=(110, -50), mL=(-30, -40, 40), pL=(5, -10, 0, 28, 10), ombR=(0, 3, 2))),
         (222, dict(pel=(-3, -14, -15), rche=(-64, 10, 7), fioR=.9, mR=(92, 4, 50), gR=(142, 18), rpel=(-30, 7, 0), mL=(-22, -44, 42), pR=(-3, -26, 0, 0, -6), pL=(5, -10, 0, 28, 10))),
@@ -129,7 +133,7 @@ def heroi():
         (70, dict(pel=(0, -16, -34), rpel=(0, 34, 0), rche=(0, 62, 0), rcab=(0, 50, 0), mL=(-8, -26, 50), mR=(14, -30, 48), gR=(90, -8), pL=(1, 4, 0, 40, 4), pR=(-1, 14, 0, 55, -4), rolo=(12, 1))),
         (125, dict(tuck, rolo=(95, 1))), (260, dict(tuck, rolo=(300, 1))),
         (310, dict(pel=(0, -6, -36), rpel=(-6, 22, 0), rche=(-10, 40, 0), rcab=(0, 10, 0), mL=(-40, -50, 46), mR=(50, -50, 46), gR=(80, -10), pL=(2, -14, 0, 0, 6), pR=(-3, 6, 0, 30, -16), rolo=(360, 1))),
-        (420, dict(fim, pel=(0, -2, -12), rche=(-18, 10, 0), rolo=(360, 0)))], base, 420, 11, vel=330)
+        (420, dict(fim, pel=(0, -2, -12), rche=(-18, 10, 0), rolo=(360, 0)))], base, 420, 11, vel=330, capa=.4)
     def bloq(t, d):
         w = 2 * np.pi * t / 900; s, a = np.sin(w), np.sin(w - .9); q = dict(G)
         q.update(pel=(0, 2, -13 + .7 * s), rpel=(-10, 5, 0), rche=(-14 + .8 * a, 12 - 1.0 * s, 0), rcab=(0, -5 + .8 * a, 0), mR=(26, 2 + 1.2 * a, 36), gR=(-66, 30 + 1.2 * a), cotR=(80, -55),
@@ -143,13 +147,22 @@ def heroi():
     C['death'] = solto([
         (0, dict(fim)),
         (70, dict(pel=(-2, 7, -9), rpel=(-20, -6, 0), rche=(-34, -20, 6), rcab=(-10, -32, 8), mR=(80, -24, 50), gR=(90, 10), mL=(-70, -10, 50), pL=(3, -9, 0, 0, 8), pR=(-4, 12, 0, 0, -28))),
-        (260, dict(pel=(0, -2, -22), rpel=(-6, 8, 0), rche=(-10, 26, 0), rcab=(8, 34, 6), mR=(40, -66, 48), gR=(60, -34), mL=(10, -30, 28), gL=(60, 0), cotL=(-80, -40), pL=(3, 4, 0, 50, 6), pR=(-4, 18, 0, 55, -10))),
-        (420, dict(pel=(0, -6, -50), rpel=(0, 12, 0), rche=(-2, 34, 2), rcab=(12, 44, 6), mR=(40, -60, 46), gR=(66, -8), mL=(14, -32, 28), pL=(3, 22, -2, 78, 6), pR=(-4, 27, -2, 80, -8))),
-        (560, dict(pel=(0, -12, -54), rpel=(4, 34, 0), rche=(6, 60, 0), rcab=(20, 66, 6), mR=(24, -26, 52), gR=(58, -2), mL=(-24, -30, 46), pL=(3, 30, -2, 84, 6), pR=(-4, 36, -2, 85, -10))),
-        (690, dict(pel=(0, -12, -72), rpel=(6, 82, 0), rche=(10, 90, 0), rcab=(42, 92, 0), mR=(24, 3, 46), gR=(66, 3), cotR=(100, 20), mL=(-42, 4, 50), gL=(-20, 0), cotL=(-110, 20), pL=(4, 52, -1, 88, 14), pR=(-6, 56, -1, 88, -18))),
+        (260, dict(pel=(0, -2, -22), rpel=(-6, 8, 0), rche=(-10, 26, 0), rcab=(8, 18, 6), mR=(40, -66, 48), gR=(60, -34), mL=(10, -30, 28), gL=(60, 0), cotL=(-80, -40), pL=(3, 4, 0, 50, 6), pR=(-4, 18, 0, 55, -10))),
+        (420, dict(pel=(0, -6, -50), rpel=(0, 12, 0), rche=(-2, 34, 2), rcab=(12, 24, 6), mR=(40, -60, 46), gR=(66, -8), mL=(14, -32, 28), pL=(3, 22, -2, 78, 6), pR=(-4, 27, -2, 80, -8))),
+        (560, dict(pel=(0, -12, -54), rpel=(4, 34, 0), rche=(6, 60, 0), rcab=(20, 45, 6), mR=(24, -26, 52), gR=(58, -2), mL=(-24, -30, 46), pL=(3, 30, -2, 84, 6), pR=(-4, 36, -2, 85, -10))),
+        (690, dict(pel=(0, -12, -72), rpel=(6, 82, 0), rche=(10, 90, 0), rcab=(42, 92, 0), mR=(24, 3, 46), gR=(66, 3), cotR=(100, 20), mL=(-42, 4, 50), gL=(-20, 0), cotL=(-110, 20), pL=(4, 84, -1, 88, 14), pR=(-6, 88, -1, 88, -18))),
         (760, dict(pel=(0, -12, -70), rche=(10, 85, 0), rcab=(44, 86, 0), mR=(24, 5, 46), gR=(66, 2))),
-        (850, dict(pel=(0, -12, -72), rpel=(6, 82, 0), rche=(10, 90, 0), rcab=(44, 94, 0), mR=(24, 2, 46), gR=(66, 2), cotR=(100, 20), mL=(-42, 2, 50), gL=(-20, 0), cotL=(-110, 20), pL=(4, 54, -1, 88, 16), pR=(-6, 58, -1, 88, -20)))],
+        (850, dict(pel=(0, -12, -72), rpel=(6, 82, 0), rche=(10, 90, 0), rcab=(44, 94, 0), mR=(24, 2, 46), gR=(66, 2), cotR=(100, 20), mL=(-42, 2, 50), gL=(-20, 0), cotL=(-110, 20), pL=(4, 85, -1, 88, 14), pR=(-6, 89, -1, 88, -18)))],
         base, 860, 12)
+    # as poses foram escritas para um corpo menor: ajusta quadril, pés e braços às proporções atuais
+    def ajusta(f):
+        def g(t, d):
+            q = dict(f(t, d)); q['pel'] = np.array(q['pel'], float) * 1.13
+            for L in 'LR': q['p' + L] = np.array(q['p' + L], float) * (1.1, 1.12, 1, 1, 1); q['m' + L] = np.array(q['m' + L], float) * (1, 1, 1.07)
+            return q
+        return g
+    for n, cl in C.items():
+        if n not in ('walk', 'run'): cl.f = ajusta(cl.f)
     return C
 
 # ------------------------------------------------------------------ goblin
@@ -196,4 +209,5 @@ def goblin():
         G, 700, 11)
     return C
 
-def clipes(id): return goblin() if id == 'goblin' else heroi()
+def clipes(id):
+    global CAM; CAM = camera(id); return goblin() if id == 'goblin' else heroi()

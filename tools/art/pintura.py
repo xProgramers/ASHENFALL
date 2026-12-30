@@ -1,10 +1,8 @@
 """Acabamento 2D: tons de cel com borda pincelada, luz de contorno, traço colorido. Trabalha a 4x e reduz no fim."""
 import numpy as np
 from scipy import ndimage as nd
-from render3d import SOL, PITCH, ESC, Q
-_p = np.radians(PITCH); VIS = -np.array([0, np.cos(_p), -np.sin(_p)])
+from render3d import SOL, ESC, Q
 def ss(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
-MEIA = SOL + VIS; MEIA = MEIA / np.linalg.norm(MEIA)
 RIM = np.array([.80, .55, .25]); RIM = RIM / np.linalg.norm(RIM)
 SOMBRA = np.array([.58, .53, .72]); MEIO = np.array([.92, .895, .945]); LUZ = np.array([1.17, 1.12, 1.0])
 PELE = np.array([.80, .66, .70])   # sombra da pele mais quente e clara, para o rosto ler
@@ -18,8 +16,9 @@ def recorte(a, m=14):
     y0, y1 = max(0, f(ys[0] - m)), min(H, f(ys[-1] + m) + r); x0, x1 = max(0, f(xs[0] - m)), min(W, f(xs[-1] + m) + r)
     return slice(y0, y1), slice(x0, x1)
 
-def aplica(g, traco=1.25):
-    """passes -> RGBA pré-multiplicado em alta resolução (quadro inteiro) + recorte"""
+def aplica(g, vis, traco=1.25, fino=False, capas=()):
+    """passes -> RGBA pré-multiplicado em alta resolução (quadro inteiro) + recorte. fino: quarto tom e cor mais contida (heróis); capas: ids de pano com avesso escuro"""
+    VIS = vis; MEIA = SOL + VIS; MEIA = MEIA / np.linalg.norm(MEIA)
     rc = recorte(g['a'])
     if rc is None: return None, None
     g = {k: v[rc] for k, v in g.items()}; a, z, n = g['a'], g['z'], g['n']; e = ESC / 4
@@ -36,8 +35,10 @@ def aplica(g, traco=1.25):
     t1, t2 = ss(.50, .60, L), ss(.80, .88, L)
     S_ = np.where((idm == 1)[..., None], PELE, SOMBRA); tom = S_ + (MEIO - S_) * t1[..., None]; tom = tom + (LUZ - tom) * t2[..., None]
     tom = tom * (1 + .10 * np.clip(n[..., 2:3], -1, 1) - .05)
+    if fino:
+        tom = tom * (1 + .075 * ss(.92, .97, L)[..., None] - .10 * ss(.40, .30, L)[..., None]); g['cor'] = np.where((np.isin(idm, capas) & g['verso'])[..., None], g['cor'] * np.array([.60, .62, .70]), g['cor'])
     C = g['cor'] * tom; C = C * (1 - .30 * oc[..., None] * np.array([1, 1.05, .8]))
-    lum = C.mean(-1, keepdims=True); C = lum + (C - lum) * (1.10 + .10 * (1 - t1[..., None]))
+    lum = C.mean(-1, keepdims=True); C = lum + (C - lum) * ((1.02 if fino else 1.10) + .10 * (1 - t1[..., None]))
     # brilhos
     nh = np.clip(n @ MEIA, 0, 1); esp = np.clip(br, 0, 1)
     met = esp > .6

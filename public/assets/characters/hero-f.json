@@ -27,8 +27,8 @@
     "run": {
       "frames": 10,
       "loop": true,
-      "fps": 16.13,
-      "strideLength": 142
+      "fps": 15.38,
+      "strideLength": 150
     },
     "attack1": {
       "frames": 12,

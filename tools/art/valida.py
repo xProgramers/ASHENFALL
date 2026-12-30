@@ -6,10 +6,10 @@ AQ = os.path.dirname(os.path.abspath(__file__)); dest = sys.argv[1] if len(sys.a
 def erro(*a):
     global erros; erros += 1; print('ERRO', *a)
 from clipes import clipes
-from render3d import ESCALA, GIRO, PITCH, ALTO, ANC, Q
+from render3d import camera, Q
 from esqueleto import Rz, IDX
 import modelos
-def tela(p): r = np.radians(PITCH); return np.array([p[0], -(p[1] * np.sin(r) + p[2] * ALTO * np.cos(r))]) * ESCALA
+def tela(cam, p): return np.array([p[0], -(p[1] * cam.seno + p[2] * cam.alto * cam.cosseno)]) * cam.escala
 for id in sys.argv[2:] or ['hero-m', 'hero-f', 'goblin']:
     m = json.load(open(f'{dest}/{id}.json')); nomes = {f'{c}/{d}/{i:02d}' for c, v in m['clips'].items() for d in m['dirs'] for i in range(v['frames'])}
     for cam in ('body', 'weapon'):
@@ -28,15 +28,15 @@ for id in sys.argv[2:] or ['hero-m', 'hero-f', 'goblin']:
     for c, v in m['clips'].items():
         if 'activeFrame' in v and not 0 < v['activeFrame'] < v['recoveryFrame'] < v['frames']: erro(id, c, 'fases')
     # pé: posição da bola do pé na tela + deslocamento do personagem deve ser constante durante o apoio
-    sk = modelos.Esqueleto(ombx=21) if id != 'goblin' else modelos.goblin()['sk']; C = clipes(id)
+    sk = modelos.constroi(id)['sk']; cm = camera(id); C = clipes(id)
     for c in ('walk', 'run'):
         pior = 0
         for d, vt in dict(S=(0, 1), SE=(.7071, .7071), E=(1, 0), NE=(.7071, -.7071), N=(0, -1)).items():
-            G = Rz(np.radians(GIRO[d])); n = 60; ant = {}
+            G = Rz(np.radians(cm.giro[d])); n = 60; ant = {}
             for i in range(n + 1):
                 t = i / n * C[c].T; q = C[c].f(t % C[c].T, d); RR, PP = sk.arr(sk.pose(q))
                 for L in 'LR':
-                    b = IDX['pe' + L]; p = G @ (PP[b] + RR[b] @ np.array([0, -sk.bola, -sk.torn])); s = tela(p) + np.array(vt) * C[c].passada * i / n
+                    b = IDX['pe' + L]; p = G @ (PP[b] + RR[b] @ np.array([0, -sk.bola, -sk.torn])); s = tela(cm, p) + np.array(vt) * C[c].passada * i / n
                     apoio = q['p' + L][2] == 0 and q['p' + L][3] >= 0
                     if apoio and L in ant: pior = max(pior, np.linalg.norm(s - ant[L]))
                     if apoio: ant.setdefault(L, s)
