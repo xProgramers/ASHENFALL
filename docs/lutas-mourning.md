@@ -52,7 +52,7 @@ Gerado por `npm run balance`. Um jogador automático do mesmo nível, com peças
 | Aranha negra | 34 | Besta | 2,9 | 100% | 3% | 0,0 |
 | Aranha negra | 34 | Cajado | 2,8 | 100% | 3% | 0,0 |
 | Aranha negra | 34 | Livro mágico | 2,5 | 100% | 0% | 0,0 |
-| A Noiva do Charco | 37 | Espada | 17,9 | 100% | 18% | 0,0 |
+| A Noiva do Charco | 37 | Espada | 18,0 | 100% | 18% | 0,0 |
 | A Noiva do Charco | 37 | Adagas | 17,9 | 100% | 31% | 0,0 |
 | A Noiva do Charco | 37 | Martelo | 16,8 | 100% | 29% | 0,0 |
 | A Noiva do Charco | 37 | Lança | 20,1 | 100% | 30% | 0,0 |
@@ -132,7 +132,7 @@ Gerado por `npm run balance`. Um jogador automático do mesmo nível, com peças
 | Bruxa do charco | 31 | Besta | 3,2 | 100% | 28% | 0,0 |
 | Bruxa do charco | 31 | Cajado | 4,0 | 100% | 52% | 0,3 |
 | Bruxa do charco | 31 | Livro mágico | 3,9 | 100% | 40% | 0,1 |
-| O Barqueiro Afogado | 30 | Espada | 17,7 | 100% | 31% | 0,0 |
+| O Barqueiro Afogado | 30 | Espada | 17,6 | 100% | 29% | 0,0 |
 | O Barqueiro Afogado | 30 | Adagas | 20,1 | 100% | 29% | 0,0 |
 | O Barqueiro Afogado | 30 | Martelo | 17,4 | 100% | 40% | 0,2 |
 | O Barqueiro Afogado | 30 | Lança | 20,4 | 100% | 30% | 0,0 |
@@ -140,8 +140,8 @@ Gerado por `npm run balance`. Um jogador automático do mesmo nível, com peças
 | O Barqueiro Afogado | 30 | Besta | 18,5 | 100% | 40% | 0,1 |
 | O Barqueiro Afogado | 30 | Cajado | 17,3 | 100% | 36% | 0,1 |
 | O Barqueiro Afogado | 30 | Livro mágico | 14,1 | 100% | 34% | 0,0 |
-| Anciã Urda | 32 | Espada | 27,7 | 100% | 66% | 0,5 |
-| Anciã Urda | 32 | Adagas | 32,5 | 100% | 66% | 0,3 |
+| Anciã Urda | 32 | Espada | 28,2 | 100% | 65% | 0,5 |
+| Anciã Urda | 32 | Adagas | 31,5 | 100% | 65% | 0,3 |
 | Anciã Urda | 32 | Martelo | 19,6 | 100% | 31% | 0,2 |
 | Anciã Urda | 32 | Lança | 27,3 | 100% | 45% | 0,2 |
 | Anciã Urda | 32 | Arco | 19,3 | 100% | 40% | 0,3 |
@@ -164,7 +164,7 @@ Gerado por `npm run balance`. Um jogador automático do mesmo nível, com peças
 | Vigia da cripta | 38 | Besta | 4,3 | 100% | 5% | 0,0 |
 | Vigia da cripta | 38 | Cajado | 3,7 | 100% | 21% | 0,0 |
 | Vigia da cripta | 38 | Livro mágico | 3,2 | 100% | 14% | 0,0 |
-| O Capitão sem Nome | 37 | Espada | 25,9 | 100% | 70% | 0,5 |
+| O Capitão sem Nome | 37 | Espada | 26,2 | 100% | 70% | 0,5 |
 | O Capitão sem Nome | 37 | Adagas | 25,4 | 100% | 58% | 0,5 |
 | O Capitão sem Nome | 37 | Martelo | 24,4 | 100% | 76% | 0,8 |
 | O Capitão sem Nome | 37 | Lança | 28,1 | 100% | 76% | 0,7 |
@@ -172,7 +172,7 @@ Gerado por `npm run balance`. Um jogador automático do mesmo nível, com peças
 | O Capitão sem Nome | 37 | Besta | 18,9 | 100% | 53% | 0,3 |
 | O Capitão sem Nome | 37 | Cajado | 15,4 | 100% | 44% | 0,3 |
 | O Capitão sem Nome | 37 | Livro mágico | 12,4 | 100% | 23% | 0,0 |
-| Morvana, a Mãe do Pranto | 40 | Espada | 126,8 | 100% | 230% | 2,0 |
+| Morvana, a Mãe do Pranto | 40 | Espada | 128,0 | 100% | 214% | 1,6 |
 | Morvana, a Mãe do Pranto | 40 | Adagas | 125,5 | 100% | 228% | 1,8 |
 | Morvana, a Mãe do Pranto | 40 | Martelo | 119,6 | 100% | 236% | 2,0 |
 | Morvana, a Mãe do Pranto | 40 | Lança | 145,9 | 100% | 251% | 2,0 |
