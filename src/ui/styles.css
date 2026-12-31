@@ -456,7 +456,7 @@ kbd {
 .map-view .pin { position: absolute; margin: -0.4rem 0 0 -0.4rem; }
 .map-view .pin em { position: absolute; left: 50%; top: 50%; rotate: -45deg; translate: -50% -50%; padding-top: 2.3rem; font: 700 0.95rem/1 'Alegreya Sans', sans-serif; white-space: nowrap; text-shadow: 0 0 3px #0f1613, 0 0 3px #0f1613, 0 0 5px #0f1613; }
 .pin.place { background: none; box-shadow: none; }
-.map-view .pin.place em { font: 600 1.2rem/1 var(--display); padding: 0 0 3.6rem; }
+.map-view .pin.place em { font: 600 1.2rem/1 var(--display); padding: 0 0 5.6rem; }
 .map-view .pin.portal em { padding-top: 2.6rem; }
 .pin.player { --c: #7fd0ff; border-radius: 50%; }
 .map-view .pin.player { animation: here 1.1s ease-in-out infinite alternate; z-index: 2; }
