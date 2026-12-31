@@ -1,83 +1,166 @@
 /* Atributos, habilidades, missões, conversa, loja e documento. Regras em docs/10-interface.md; peças em theme.css. */
-/* ---------- Habilidades ---------- */
-.skills-screen { width: min(68rem, 94vw); max-height: 96vh; overflow-y: auto; scrollbar-width: thin; display: grid; gap: 1.1rem; }
-.skills-head { display: flex; justify-content: space-between; align-items: center; }
-.skills-head .action { display: inline-flex; align-items: center; gap: .5rem; }
-.weapon-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; }
-#ui .weapon-tabs button { position: relative; display: grid; grid-template-columns: 2.4rem 1fr auto; align-items: center; gap: 0.2rem 0.7rem; border: 0; padding: 0.6rem 1rem 0.8rem; text-align: left; font-weight: 700; font-size: 1.15rem; background: var(--moss-lift); clip-path: var(--chip-small); }
-#ui .weapon-tabs button:hover { background: #4b6056; }
-#ui .weapon-tabs button[aria-selected='true'] { background: var(--ash); color: var(--ink); }
-.weapon-tabs svg { width: 2.2rem; height: 2.2rem; }
-.weapon-tabs small { font-size: 0.98rem; font-weight: 500; }
-.weapon-tabs i { position: absolute; left: 0; bottom: 0; width: 100%; height: 4px; background: var(--ember); transform-origin: 0 50%; }
-.skill-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
-#ui .skill-card { display: grid; grid-template-columns: 3rem 1fr auto; align-items: center; gap: 0 0.8rem; border: 0; padding: 0.45rem 1rem 0.5rem 0.5rem; min-height: 4.3rem; text-align: left; background: #1a2520; }
-#ui .skill-card:hover { background: var(--moss-lift); }
-.skill-card svg { width: 2.4rem; height: 2.4rem; justify-self: center; }
-.skill-card strong { font-size: 1.12rem; }
-.skill-card small { display: block; font-size: 0.98rem; line-height: 1.25; color: #c3ccc1; }
-.skill-card .cost { text-align: right; font-size: 0.95rem; line-height: 1.3; white-space: nowrap; }
-.skill-card .cost em { display: block; font-style: normal; color: var(--mana-light); font-weight: 700; }
-#ui .skill-card[aria-pressed='true'] { background: var(--moss-lift); box-shadow: inset 4px 0 0 var(--ember); }
-#ui .skill-card:disabled { cursor: default; background: #16201b; }
-.skill-card:disabled > :is(svg, span) { opacity: 0.62; }
-.skill-card kbd { margin-left: 0.5rem; background: var(--ember); box-shadow: none; }
-.slots { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.slots > div { display: flex; gap: 0.5rem; }
-#ui .slot { display: grid; grid-template-columns: auto auto; align-items: center; gap: 0.5rem; border: 0; padding: 0.4rem 0.9rem 0.4rem 0.6rem; background: var(--moss-lift); clip-path: var(--chip-small); }
-#ui .slot:hover { background: #4b6056; }
-.slot svg { width: 2rem; height: 2rem; }
-#ui :is(.skill-card, .weapon-tabs button, .slot):focus-visible { outline: 3px solid var(--ember); outline-offset: -3px; }
-.unlocked { position: absolute; top: 14vh; left: 50%; translate: -50% 0; padding: 0.8rem 2rem 0.9rem 1.4rem; background: var(--plate); border-left: 4px solid var(--ember); clip-path: var(--chip-small); animation: appear 0.35s; }
-#ui .unlocked h2 { font-size: 1.5rem; }
 
-#ui :is(.talk-screen, .journal-screen, .document) blockquote { margin: 0; font-size: 1.25rem; line-height: 1.45; max-width: 60ch; }
-.talk-screen { width: min(46rem, 96vw); }
-.talk-head { display: flex; align-items: center; gap: 1.2rem; }
-.talk-head > div:first-child { margin-right: auto; }
-#ui .talk-head h2 { margin: 0; font-size: 2.1rem; line-height: 1.1; }
-.talk-head p { color: #c3ccc1; }
-.talk-head > [role=group] { display: flex; gap: 0.25rem; }
-.offer { display: grid; gap: 0.9rem; justify-items: start; padding: 1.1rem 1.3rem 1.3rem; background: #16201b; }
-#ui .offer h3 { color: var(--ember); }
-.reward b { display: block; color: #c3ccc1; font-weight: 500; }
-.offer .warn { color: #ffb09c; }
-#ui .quest-list { list-style: none; display: grid; gap: 0.3rem; }
-#ui .quest-row { width: 100%; display: grid; gap: 0.1rem; justify-items: start; padding: 0.5rem 0.8rem 0.6rem; border: 0; border-left: 4px solid #55675d; background: #1a2520; text-align: left; font-weight: 700; }
-#ui .quest-row:hover:not(:disabled) { background: var(--moss-lift); }
-#ui .quest-row[aria-pressed='true'] { background: var(--moss-lift); border-left-color: var(--ash); }
-#ui .quest-row:is(.open, .ready) { border-left-color: var(--ember); }
-#ui .quest-row:disabled { opacity: 0.5; cursor: default; }
-#ui .quest-row:focus-visible { outline: 3px solid var(--ember); outline-offset: -3px; }
-.quest-row small { font-weight: 400; font-size: 1rem; color: #c3ccc1; }
-#ui .goals { list-style: none; width: 100%; display: grid; gap: 0.25rem; }
-.goals li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.3rem 0; border-bottom: 1px solid #3a4c43; }
-.goals .done { color: #a6e07c; }
-.journal-screen { width: min(70rem, 97vw); grid-template-columns: 24rem 1fr; align-items: start; }
-.journal-screen .panel-head { grid-column: 1 / -1; }
-.journal-screen > section { display: grid; gap: 0.6rem; max-height: 74vh; overflow-y: auto; scrollbar-width: thin; }
-.journal-screen h3 small { font: 400 1rem/1 'Alegreya Sans', sans-serif; color: #c3ccc1; }
-.paper { padding: 1.6rem 1.8rem 1.8rem; background: #e6dcc0; color: #33271f; display: grid; gap: 0.7rem; font-size: 1.2rem; line-height: 1.5; }
-#ui .paper h3 { margin: 0; font: 600 1.6rem/1.15 var(--display); color: #33271f; }
-#ui .paper .author { margin-top: -0.5rem; color: #6d5541; font-size: 1.05rem; }
-.document { width: min(38rem, 94vw); display: grid; gap: 1rem; justify-items: center; }
-.document .paper { width: 100%; }
-.shop { display: grid; grid-template-columns: 1fr 22rem; gap: 1.4rem; align-items: start; }
-.shop > section { display: grid; gap: 0.7rem; }
-.shop > section:only-child { grid-column: 1 / -1; }
-.shop h3 { display: flex; justify-content: space-between; align-items: center; }
-.wares { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; }
-#ui .ware { display: grid; grid-template-columns: 2.2rem 1fr auto; align-items: center; gap: 0.6rem; padding: 0.45rem 0.7rem; border: 0; border-left: 4px solid var(--rarity); background: #1a2520; text-align: left; font-weight: 700; line-height: 1.15; color: var(--rarity); }
-#ui .ware:is(:hover, [aria-pressed='true']) { background: var(--moss-lift); }
-#ui .ware:focus-visible { outline: 3px solid var(--ember); outline-offset: -3px; }
-.ware > svg { width: 1.9rem; height: 1.9rem; }
-.ware small { display: block; font-weight: 400; font-size: 0.95rem; color: #c3ccc1; }
-.ware .price { color: var(--ash); }
-.ware .price.poor { color: #ff9d86; }
-.good { display: grid; grid-template-columns: 2.2rem 1fr auto auto; align-items: center; gap: 0.8rem; padding: 0.7rem 0.9rem; background: #1a2520; }
-.good > svg { width: 2rem; height: 2rem; }
-.good small { display: block; font-size: 1rem; color: #c3ccc1; }
-#ui .action.primary .price svg { color: var(--ink); }
-#ui .stack .price svg { width: 1.25rem; height: 1.25rem; color: var(--ember); }
-.sells { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-/* De longe, só os nomes dos lugares e das passagens; de perto, todos. */
+/* ---------- Atributos ---------- */
+.atributos { width: min(72rem, calc(100vw - 2rem)); }
+.atributos .corpo { display: grid; gap: 0.8rem; }
+.atributos .colunas { display: grid; grid-template-columns: 1fr 23rem; gap: 1rem; }
+.atributos .pontos { display: grid; gap: 0.5rem; grid-template-rows: auto 1fr; }
+.atributos .pe { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.5rem; }
+.atributos .escolha { display: flex; flex: none; gap: 0.4rem; }
+.atributos .livres { display: flex; align-items: baseline; gap: 0.5rem; font-size: 1.15rem; }
+.atributos .livres strong { font: 600 2rem/1 var(--titulo); color: var(--brasa-clara); }
+#ui .atributos ul.recuo { display: grid; grid-auto-rows: 1fr; padding-block: 0.1rem; }
+#ui .atributo { display: grid; grid-template-columns: 3.2rem 1fr auto auto; align-items: center; gap: 0 0.6rem; padding-block: 0.3rem; }
+.atributo + .atributo { box-shadow: inset 0 calc(var(--px) * 1) 0 #2b2022; }
+.atributo > b { font: 600 1.9rem/1 var(--titulo); text-align: center; }
+.atributo strong { font-size: 1.12rem; line-height: 1.2; }
+.atributo em { font-style: normal; color: var(--melhor); margin-left: 0.6rem; font-size: 1rem; }
+.atributo small { display: block; font-size: 1rem; line-height: 1.2; color: var(--medio); }
+#ui .atributos dl { display: grid; line-height: 1.27; gap: 0.16rem; margin-top: 0.4rem; }
+.atributos dl div { display: flex; justify-content: space-between; gap: 1rem; }
+.atributos dd { font-weight: 700; }
+#ui .atributos .folha .sub { margin-top: 0.6rem; line-height: 1.3; }
+.ascensao { display: grid; gap: 0.4rem; }
+.ascensao :is(ol, .troca) { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.9rem; min-height: 6.2rem; }
+.ascensao .troca { grid-template-columns: 1fr 1fr 1.4fr; gap: 1.4rem; }
+.ascensao .troca strong { display: block; color: var(--brasa-clara); }
+.ascensao li { display: grid; grid-template-columns: auto 1fr; gap: 0.1rem 0.5rem; align-items: center; align-content: start; }
+.ascensao li p { grid-column: 1 / -1; font-size: 1rem; line-height: 1.22; color: var(--medio); }
+.ascensao li.aceso strong { color: var(--brasa-clara); }
+
+/* ---------- Habilidades ---------- */
+.habilidades { width: min(80rem, calc(100vw - 2rem)); }
+.habilidades .colunas { display: grid; grid-template-columns: 17rem 1fr; gap: 1rem; }
+#ui .habilidades .armas { padding: 0; }
+#ui .habilidades .armas > p { display: flex; justify-content: space-between; padding: 0.35rem 0.6rem 0.3rem 0.8rem; box-shadow: inset 0 calc(var(--px) * -1) 0 #2b2022; }
+#ui .habilidades .linha { display: grid; grid-template-columns: auto 1fr; gap: 0 0.7rem; align-items: center; padding: 0.3rem 0.6rem 0.35rem 0.8rem; }
+.habilidades .linha .ico { grid-row: span 2; }
+#ui .habilidades .linha > span { display: flex; justify-content: space-between; gap: 0.4rem; }
+.habilidades .poderes { display: grid; grid-template-rows: 1fr auto; gap: 0.7rem; min-width: 0; }
+/* Altura para três linhas de texto: trocar de arma não muda o tamanho da tela. */
+.habilidades .cartas { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(6.1rem, 1fr); gap: 0.35rem; }
+#ui .carta { display: grid; grid-template-columns: auto 1fr auto; gap: 0 0.7rem; align-items: center; margin: 0; padding: 0.25rem 0.8rem 0.3rem 0.3rem; font: 400 1rem/1.25 var(--texto); color: var(--claro); background: var(--recuo) padding-box; text-align: left; border: calc(var(--px) * 2) solid transparent; border-image: url('/assets/ui/recuo.png') 4 fill / calc(var(--px) * 4) stretch; image-rendering: pixelated; cursor: pointer; }
+#ui .carta:enabled:hover .casa:not(.acesa) { border-image-source: url('/assets/ui/casa-foco.png'); }
+.carta strong { font-size: 1.12rem; }
+.carta small { display: block; font-size: 1rem; line-height: 1.2; color: var(--medio); }
+.carta .custo-tempo { text-align: right; white-space: nowrap; line-height: 1.3; }
+.carta .custo-tempo b { display: block; color: var(--mana-texto); }
+#ui .carta:is([aria-pressed='true'], :focus-visible) { position: relative; z-index: 1; outline: none; box-shadow: 0 0 0 calc(var(--px) * 1) #14100f, 0 0 0 calc(var(--px) * 2.5) var(--brasa); }
+#ui .carta:focus-visible { box-shadow: 0 0 0 calc(var(--px) * 1) #14100f, 0 0 0 calc(var(--px) * 2.5) var(--brasa-clara); }
+.carta kbd { margin-left: 0.4rem; }
+#ui .carta.presa { cursor: default; }
+.carta.presa :is(strong, small, .custo-tempo) { color: var(--apagado); }
+#ui .carta.presa .custo-tempo { color: var(--medio); }
+.habilidades footer { display: flex; align-items: center; justify-content: space-between; min-height: calc(var(--casa) + var(--px) * 9); }
+.habilidades footer p { font-size: 1.12rem; }
+.habilidades .teclas { display: flex; gap: calc(var(--px) * 5); padding-bottom: calc(var(--px) * 7); }
+#ui .habilidades .sobre { animation: none; filter: brightness(1.5); }
+#ui .arrastando :is(.carta, .casa) { cursor: grabbing; }
+/* A peça que segue o cursor não pode ficar entre ele e a tecla. */
+.habilidades .fantasma { position: fixed; left: 0; top: 0; z-index: 9; pointer-events: none; }
+#ui .habilidades .fantasma .casa { margin: calc(var(--casa) / -2); }
+
+/* ---------- Missão: objetivos, recompensa e fala ---------- */
+.objetivos { display: grid; }
+#ui .objetivos li { display: grid; grid-template-columns: calc(var(--px) * 11) 1fr auto; align-items: center; gap: 0.6rem; padding: 0.2rem 0; }
+.objetivos .falta { width: calc(var(--px) * 5); height: calc(var(--px) * 5); justify-self: center; box-shadow: 0 0 0 calc(var(--px) * 1) var(--medio); }
+.objetivos .feito { color: var(--melhor); }
+.recompensas { display: flex; flex-wrap: wrap; gap: 0.5rem 1.3rem; }
+#ui .recompensas li { display: flex; align-items: center; gap: 0.55rem; line-height: 1.15; }
+#ui .recompensas .casa { width: calc(var(--px) * 28); height: calc(var(--px) * 28); }
+.recompensas small { display: block; font-size: 1rem; color: var(--raridade); }
+.recompensas li > span:last-child { display: block; }
+.recompensas li > span:last-child::first-letter, .recompensas small::first-letter { text-transform: uppercase; }
+.fala { font-size: 1.2rem; line-height: 1.42; }
+#ui .nada { color: var(--medio); padding: 0.6rem 0.8rem; }
+
+/* ---------- Missões ---------- */
+.missoes { width: min(70rem, calc(100vw - 2rem)); }
+.missoes .colunas { display: grid; grid-template-columns: 20rem 1fr; gap: 1.6rem; height: min(36rem, calc(100vh - 5rem - var(--px) * 36)); }
+#ui .missoes .lista { padding: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--linha) transparent; }
+#ui .missoes .lista h3 { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.25rem; padding: 0.7rem 0.8rem 0.35rem 0.9rem; }
+.missoes h3 small { font: 400 1rem/1 var(--texto); color: var(--medio); }
+#ui .missoes .lista .sub { padding: 0 0.8rem 0.4rem 0.9rem; line-height: 1.3; }
+#ui :is(.missoes, .conversa) .linha { position: relative; }
+#ui :is(.missoes, .conversa, .loja, .habilidades) .linha:focus-visible { outline-offset: calc(var(--px) * -1.5); }
+#ui .missoes .linha .miudo { position: absolute; right: 0.7rem; top: 0.5rem; }
+#ui .missoes .linha > span { display: block; padding-right: 1.8rem; }
+#ui .missoes .linha.done:not([aria-pressed='true']) { color: var(--medio); }
+#ui :is(.missoes, .conversa) .linha.ready small { color: var(--brasa-clara); font-weight: 700; }
+#ui .missoes .missao { display: grid; gap: 1.1rem; align-content: start; padding: 0.3rem 0.6rem 0.3rem 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--linha) transparent; }
+#ui .missoes .missao h3 { font-size: 1.25rem; margin-bottom: 0.3rem; }
+.missoes .fala { max-width: 62ch; }
+.missoes .objetivos { max-width: 32rem; }
+.missoes .seguir { display: flex; align-items: center; gap: 0.8rem; padding: calc(var(--px) * 3); margin: calc(var(--px) * -3); }
+.missoes .escrito { align-self: start; max-height: 100%; }
+
+/* ---------- Papel escrito ---------- */
+#ui .escrito { width: min(38rem, 100%); display: flex; padding: 0.5rem 0.3rem 0.7rem 1rem; }
+.escrito > div { flex: 1; display: grid; gap: 0.7rem; align-content: start; padding-right: 0.7rem; font-size: 1.15rem; line-height: 1.5; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #a88659 transparent; }
+#ui .escrito .autor { margin-top: -0.6rem; color: var(--tinta-media); font-size: 1.05rem; }
+.documento { width: min(38rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 0.8rem; justify-items: center; }
+.documento .escrito { max-height: 100%; }
+
+/* ---------- Conversa ---------- */
+/* Fica embaixo e o véu começa abaixo do meio: a pessoa continua à vista. */
+.overlay.conversando { place-items: end center; background: linear-gradient(transparent 30%, rgb(18 12 14 / 0.7)); }
+#ui .conversa { width: min(66rem, calc(100vw - 2rem)); max-height: 62vh; margin-bottom: calc(var(--px) * 6); display: grid; grid-template-columns: 1fr 21rem; gap: 1.6rem; }
+.conversa .dito { display: grid; gap: 0.7rem; align-content: start; min-width: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.quem { display: flex; align-items: baseline; gap: 0.8rem; }
+#ui .conversa .oferta { display: grid; gap: 0.35rem; padding-top: 0.6rem; box-shadow: inset 0 calc(var(--px) * 1) 0 var(--linha); }
+#ui .conversa .oferta h3 { font-size: 1.25rem; }
+#ui .conversa .recompensas { margin-top: 0.3rem; }
+.conversa .respostas { display: flex; flex-direction: column; justify-content: space-between; gap: 0.6rem; min-height: 0; }
+#ui .conversa .recuo { padding: 0; overflow-y: auto; scrollbar-width: thin; flex: 0 1 auto; }
+#ui .conversa .linha { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 0.7rem; }
+.conversa .linha small { grid-column: 2; }
+.conversa .respostas > .botao { flex: none; font-size: 1.15rem; }
+
+/* ---------- Loja ---------- */
+.loja { width: min(76rem, calc(100vw - 2rem)); }
+#ui .loja .quem { margin-bottom: 0.7rem; }
+#ui .loja .quem .sub { margin-right: auto; }
+.loja .quem .botao { align-self: center; }
+.loja .colunas { display: grid; grid-template-columns: 1.35fr 1fr; gap: 1.3rem; height: min(42rem, calc(100vh - 6rem - var(--px) * 36)); }
+.loja .com-ficha { grid-template-columns: minmax(0, 1fr) 20.3rem 20rem; }
+.loja .colunas:not(.com-ficha) { height: auto; max-height: calc(100vh - 6rem - var(--px) * 36); min-height: 22rem; }
+.loja section { display: grid; gap: 0.5rem; min-height: 0; min-width: 0; align-content: start; }
+#ui .loja h3 { font-size: 1.25rem; display: flex; justify-content: space-between; align-items: center; }
+#ui .loja .recuo { padding: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--linha) transparent; }
+.loja .mercadoria { grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
+#ui .loja .linha { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 0.7rem; }
+#ui .loja .mercadoria .linha { padding: 0.32rem 0.7rem 0.36rem 0.7rem; }
+.loja .mercadoria .linha .nome { color: var(--raridade); }
+#ui .loja .mercadoria .linha .casa { width: calc(var(--px) * 30); height: calc(var(--px) * 30); }
+.loja .nome { min-width: 0; line-height: 1.2; }
+.loja .preco { text-align: right; }
+#ui .loja .preco small { color: inherit; line-height: 1.1; }
+.loja .linha .moedas { font-size: 1.1rem; }
+.loja .pocao { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem 0.9rem; align-items: center; padding: 0.8rem; }
+.loja .pocao + .pocao { box-shadow: inset 0 calc(var(--px) * 1) 0 #2b2022; }
+.loja .pocao strong { font-size: 1.12rem; }
+.loja .pocao .nome small { display: block; font-size: 1rem; color: var(--medio); }
+.loja .levar { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.loja .levar small { font-size: 1rem; }
+.loja .escolhida { grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; }
+.loja .rola { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--linha) transparent; }
+#ui .loja .ficha { width: 100%; }
+.loja .fechar-compra { display: grid; gap: 0.3rem; min-height: 4.6rem; align-content: start; text-align: center; }
+.loja .fechar-compra .botao { font-size: 1.15rem; }
+.loja .seu { grid-template-rows: auto minmax(6rem, auto) auto auto; }
+
+/* ---------- Janela baixa ---------- */
+@media (max-height: 899px) {
+  /* Mais larga, para as descrições caberem numa linha. */
+  .atributos { width: min(82rem, calc(100vw - 2rem)); }
+  .atributos .corpo { gap: 0.5rem; }
+  .atributos .colunas { grid-template-columns: 1fr 21rem; }
+  #ui .atributo { padding-block: 0.1rem; }
+  .atributos dl { line-height: 1.2; gap: 0.1rem; }
+  #ui .atributos .folha { padding-block: 0.5rem; }
+  .ascensao :is(ol, .troca) { min-height: 5rem; }
+  #ui .conversa { width: min(76rem, calc(100vw - 2rem)); }
+  /* As oito peças da vitrine sem precisar rolar. */
+  #ui .loja .mercadoria .linha { padding-block: 0.22rem 0.26rem; }
+  #ui .loja .mercadoria .linha .casa { width: calc(var(--px) * 26); height: calc(var(--px) * 26); }
+}
