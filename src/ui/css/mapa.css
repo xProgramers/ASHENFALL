@@ -1,32 +1,74 @@
 /* Mapa. Regras em docs/10-interface.md; peças em theme.css. */
-/* ---------- Conversa, diário e mapa ---------- */
-.talk-screen.shopping { width: min(72rem, 97vw); }
-.map-screen { width: min(82rem, 97vw); grid-template-columns: 17rem 1fr; align-items: start; }
-.map-screen .panel-head { grid-column: 1 / -1; }
-.map-tabs { display: grid; gap: 0.35rem; }
-#ui .legend { list-style: none; margin-top: 0.8rem; display: grid; gap: 0.3rem; }
-.legend li { display: flex; align-items: center; gap: 0.6rem; }
-.map-side { display: grid; gap: 0.5rem; min-width: 0; }
-.map-tools { display: flex; align-items: center; gap: 0.5rem; }
-.map-tools p { flex: 1; }
-.map-view { background: #0f1613; height: 68vh; overflow: auto; scrollbar-width: thin; display: grid; }
-.map-view figure { position: relative; margin: auto; flex: none; }
-.map-view img { display: block; width: 100%; height: 100%; }
-.pin { --c: var(--ash); display: block; width: 0.8rem; height: 0.8rem; background: var(--c); box-shadow: 0 0 0 3px #1a2621; rotate: 45deg; }
-.map-view .pin { position: absolute; margin: -0.4rem 0 0 -0.4rem; }
-.map-view .pin em { position: absolute; left: 50%; top: 50%; rotate: -45deg; translate: -50% -50%; padding-top: 2.3rem; font: 700 0.95rem/1 'Alegreya Sans', sans-serif; white-space: nowrap; text-shadow: 0 0 3px #0f1613, 0 0 3px #0f1613, 0 0 5px #0f1613; }
-.pin.place { background: none; box-shadow: none; }
-.map-view .pin.place em { font: 600 1.2rem/1 var(--display); padding: 0 0 5.6rem; }
-.map-view .pin.portal em { padding-top: 2.6rem; }
-.pin.player { --c: #7fd0ff; border-radius: 50%; }
-.map-view .pin.player { animation: here 1.1s ease-in-out infinite alternate; z-index: 2; }
-.pin.quest { --c: var(--ember); z-index: 1; }
-.pin.stone { --c: #8ff0d8; }
-.map-view:not(.close) .pin:is(.npc, .stone):not(.warp, :hover) em { display: none; }
-.map-view:not(.close) .pin.npc { scale: 0.6; }
-#ui button.pin { border: 0; padding: 0; cursor: pointer; z-index: 3; width: 1.1rem; height: 1.1rem; margin: -0.55rem 0 0 -0.55rem; }
-#ui button.pin:is(:hover, :focus-visible) { --c: #fff; outline: 3px solid var(--ember); outline-offset: 4px; }
-.pin.npc { --c: #cfe6c4; border-radius: 50%; }
-.pin.portal { --c: #d9a7ff; }
-@keyframes here { to { box-shadow: 0 0 0 3px #1a2621, 0 0 0 7px rgb(127 208 255 / 0.5); } }
-@media (prefers-reduced-motion: reduce) { .map-view .pin.player { animation: none; } }
+.mapa-tela { width: min(103rem, calc(100vw - 2rem)); }
+.mapa-colunas { display: grid; grid-template-columns: 17.5rem minmax(0, 1fr); gap: 1.2rem; height: calc(100vh - 6.4rem - var(--px) * 36); }
+
+/* ---------- Lugares e pontos ---------- */
+.mapa-lado { display: grid; grid-template-rows: auto minmax(8rem, auto) auto minmax(7rem, 1fr); gap: 0.45rem; min-height: 0; }
+#ui .mapa-lado h3 { font-size: 1.25rem; display: flex; justify-content: space-between; align-items: baseline; }
+.mapa-lado h3 small { font: 400 1rem/1 var(--texto); color: var(--medio); }
+#ui .mapa-lado .recuo { padding: 0; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: #6b4a3c transparent; }
+#ui .mapa-lado .recuo > .ajuda { padding: 0.6rem 0.9rem; }
+#ui .mapa-lado .linha:focus-visible { outline-offset: calc(var(--px) * -1.5); }
+#ui .lugar { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; padding-block: 0.28rem 0.33rem; }
+#ui .lugar small { white-space: nowrap; }
+#ui .lugar .pino { margin: -0.3rem 0 -0.3rem 0.3rem; vertical-align: -0.1em; }
+#ui .ponto { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; padding: 0.1rem 0.5rem 0.15rem 0.6rem; min-height: calc(var(--px) * 21); }
+.ponto span { overflow-wrap: anywhere; }
+
+/* ---------- Mapa ---------- */
+.mapa-corpo { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 0.5rem; min-width: 0; min-height: 0; }
+#ui .mapa-corpo .papel { position: relative; min-height: 0; }
+/* `clip`, e não `hidden`: focar um sinal fora da vista não pode rolar a camada por baixo da conta do React. */
+.vista { position: absolute; inset: 0; overflow: clip; cursor: grab; touch-action: none; background: #1d2a1d; box-shadow: 0 0 0 calc(var(--px) * 1) #4a3122; outline: none; }
+.vista.arrasta { cursor: grabbing; }
+.vista:focus-visible:not(.quieta) { box-shadow: 0 0 0 calc(var(--px) * 1.5) var(--brasa-clara), 0 0 0 calc(var(--px) * 3) #14100f; }
+/* Só esta camada anda ao arrastar. */
+.mundo { position: absolute; left: 0; top: 0; will-change: transform; }
+.mundo > img { display: block; }
+.mundo > img.nitido { image-rendering: pixelated; }
+.mundo > svg { position: absolute; inset: 0; pointer-events: none; }
+.mundo line { stroke-dasharray: calc(var(--px) * 4) calc(var(--px) * 4); }
+.mundo line.fundo { stroke: #14100f; stroke-width: calc(var(--px) * 2.25); }
+.mundo line.frente { stroke: var(--brasa-clara); stroke-width: calc(var(--px) * 1.25); }
+/* O centro, onde o Enter marca. Só com o mapa em foco pelo teclado. */
+.mira { display: none; position: absolute; left: 50%; top: 50%; width: calc(var(--px) * 15); height: calc(var(--px) * 15); translate: -50% -50%; pointer-events: none; background: linear-gradient(var(--brasa-clara), var(--brasa-clara)) 50% / calc(var(--px) * 1) 100% no-repeat, linear-gradient(var(--brasa-clara), var(--brasa-clara)) 50% / 100% calc(var(--px) * 1) no-repeat; filter: drop-shadow(0 0 1px #14100f) drop-shadow(0 0 1px #14100f); }
+.vista:focus-visible:not(.quieta) > .mira { display: block; }
+
+.marca { position: absolute; translate: -50% -50%; display: grid; place-items: center; cursor: pointer; }
+.marca.eu { pointer-events: none; }
+#ui .marca.viaja { padding: 0; border: 0; background: none; }
+.marca:not(.eu):hover { filter: brightness(1.18); }
+#ui .marca.viaja:focus-visible { outline: calc(var(--px) * 1.5) solid var(--brasa-clara); outline-offset: calc(var(--px) * 1); }
+/* Marco para onde dá para ir agora: um pulso o separa dos outros. */
+.marca.viaja > .pino { animation: pulsa 0.8s steps(3) infinite alternate; }
+.aro { position: absolute; top: 50%; left: 50%; translate: -50% -50%; width: calc(var(--px) * 26); height: calc(var(--px) * 26); border: calc(var(--px) * 1.5) dashed var(--brasa-clara); border-radius: 50%; filter: drop-shadow(0 0 1px #14100f); }
+.nome { position: absolute; z-index: 10; pointer-events: none; text-align: center; white-space: nowrap; font: 700 1rem/1.1 var(--texto); color: #fff6df; text-shadow: 0 0 2px #14100f, 0 0 2px #14100f, 0 0 3px #14100f, 0 0 4px #14100f, 0 1px 3px #14100f; }
+.nome.lugar-nome { font: 600 1.35rem/1 var(--titulo); }
+.nome.visto { color: var(--brasa-clara); }
+
+.lupa { position: absolute; right: 0.6rem; top: 0.6rem; display: grid; gap: 0.25rem; justify-items: center; }
+#ui .lupa .botao { width: 2.7rem; }
+#ui .lupa output { padding: 0 0.3rem 0.1rem; min-width: 3.4rem; text-align: center; font-weight: 700; font-size: 1rem; }
+
+.mapa-pe { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-size: 1rem; color: var(--medio); }
+.filtros { display: flex; gap: 0.3rem 1rem; color: var(--claro); }
+.filtros label { position: relative; display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
+/* A caixa de verdade só fica para o teclado e o leitor de tela; quem se vê é o sinal. */
+#ui .filtros input.sr-only { position: absolute; width: 1px; height: 1px; margin: 0; border: 0; opacity: 0; }
+.filtros label:hover { color: var(--brasa-clara); }
+.filtros label.nao { color: var(--apagado); text-decoration: line-through; }
+.filtros .nao .pino { opacity: 0.35; }
+.filtros label:has(:focus-visible) { outline: calc(var(--px) * 1.5) solid var(--brasa-clara); outline-offset: calc(var(--px) * 1); }
+
+/* ---------- Balão ---------- */
+#ui .balao { position: absolute; z-index: 4; width: max-content; min-width: 12rem; max-width: max(20rem, calc(var(--px) * 184)); display: grid; gap: 0.55rem; padding-top: 0.55rem; cursor: default; }
+#ui .balao:has(form) { width: max(20rem, calc(var(--px) * 184)); }
+.balao form { display: grid; gap: 0.55rem; }
+.balao .sinais { display: flex; justify-content: space-between; }
+#ui .balao .casa { width: calc(var(--px) * 26); height: calc(var(--px) * 26); }
+#ui .balao input { width: 100%; font: 500 1.1rem/1.3 var(--texto); color: var(--claro); background: #0f0a0c; border: 0; box-shadow: inset 0 0 0 calc(var(--px) * 1) #4d3831; padding: 0.35rem 0.6rem 0.4rem; user-select: text; }
+#ui .balao input::placeholder { color: var(--apagado); }
+#ui .balao label { font-weight: 700; display: grid; gap: 0.2rem; }
+#ui .balao h3 { font-size: 1.25rem; }
+#ui .balao p { color: var(--medio); max-width: 17rem; }
+.balao .faz { display: flex; flex-wrap: wrap; gap: 0.35rem; }

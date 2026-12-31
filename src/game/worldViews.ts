@@ -86,6 +86,7 @@ export function mapViews(w: World, load: Load): MapView[] {
   return Object.entries(MAPS).map(([id, info]) => {
     const here = w.map.id === id, known = here || [...w.places].some((p) => p.startsWith(`${id}/`)), def: MapIndex = here ? w.map : load(id);
     const pins = known ? pinsOf(w, id, def) : [], p = w.player.pos;
+    if (known) for (const l of def.places) if (l.stone && !w.places.has(`${id}/${l.id}`)) pins.unshift({ kind: 'stone', name: '', x: l.x / def.width, y: l.y / def.height, unlit: true });
     if (here) pins.push({ kind: 'player', name: 'Você', x: p.x / def.width, y: p.y / def.height });
     return {
       id, name: info.name, levels: `Níveis ${info.levels[0]} a ${info.levels[1]}`, known, here, ratio: def.width / def.height, width: def.width, height: def.height, pins,

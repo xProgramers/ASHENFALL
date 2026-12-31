@@ -66,7 +66,7 @@ export interface ShopView { kind: 'smith' | 'apothecary'; coins: number; items: 
 export interface TalkView { id: string; name: string; title: string; line: string; quests: QuestView[]; shop: ShopView | null; bagFull: boolean }
 export interface DocumentView { id: string; title: string; author: string; text: string[] }
 export interface JournalView { quests: QuestView[]; documents: DocumentView[]; documentsTotal: number }
-export interface MapPin { kind: 'player' | 'npc' | 'place' | 'portal' | 'quest' | 'stone' | 'marker'; name: string; /** De 0 a 1, no tamanho do mapa. */ x: number; y: number; /** Marco para onde dá para ir agora. */ warp?: { map: string; stone: string }; /** Só nos pontos marcados pelo jogador. */ marker?: { id: number; kind: MarkerKind } }
+export interface MapPin { kind: 'player' | 'npc' | 'place' | 'portal' | 'quest' | 'stone' | 'marker'; name: string; /** De 0 a 1, no tamanho do mapa. */ x: number; y: number; /** Marco para onde dá para ir agora. */ warp?: { map: string; stone: string }; /** Marco ainda não encontrado: só o sinal, sem nome. */ unlit?: true; /** Só nos pontos marcados pelo jogador. */ marker?: { id: number; kind: MarkerKind } }
 export interface MapView { id: string; name: string; levels: string; known: boolean; here: boolean; ratio: number; /** Em px do mundo; 32 px são um passo. */ width: number; height: number; pins: MapPin[]; /** Destino seguido, quando fica neste mapa. */ guide: { x: number; y: number; name: string; marker: number | null } | null }
 /** O que o minimapa mostra, atualizado junto com o HUD. Posições de 0 a 1; distâncias em px do mundo. */
 export interface RadarView {

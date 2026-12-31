@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from 'react';
 
-const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), [href]';
+const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), [href], [tabindex="0"]';
 
 /** Setas para cima e para baixo percorrem o menu. Com `trap`, o Tab não sai dele. */
 export function menuKeyDown(e: KeyboardEvent<HTMLElement>, trap = false): void {
