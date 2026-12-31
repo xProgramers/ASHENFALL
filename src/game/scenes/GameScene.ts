@@ -18,6 +18,9 @@ import { getManifest } from '../assets/characters';
 import { TuningPanel } from '../dev/TuningPanel';
 import { Effects } from '../effects/Effects';
 import { Sfx } from '../effects/Sfx';
+import { coating, weaponOf } from '../effects/hitSounds';
+import { music } from '../effects/Music';
+import type { Fight } from '../effects/musicMix';
 import { InputController } from '../input/InputController';
 import { ActorView } from '../views/ActorView';
 import { parseMap } from '../world/loadMap';
@@ -41,6 +44,7 @@ const SLOT_KEYS = ['Q', 'E', 'R', 'F'] as const;
 const BOSS_BAR_RANGE = 950;
 /** Um pouco além do que a tela mostra: só ali os inimigos têm desenho. */
 const SIGHT = { x: 1500, y: 950 } as const;
+const ARROW = /arrow|quarrel|shard|ricochet|ballista|knife|net|javelin/i;
 const HEAVY = new Set(['smash', 'ironSpin', 'breaker', 'spearWheel']);
 
 export class GameScene extends Phaser.Scene {
@@ -79,6 +83,7 @@ export class GameScene extends Phaser.Scene {
     this.keeper = session && character ? new AutoSave(this.sim, session, character) : null;
     this.fx = new Effects(this);
     this.sfx = new Sfx();
+    music.start();
     this.controls = new InputController(this.game.canvas);
     this.tuning = new TuningPanel(this.sim, () => this.applyZoom());
     // Entre morrer e a tela de morte aparecer, pausar deixaria as duas telas sobrepostas.
@@ -165,6 +170,7 @@ export class GameScene extends Phaser.Scene {
       this.footsteps(dt);
       this.placeCamera(dt);
     }
+    music.update(dt, this.fight(), ui.settings.volume * ui.settings.music * (ui.paused ? 0.4 : 1));
     const p = this.actors.get(this.sim.player.id);
     this.people.update(time);
     this.view.update(time, dt, p?.x ?? 0, p?.y ?? 0);
@@ -204,7 +210,8 @@ export class GameScene extends Phaser.Scene {
         if (!a?.action) break;
         this.fx.slash(a, a.action.def, e.angle, e.strike, a.kind === 'player' ? sim.controller.targeting.current : null);
         const kind = a.action.def.effect.kind;
-        if (kind === 'arc' || kind === 'line') this.sfx.play(a.kind === 'enemy' || a.action.def.clip === 'thrust' ? 'heavySwing' : 'swing');
+        const weapon = a.kind === 'player' ? weaponOf(a.action.def.id) : null;
+        if (kind === 'arc' || kind === 'line') { if (weapon) this.sfx.swing(weapon); else this.sfx.play('heavySwing'); }
         if (Math.abs(a.action.def.lunge) > 60) this.fx.puff(a.pos.x, a.pos.y, 7);
         if (HEAVY.has(a.action.def.fx ?? '')) { this.shake(0.55); this.sfx.play('impact'); }
         if (a.action.def.fx === 'colossus' || a.action.def.fx === 'dragon') { this.shake(0.9); this.sfx.play('meteor'); }
@@ -217,19 +224,21 @@ export class GameScene extends Phaser.Scene {
         this.fx.impact(e.pos, e.angle, e.crit || e.countered, e.blocked);
         v?.flash(mine ? 0x7a1c12 : 0x6b6152);
         this.shake(mine ? (e.blocked ? 0.22 : 0.5) : e.crit || e.countered ? 0.38 : e.actionId === 'sword.thrust' ? 0.32 : 0.16);
-        this.sfx.play(e.blocked ? 'block' : mine ? 'hurt' : e.crit || e.countered ? 'crit' : 'hit');
+        const weapon = weaponOf(e.actionId), target = sim.enemies.get(e.targetId)?.def;
+        if (!mine && weapon) this.sfx.strike(weapon, target ? coating(target) : null, e.blocked, e.crit || e.countered);
+        else this.sfx.play(e.blocked ? 'block' : mine ? 'hurt' : e.crit || e.countered ? 'crit' : 'hit');
         if (settings.damageNumbers) this.fx.text(e.pos, e.absorbed ? 'Absorvido' : `${e.amount}${e.crit ? '!' : ''}`, mine ? '#ff9a80' : e.countered ? '#9fe3ff' : e.crit ? '#ffd75e' : '#fff6e2', e.crit || e.countered);
         break;
       }
-      case 'propHit': this.fx.propHit(e.pos, e.angle); this.shake(0.12); this.sfx.play('block'); break;
+      case 'propHit': this.fx.propHit(e.pos, e.angle); this.shake(0.12); this.sfx.play('thud'); break;
       case 'counter':
         this.fx.counter(e.pos, e.angle); this.fx.text(e.pos, 'Contra-ataque!', '#9fe3ff', false);
         this.actors.get(e.actorId)?.flash(0x4a7f9f, 140); this.shake(0.3); this.sfx.play('counter');
         break;
       case 'evade': this.fx.text(e.pos, 'Esquivou', '#cfe6c4'); break;
       case 'dodge': this.fx.puff(sim.player.pos.x, sim.player.pos.y, 9); this.sfx.play('dodge'); break;
-      case 'projectileSpawn': { const p = sim.projectiles.get(e.id); if (p) this.fx.boltSpawn(p); this.sfx.play(p && /arrow|quarrel|shard|ricochet|ballista|knife|net|javelin/i.test(p.visual) ? 'bow' : p?.visual === 'hammer' ? 'heavySwing' : p?.visual === 'shockwave' ? 'impact' : p?.visual === 'lightning' ? 'thunder' : 'cast'); break; }
-      case 'projectileEnd': this.fx.boltEnd(e.id, e.pos, e.reason); if (e.reason === 'hit' || e.reason === 'wall') this.sfx.play('impact'); break;
+      case 'projectileSpawn': { const p = sim.projectiles.get(e.id); if (p) this.fx.boltSpawn(p); this.sfx.play(p && ARROW.test(p.visual) ? 'bow' : p?.visual === 'hammer' ? 'heavySwing' : p?.visual === 'shockwave' ? 'impact' : p?.visual === 'lightning' ? 'thunder' : 'cast'); break; }
+      case 'projectileEnd': this.fx.boltEnd(e.id, e.pos, e.reason); { const arrow = ARROW.test(e.visual); if (e.reason === 'wall') this.sfx.play(arrow ? 'thud' : 'impact'); else if (e.reason === 'hit' && !arrow) this.sfx.play('impact'); } break;
       case 'death':
         this.fx.puff(e.pos.x, e.pos.y, 14); this.sfx.play('death');
         if (e.actorId === sim.player.id) { this.shake(0.8); this.time.delayedCall(900, () => { if (sim.player.state === 'dead') useUi.setState({ dead: true }); }); }
@@ -439,6 +448,18 @@ export class GameScene extends Phaser.Scene {
         tracker: [...w.quests.active.keys()].flatMap((id) => { const q = QUESTS[id]; if (!q) return []; const v = questView(w, q); return [{ id, title: v.title, ready: v.stage === 'ready' ? `Fale com ${v.receiver}` : null, goals: v.goals }]; }).slice(0, 4),
       },
     });
+  }
+
+  /** O que a música acompanha: quem persegue o jogador por perto. Vencido ou despistado, acabou a luta. */
+  private fight(): Fight {
+    let found: Fight = 'none';
+    if (this.sim.player.state === 'dead') return found;
+    for (const e of this.sim.awake) {
+      if (!e.fighting || e.actor.state === 'dead' || !this.sim.enemies.has(e.actor.id) || Phaser.Math.Distance.BetweenPoints(e.actor.pos, this.sim.player.pos) > BOSS_BAR_RANGE) continue;
+      if (e.def.rank === 'boss') return 'boss';
+      found = 'combat';
+    }
+    return found;
   }
 
   /** Chefe em luta primeiro; senão, o elite mais ferido. */

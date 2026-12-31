@@ -89,7 +89,7 @@ export interface HudState {
   tracker: { id: string; title: string; ready: string | null; goals: GoalView[] }[];
 }
 
-export interface Settings { volume: number; screenShake: boolean; damageNumbers: boolean }
+export interface Settings { volume: number; music: number; screenShake: boolean; damageNumbers: boolean }
 
 export interface UiStore {
   screen: Screen;
@@ -133,7 +133,7 @@ export interface UiStore {
 }
 
 const SETTINGS_KEY = 'ashenfall.settings';
-const defaults: Settings = { volume: 0.6, screenShake: true, damageNumbers: true };
+const defaults: Settings = { volume: 0.6, music: 0.5, screenShake: true, damageNumbers: true };
 
 function loadSettings(): Settings {
   try {
@@ -141,6 +141,7 @@ function loadSettings(): Settings {
     const s = (raw && typeof raw === 'object' ? raw : {}) as Partial<Settings>;
     return {
       volume: typeof s.volume === 'number' && s.volume >= 0 && s.volume <= 1 ? s.volume : defaults.volume,
+      music: typeof s.music === 'number' && s.music >= 0 && s.music <= 1 ? s.music : defaults.music,
       screenShake: typeof s.screenShake === 'boolean' ? s.screenShake : defaults.screenShake,
       damageNumbers: typeof s.damageNumbers === 'boolean' ? s.damageNumbers : defaults.damageNumbers,
     };

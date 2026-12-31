@@ -3,22 +3,12 @@ import type { Settings } from '../store';
 import { useUi } from '../store';
 
 export function SettingsPanel({ onBack }: { onBack(): void }) {
-  const { volume, screenShake, damageNumbers } = useUi((s) => s.settings);
-  const update = useUi((s) => s.updateSettings);
-  const id = useId();
-  const percent = Math.round(volume * 100);
+  const { volume, music, screenShake, damageNumbers } = useUi((s) => s.settings);
   return (
     <>
       <h2>Configurações</h2>
-      <div className="setting">
-        <label htmlFor={id}>Volume</label>
-        <output htmlFor={id}>{percent === 0 ? 'Mudo' : `${percent}%`}</output>
-        <input
-          id={id} type="range" min={0} max={100} step={5} value={percent} autoFocus
-          style={{ '--fill': `${percent}%` }}
-          onChange={(e) => update({ volume: e.target.valueAsNumber / 100 })}
-        />
-      </div>
+      <Slider name="volume" value={volume} label="Volume geral" autoFocus />
+      <Slider name="music" value={music} label="Música" />
       <Toggle name="screenShake" on={screenShake} label="Tremor da câmera" hint="A tela treme em golpes fortes" />
       <Toggle name="damageNumbers" on={damageNumbers} label="Números de dano" hint="Mostra o dano sobre quem foi atingido" />
       <button type="button" className="action" onClick={onBack}>Voltar</button>
@@ -26,7 +16,23 @@ export function SettingsPanel({ onBack }: { onBack(): void }) {
   );
 }
 
-function Toggle({ name, on, label, hint }: { name: keyof Omit<Settings, 'volume'>; on: boolean; label: string; hint: string }) {
+function Slider({ name, value, label, autoFocus = false }: { name: 'volume' | 'music'; value: number; label: string; autoFocus?: boolean }) {
+  const update = useUi((s) => s.updateSettings);
+  const id = useId(), percent = Math.round(value * 100);
+  return (
+    <div className="setting">
+      <label htmlFor={id}>{label}</label>
+      <output htmlFor={id}>{percent === 0 ? 'Mudo' : `${percent}%`}</output>
+      <input
+        id={id} type="range" min={0} max={100} step={5} value={percent} autoFocus={autoFocus}
+        style={{ '--fill': `${percent}%` }}
+        onChange={(e) => update({ [name]: e.target.valueAsNumber / 100 })}
+      />
+    </div>
+  );
+}
+
+function Toggle({ name, on, label, hint }: { name: keyof Omit<Settings, 'volume' | 'music'>; on: boolean; label: string; hint: string }) {
   const update = useUi((s) => s.updateSettings);
   const id = useId();
   return (

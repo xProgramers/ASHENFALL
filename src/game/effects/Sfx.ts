@@ -1,5 +1,23 @@
-/** Efeitos sonoros sintetizados: sem arquivos e sem licença de terceiros. */
-export type SfxId = 'swing' | 'heavySwing' | 'hit' | 'crit' | 'hurt' | 'block' | 'counter' | 'dodge' | 'cast' | 'impact' | 'death' | 'alert' | 'denied' | 'levelUp' | 'bow' | 'ice' | 'thunder' | 'blink' | 'meteor' | 'coin' | 'pickup' | 'potion';
+import type { WeaponId } from '../../shared/types';
+import { Fatigue, IMPACT, pickOther, SWING, type HitSound } from './hitSounds';
+
+type Bank = { audio: ArrayBuffer; index: Record<HitSound, [start: number, seconds: number][]> };
+/** Baixado uma vez por jogo; cada cena decodifica a sua cópia. */
+let bank: Promise<Bank | null> | null = null;
+const loadBank = (): Promise<Bank | null> => bank ??= Promise.all(['golpes.ogg', 'golpes.json'].map(async (f) => {
+  const r = await fetch(`assets/audio/${f}`);
+  if (!r.ok) throw new Error(`${f}: ${r.status}`);
+  return r;
+})).then(async ([audio, index]) => ({ audio: await audio!.arrayBuffer(), index: await index!.json() as Bank['index'] }))
+  .catch((e: unknown) => { console.error('Sons de golpe não carregaram', e); return null; });
+
+/** No máximo tantos golpes juntos: acertar dez inimigos de uma vez não vira barulho. */
+const CROWD = { count: 3, seconds: 0.09 } as const;
+
+/** Golpes de arma vêm de `golpes.ogg`; o resto é sintetizado na hora. */
+export type SfxId = 'swing' | 'heavySwing' | 'hit' | 'crit' | 'hurt' | 'block' | 'counter' | 'dodge' | 'cast' | 'impact' | 'death' | 'alert' | 'denied' | 'levelUp' | 'bow' | 'ice' | 'thunder' | 'blink' | 'meteor' | 'coin' | 'pickup' | 'potion' | 'thud';
+
+const FROM_BANK: Partial<Record<SfxId, [HitSound, number]>> = { swing: ['ar-medio', 0.22], heavySwing: ['ar-pesado', 0.32], block: ['bloqueio', 0.7], bow: ['corda', 0.45], thud: ['objeto', 0.5] };
 
 export class Sfx {
   private ctx: AudioContext | null = null;
@@ -7,6 +25,13 @@ export class Sfx {
   private noise: AudioBuffer | null = null;
   private volume = 0.6;
   private readonly last = new Map<SfxId, number>();
+  private hits: AudioBuffer | null = null;
+  private index: Bank['index'] | null = null;
+  private readonly variation = new Map<HitSound, number>();
+  private readonly fatigue = new Fatigue();
+  private recent: number[] = [];
+
+  constructor() { void loadBank(); }
 
   setVolume(v: number): void { this.volume = v; if (this.master && this.ctx) this.master.gain.setTargetAtTime(v * 0.5, this.ctx.currentTime, 0.02); }
 
@@ -22,6 +47,11 @@ export class Sfx {
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     this.ctx = ctx;
+    void loadBank().then(async (b) => {
+      if (!b || this.ctx !== ctx) return;
+      this.hits = await ctx.decodeAudioData(b.audio.slice(0));
+      this.index = b.index;
+    }).catch((e: unknown) => { if (this.ctx === ctx) console.error('Sons de golpe não abriram', e); });
     return ctx;
   }
 
@@ -50,14 +80,53 @@ export class Sfx {
     o.start(t); o.stop(end);
   }
 
-  play(id: SfxId): void {
-    if (this.volume <= 0) return;
+  private wake(): AudioContext | null {
+    if (this.volume <= 0) return null;
     const ctx = this.ensure();
+    if (ctx?.state === 'suspended') void ctx.resume();
+    return ctx;
+  }
+
+  /** Toca uma variação do banco; falso se ele ainda não carregou. */
+  private sample(id: HitSound, gain: number): boolean {
+    const { ctx, master, hits } = this, all = this.index?.[id];
+    if (!ctx || !master || !hits || !all) return false;
+    const i = pickOther(all.length, this.variation.get(id), Math.random()), cut = all[i];
+    if (!cut) return false;
+    this.variation.set(id, i);
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = hits;
+    src.playbackRate.value = 0.95 + Math.random() * 0.1;
+    g.gain.value = gain;
+    src.connect(g).connect(master);
+    src.start(0, cut[0], cut[1]);
+    return true;
+  }
+
+  swing(weapon: WeaponId): void { if (this.wake() && !this.sample(SWING[weapon], 0.22)) this.play('swing'); }
+
+  /** Golpe do jogador que acertou: som da arma, mais o do que ela encontrou. */
+  strike(weapon: WeaponId, coating: HitSound | null, blocked: boolean, strong: boolean): void {
+    const ctx = this.wake();
     if (!ctx) return;
-    if (ctx.state === 'suspended') void ctx.resume();
+    const t = ctx.currentTime;
+    this.recent = this.recent.filter((x) => t - x < CROWD.seconds);
+    if (this.recent.length >= CROWD.count) return;
+    this.recent.push(t);
+    const gain = strong ? 1 : this.fatigue.hit(t);
+    if (!this.sample(blocked ? 'bloqueio' : IMPACT[weapon], 0.85 * gain)) { this.play(blocked ? 'block' : strong ? 'crit' : 'hit'); return; }
+    if (coating && !blocked) this.sample(coating, 0.42 * gain);
+    if (strong) this.sample('critico', 0.8);
+  }
+
+  play(id: SfxId): void {
+    const ctx = this.wake();
+    if (!ctx) return;
     // Vários alvos no mesmo golpe não somam volume.
     if (ctx.currentTime - (this.last.get(id) ?? -1) < 0.035) return;
     this.last.set(id, ctx.currentTime);
+    const file = FROM_BANK[id];
+    if (file && this.sample(...file)) return;
     const v = 0.93 + Math.random() * 0.14;
     switch (id) {
       case 'swing': this.hiss(900 * v, 2600 * v, 130, 0.35, 0, 1.4); break;
@@ -80,6 +149,7 @@ export class Sfx {
       case 'coin': this.tone('square', 988 * v, 988 * v, 60, 0.05); this.tone('square', 1319 * v, 1319 * v, 170, 0.06, 55); break;
       case 'pickup': this.tone('triangle', 520 * v, 780 * v, 110, 0.22); this.hiss(1400, 2600, 80, 0.2); break;
       case 'potion': [300, 380, 470].forEach((f, i) => this.tone('sine', f, f * 1.5, 90, 0.22, i * 85)); break;
+      case 'thud': this.tone('triangle', 200 * v, 110, 80, 0.4); break;
       case 'denied': this.tone('square', 150, 120, 80, 0.08); break;
       case 'levelUp': [523, 659, 784, 1047].forEach((f, i) => this.tone('triangle', f, f, 380, 0.22, i * 90)); break;
     }

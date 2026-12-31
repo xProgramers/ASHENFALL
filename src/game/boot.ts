@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { useUi } from '../ui/store';
+import { music } from './effects/Music';
 import { GameScene } from './scenes/GameScene';
 import { MapScene } from './scenes/MapScene';
 import { PreloadScene } from './scenes/PreloadScene';
@@ -20,7 +21,7 @@ export function bootGame(parent: HTMLElement): void {
   };
   useUi.subscribe((s, prev) => {
     if (s.screen === 'loading' && prev.screen !== 'loading' && !game) start();
-    if (s.screen === 'title' && game) { game.scene.stop('game'); game.destroy(true); game = null; }
+    if (s.screen === 'title' && game) { game.scene.stop('game'); music.stop(); game.destroy(true); game = null; }
   });
   const fail = (e: unknown) => useUi.setState({ fatalError: e instanceof Error ? e.message : String(e) });
   window.addEventListener('error', (e) => fail(e.error ?? e.message));

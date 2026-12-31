@@ -393,3 +393,46 @@ test('a fenda do salão leva a Mourning, e os quatro mapas abrem com seus inimig
     expect((await state()).enemies).toBeGreaterThan(15);
   }
 });
+
+test('a música acompanha a luta: ambiente, combate, chefe e a volta ao ambiente', async ({ page }) => {
+  // Um som qualquer no lugar das faixas: aqui importa a troca, não a música.
+  await page.route('**/assets/audio/musicas.json', (r) => r.fulfill({ json: ['ambiente', 'combate', 'chefe'] }));
+  await page.route(/audio\/(ambiente|combate|chefe)\.ogg/, (r) => r.fulfill({ path: 'public/assets/audio/golpes.ogg', contentType: 'audio/ogg' }));
+  await page.addInitScript(() => {
+    const seen = new Set<HTMLMediaElement>(), { play } = HTMLMediaElement.prototype;
+    HTMLMediaElement.prototype.play = function () { seen.add(this); return play.call(this); };
+    Object.assign(window, { __tocando: () => [...seen].filter((a) => !a.paused && a.volume > 0).map((a) => a.dataset.track).sort().join('+') });
+  });
+  await enter(page);
+  const playing = () => page.evaluate(() => (window as unknown as { __tocando(): string }).__tocando());
+  const alone = () => page.evaluate(() => { const w = (window.__game.scene.getScene('game') as GameScene).sim; for (const id of [...w.enemies.keys()]) w.enemies.delete(id); w.map.spawnAreas.length = 0; w.player.maxHp = w.player.hp = 1e6; });
+  await alone();
+  await expect.poll(playing, { timeout: 15_000 }).toBe('ambiente');
+
+  const win = async () => {
+    await page.mouse.move(900, 360);
+    await expect.poll(async () => { await page.mouse.down(); await page.waitForTimeout(150); await page.mouse.up(); return page.evaluate(() => (window.__game.scene.getScene('game') as GameScene).sim.enemies.size === 0 || [...(window.__game.scene.getScene('game') as GameScene).sim.enemies.values()].every((e) => e.actor.state === 'dead')); }, { timeout: 20_000 }).toBe(true);
+  };
+  await bringGoblin(page, 60);
+  await expect.poll(playing, { timeout: 10_000 }).toBe('combate');
+  await page.evaluate(() => { for (const e of (window.__game.scene.getScene('game') as GameScene).sim.enemies.values()) e.actor.hp = 1; });
+  await win();
+  // Vencida a luta, ela ainda soa enquanto some; depois só o ambiente.
+  expect(await playing()).toBe('combate');
+  await expect.poll(playing, { timeout: 25_000 }).toBe('ambiente');
+
+  await page.evaluate(() => {
+    const w = (window.__game.scene.getScene('game') as GameScene).sim, d = w.data.enemies.aldric;
+    if (!d) throw new Error('sem chefe');
+    const { x, y } = w.player.pos;
+    w.spawnEnemy(d, { x: x + 70, y }, { id: 'teste', enemyId: 'aldric', x, y, radius: 300, maxAlive: 0, respawnMs: 1e9 });
+  });
+  await expect.poll(playing, { timeout: 10_000 }).toBe('chefe');
+  await alone();
+  await expect.poll(playing, { timeout: 25_000 }).toBe('ambiente');
+
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Configurações' }).click();
+  await page.getByLabel('Música').fill('0');
+  await expect.poll(playing).toBe('');
+});
