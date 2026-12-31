@@ -5,6 +5,7 @@ import type { CharacterManifest, DocumentSpot, NpcSpot } from '../../shared/type
 import type { World } from '../../sim/world/World';
 import { getManifest } from '../assets/characters';
 import { ART_SCALE } from '../world/tmj';
+import { texOf } from '../world/WorldView';
 import { frameName } from './frame';
 
 const TURN_RANGE = 190;
@@ -30,7 +31,7 @@ export class PeopleView {
     });
     this.papers = world.map.documents.filter((d) => !world.documents.has(d.id)).map((spot) => ({
       spot, glow: scene.add.image(spot.x, spot.y - 8, 'fx-glow').setTint(0xffe2a0).setBlendMode(Phaser.BlendModes.ADD).setDisplaySize(90, 70).setDepth(spot.y - 1),
-      image: scene.add.image(spot.x, spot.y, 'world-props', 'papel').setOrigin(0.5, 0.7).setScale(ART_SCALE).setDepth(spot.y),
+      image: scene.add.image(spot.x, spot.y, texOf(world.map.id).props, 'papel').setOrigin(0.5, 0.7).setScale(ART_SCALE).setDepth(spot.y),
     }));
   }
 

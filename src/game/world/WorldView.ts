@@ -6,7 +6,7 @@ import { ART_SCALE, readTmj, type TmjObject } from './tmj';
 /** Cada bioma tem o próprio atlas de objetos e de detalhes; o de Greenfall não leva sufixo. */
 const BIOMES: Record<string, string> = { greenfall: '', mourning: '-pantano' };
 const biomeOf = (map: string) => BIOMES[map.split('-')[0] ?? ''] ?? '';
-const texOf = (map: string) => ({ details: `world-details${biomeOf(map)}`, props: `world-props${biomeOf(map)}` });
+export const texOf = (map: string) => ({ details: `world-details${biomeOf(map)}`, props: `world-props${biomeOf(map)}` });
 /** O chão vem em pedaços: uma imagem só passaria do tamanho que as placas de vídeo aceitam. */
 const CHUNK = 1024;
 const groundKey = (map: string, i: number, j: number) => `world-ground-${map}-${i}-${j}`, waterKey = (map: string) => `world-water-${map}`;

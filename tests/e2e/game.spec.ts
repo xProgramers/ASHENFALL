@@ -11,7 +11,7 @@ const errors = new WeakMap<Page, string[]>();
 test.beforeEach(async ({ page }) => {
   const list: string[] = [];
   errors.set(page, list);
-  page.on('console', (m) => { if (m.type() === 'error') list.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' || /has no frame|Missing|not found/i.test(m.text())) list.push(m.text()); });
   page.on('pageerror', (e) => list.push(e.message));
   page.on('requestfailed', (r) => list.push(`falhou: ${r.url()}`));
 });
