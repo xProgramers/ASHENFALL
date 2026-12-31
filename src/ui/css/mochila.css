@@ -8,7 +8,6 @@
 #ui .mochila .colunas { display: grid; grid-template-columns: minmax(0, 1fr) var(--bolsa); gap: var(--entre); outline: none; }
 #ui .mochila .cabeca .fechar { margin-right: calc(var(--px) * 12); }
 #ui .mochila .abas { padding-inline: calc(var(--px) * 18) 0; }
-
 /* Personagem */
 .mochila .boneco { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto; gap: 0.7rem calc(var(--px) * 4); min-height: 0; }
 .mochila .pecas { display: grid; gap: var(--vao); align-content: space-between; }
@@ -23,7 +22,7 @@
 .mochila .pes canvas { --passo: 3; position: absolute; left: 0; top: 0; width: calc(var(--px) * var(--passo) * 96); height: calc(var(--px) * var(--passo) * 96); image-rendering: pixelated; }
 .mochila .pes .hero-silhouette { position: absolute; left: 0; bottom: 0; height: calc(var(--px) * 110); translate: -50% 0; fill: #4d3831; opacity: 1; }
 .mochila .chao { position: absolute; left: 50%; bottom: var(--chao); translate: -50% 45%; width: calc(var(--px) * 72); height: calc(var(--px) * 13); background: radial-gradient(closest-side, #100b0d 60%, transparent 62%); opacity: 0.6; }
-@media (max-height: 979px) { .mochila .pes canvas { --passo: 2; } }
+@media (max-height: 979px), (max-width: 1420px) { .mochila .pes canvas { --passo: 2; } }
 .mochila .base { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(var(--px) * 8); }
 .mochila .armas { display: grid; grid-template-columns: repeat(4, var(--casa)); gap: calc(var(--px) * 9) var(--vao); padding-bottom: calc(var(--px) * 7); margin-top: 0.3rem; }
 #ui .mochila .base h3 { font-size: 1.25rem; }
@@ -72,6 +71,16 @@
 #ui .mochila .fichas:is(.aperto-3, .aperto-4) .vestidas > :nth-child(2), #ui .mochila .fichas:is(.aperto-5, .aperto-6) .vestidas { display: none; }
 .mochila .fichas:is(.aperto-4, .aperto-6) .dif.outra div:nth-child(n + 2) { display: none; }
 .mochila .fichas:is(.aperto-4, .aperto-6) .dif.outra .resto { display: block; }
+
+/* Janela estreita: casas menores, para o personagem e os números caberem ao lado da bolsa. */
+@media (max-width: 1420px) { .mochila { --casa: calc(var(--px) * 30); } }
+@media (max-width: 1279px) {
+  .mochila { --casa: calc(var(--px) * 25); --lado: 15rem; --fichas: 15rem; --entre: calc(var(--px) * 8); }
+  .mochila .base { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  .mochila .base > * { grid-column: 1; }
+  .mochila .resumo { grid-row: 1; grid-template-columns: repeat(3, 1fr); }
+  .mochila .faixa { flex-wrap: wrap; }
+}
 
 /* Arrastar */
 .mochila.arrastando, .mochila.arrastando * { cursor: grabbing !important; }

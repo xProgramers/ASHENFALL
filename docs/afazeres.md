@@ -17,7 +17,8 @@ Pedidos anotados, fora da ordem das etapas. Marcar quando entrar numa versão.
 - [x] **Pântanos de Mourning** (0.6.0): segunda região, níveis 20 a 40; veneno, armas elementares e a segunda chefe.
 - [x] **Escudo do guerreiro e agilidade do Ladino** (0.8.0): ver `02-armas.md`.
 - [x] **Mapas grandes** (0.7.0): os oito mapas refeitos, um carregado por vez, marcos de viagem.
-- [ ] **Interface nova** (em andamento, 0.9.0): minimapa, mapa com zoom e pontos marcados, inventário com o personagem, barra de baixo e menus no estilo do jogo.
+- [x] **Interface nova** (0.9.0): minimapa, mapa com zoom e pontos marcados, mochila com o personagem e comparação, barra de baixo e todos os menus no estilo do jogo. Ver `10-interface.md`.
+- [ ] A armadura vestida ainda não aparece no corpo do personagem; só a arma e o gênero mudam o desenho.
 
 ## Em pausa, por decisão do usuário
 

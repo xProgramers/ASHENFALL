@@ -1,8 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { SlotId } from '../../shared/types';
-import { RARITY_COLOR } from '../../shared/rarity';
-import type { ItemView } from '../store';
-import { useUi } from '../store';
+import { useUi, type ItemView } from '../store';
 import { Gem, Icon, Mini, PanelScreen } from '../pecas';
 import { placeName, swaps } from '../ItemCard';
 import { formatInt } from '../format';
@@ -170,31 +168,5 @@ export function BagScreen() {
         </section>
       </div>
     </PanelScreen>
-  );
-}
-
-/* Ficha antiga: só a loja (Talk.tsx) ainda usa. Sai quando a loja passar para ItemCard. */
-export const tint = (i: ItemView): CSSProperties => ({ '--rarity': RARITY_COLOR[i.rarity] });
-export function ItemDetail({ item, children }: { item: ItemView | undefined; children?: ReactNode }) {
-  if (!item) return null;
-  return (
-    <article style={tint(item)}>
-      <h3>{item.name}</h3>
-      <p className="kind">{item.rarityName}, nível {item.level}{item.name.startsWith(item.base) ? '' : `. ${item.base}`}</p>
-      {item.locked && <p className="warn">Só pode ser vestido a partir do nível {item.level}.</p>}
-      {item.capped !== null && <p className="kind">Vale como nível {item.capped} até você alcançar o dela.</p>}
-      <p className="main-stat">{item.main}</p>
-      {item.lines.length > 0 && <ul>{item.lines.map((l) => <li key={l}>{l}</li>)}</ul>}
-      {item.unique && <p className="unique">{item.unique}</p>}
-      {item.compare.map((c) => (
-        <div key={c.slot} className="compare">
-          <h4>{c.against ? `No lugar de ${c.against}` : `${placeName(c.slot)}: lugar vazio`}</h4>
-          {c.changes.length === 0 ? <p>Nenhuma diferença.</p> : (
-            <dl>{c.changes.map((d) => <div key={d.label} className={d.better ? 'up' : 'down'}><dt>{d.label}</dt><dd>{d.text}</dd></div>)}</dl>
-          )}
-        </div>
-      ))}
-      {children}
-    </article>
   );
 }

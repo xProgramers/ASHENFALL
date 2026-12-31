@@ -164,3 +164,6 @@
   #ui .loja .mercadoria .linha { padding-block: 0.22rem 0.26rem; }
   #ui .loja .mercadoria .linha .casa { width: calc(var(--px) * 26); height: calc(var(--px) * 26); }
 }
+
+/* Janela muito baixa: a tela inteira encolhe um pouco para caber. */
+@media (max-height: 699px) { .overlay > .tela:is(.atributos, .habilidades) { zoom: 0.86; } }

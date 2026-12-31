@@ -181,9 +181,9 @@ export function HeroPreview({ gender, classId }: { gender: Gender; classId: Clas
         </svg>
       </div>
       <div className="hero-turn">
-        <button type="button" className="square" aria-label="Girar para a esquerda" onClick={() => rotate(1)}><Icon id="turnLeft" /></button>
+        <button type="button" className="botao quadrado" aria-label="Girar para a esquerda" onClick={() => rotate(1)}><Icon id="turnLeft" /></button>
         <span>{loaded === 'missing' ? 'A prévia não pôde ser carregada' : 'Girar'}</span>
-        <button type="button" className="square" aria-label="Girar para a direita" onClick={() => rotate(-1)}><Icon id="turnRight" /></button>
+        <button type="button" className="botao quadrado" aria-label="Girar para a direita" onClick={() => rotate(-1)}><Icon id="turnRight" /></button>
       </div>
     </section>
   );

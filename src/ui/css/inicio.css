@@ -87,9 +87,6 @@
 .palco .hero-stage::after { content: ''; position: absolute; left: 50%; translate: -50% 0; bottom: calc(var(--px) * 13); width: calc(var(--px) * var(--passo) * 26); height: calc(var(--px) * var(--passo) * 6); border-radius: 50%; background: #100b0d; opacity: 0.6; }
 .palco .hero-silhouette { position: absolute; left: 50%; bottom: calc(var(--px) * 30); height: 60%; translate: -50% 0; fill: #3a2824; z-index: 1; }
 .palco .hero-turn { display: flex; align-items: center; gap: 0.8rem; font-size: 1rem; color: var(--medio); }
-#ui .palco .hero-turn .square { display: grid; place-items: center; width: calc(var(--px) * 30); height: calc(var(--px) * 32); padding: 0; cursor: pointer; border: calc(var(--px) * 3) solid transparent; border-bottom-width: calc(var(--px) * 5); border-image: url('/assets/ui/botao.png') 6 fill / calc(var(--px) * 6) repeat stretch; background: #664434 padding-box; image-rendering: pixelated; }
-#ui .palco .hero-turn .square:hover { border-image-source: url('/assets/ui/botao-foco.png'); }
-#ui .palco .hero-turn .square:focus-visible { outline: calc(var(--px) * 1.5) solid var(--brasa-clara); outline-offset: calc(var(--px) * 1); }
 @media (max-height: 899px) { .palco .hero-stage { --passo: 3; } }
 /* Janela baixa: o que é só explicação some antes de precisar rolar. */
 @media (max-height: 680px) {

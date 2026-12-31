@@ -38,18 +38,20 @@ const cell = (page: Page, name: string) => page.locator(`.cells button.cell[aria
 const box = async (l: Locator) => { const b = await l.boundingBox(); if (!b) throw new Error('fora da tela'); return b; };
 const overlap = (a: { x: number; y: number; width: number; height: number }, b: typeof a) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
-for (const size of [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }]) {
+for (const size of [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }, { width: 1280, height: 900 }, { width: 1024, height: 640 }]) {
   test(`compara sem cobrir o personagem nem a mochila em ${size.width}x${size.height}`, async ({ page }) => {
     await page.setViewportSize(size);
     await openBag(page);
+    const bag = await box(page.locator('.bolsa'));
+    for (const part of ['.resumo', '.armas', '.nicho']) expect(overlap(bag, await box(page.locator(part)))).toBe(false);
     const before = await box(page.locator('.tela .painel'));
     await page.locator('.cells button.cell').first().hover();
     const cards = page.locator('.fichas .ficha');
-    await expect(cards).toHaveCount(2);
-    await expect(cards.last()).toContainText('Vestido agora');
+    // Na menor janela pode não sobrar altura para a peça vestida.
+    if (size.height > 640) { await expect(cards.filter({ visible: true })).toHaveCount(2); await expect(cards.last()).toContainText('Vestido agora'); }
     await expect(cards.first().locator('.melhor').first()).toBeVisible();
     await expect(cards.first().locator('.pior').first()).toBeVisible();
-    for (const card of await cards.all()) {
+    for (const card of await cards.filter({ visible: true }).all()) {
       const c = await box(card);
       for (const other of ['.nicho', '.nicho canvas', '.bolsa .grade', '.boneco']) expect(overlap(c, await box(page.locator(other)))).toBe(false);
       expect(c.x + c.width).toBeLessThanOrEqual(size.width);
