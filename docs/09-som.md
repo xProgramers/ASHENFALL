@@ -19,14 +19,14 @@ Três faixas: ambiente, combate e chefe. As regras estão em `src/game/effects/m
 - Despistar o inimigo ou morrer também encerra a música da luta.
 - Volume próprio em Configurações; pausado, cai para 40%.
 
-**Faltam os arquivos.** As faixas foram geradas no Suno, mas a conta gratuita não tem downloads. Enquanto `musicas.json` estiver vazio, o jogo segue sem música.
+As faixas foram geradas no Suno e preparadas por `tools/audio/musica.py`, que corta, emenda no compasso e acerta o volume em -20 LUFS.
 
-| Faixa | Escolhida | Reserva | Trecho sugerido |
+| Faixa | Código no Suno | Situação | Comando |
 |---|---|---|---|
-| ambiente | 61b9f70b-a3ab-462a-b0b6-7d867ce62bbc | bc32c94d-6350-402d-919c-7e563bed164e | 6,5 a 133,5 s |
-| combate | be731374-dc3a-4c09-a476-e93451263e61 | 0030c255-0725-4281-9d38-bcd4da655d74 | 0 a 99,8 s |
-| chefe | e0568114-c50a-47fc-b953-02ef6c981a5c | d9bbec93-af3d-488d-adb0-17599c96efd1 | 0 a 119,9 s |
+| ambiente | 61b9f70b-a3ab-462a-b0b6-7d867ce62bbc | no jogo | `musica.py arquivo.wav ambiente 1.63 129.45` |
+| combate | be731374-dc3a-4c09-a476-e93451263e61 | no jogo | `musica.py arquivo.wav combate 10.5 83.75` |
+| chefe | e0568114-c50a-47fc-b953-02ef6c981a5c | falta baixar | |
 
-Endereço de cada uma: `https://suno.com/song/<código>`. Com o arquivo em mãos: `python tools/audio/musica.py arquivo.mp3 ambiente 6.5 133.5`.
+Enquanto falta a faixa do chefe, a de combate toca no lugar. Basta preparar o arquivo com o nome `chefe` para ela entrar.
 
-Faixas feitas no plano gratuito do Suno não têm uso comercial, mesmo que a conta passe a ser paga depois.
+Endereço de cada uma: `https://suno.com/song/<código>`. **Feitas no plano gratuito do Suno: sem uso comercial, mesmo que a conta passe a ser paga depois.** Para vender o jogo, é preciso gerar de novo em um plano pago.

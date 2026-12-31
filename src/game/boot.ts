@@ -17,7 +17,7 @@ export function bootGame(parent: HTMLElement): void {
       input: { keyboard: false },
       scene: [PreloadScene, MapScene, GameScene],
     });
-    if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __game: game });
+    if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __game: game, __music: music });
   };
   useUi.subscribe((s, prev) => {
     if (s.screen === 'loading' && prev.screen !== 'loading' && !game) start();

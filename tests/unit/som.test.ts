@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ENEMIES } from '../../src/data';
 import { coating, Fatigue, IMPACT, pickOther, SWING, weaponOf } from '../../src/game/effects/hitSounds';
-import { MusicMix, type Fight } from '../../src/game/effects/musicMix';
+import { levelOf, MusicMix, TRACKS, type Fight } from '../../src/game/effects/musicMix';
 import { WEAPON_IDS } from '../../src/shared/types';
 
 const run = (m: MusicMix, fight: Fight, ms: number) => { for (let t = 0; t < ms; t += 16) m.update(16, fight); };
@@ -38,6 +38,20 @@ describe('troca de música', () => {
     expect(m.levels).toEqual({ ambiente: 0, combate: 0, chefe: 1 });
     run(m, 'elite', 500); expect(m.playing).toBe('chefe');
     run(m, 'elite', 2000); expect(m.playing).toBe('combate');
+  });
+});
+
+describe('músicas do jogo', () => {
+  const ready = JSON.parse(readFileSync('public/assets/audio/musicas.json', 'utf8')) as string[];
+  it('as faixas listadas existem, e há ao menos ambiente e combate', () => {
+    expect(ready).toEqual(expect.arrayContaining(['ambiente', 'combate']));
+    for (const t of ready) { expect(TRACKS).toContain(t); expect(readFileSync(`public/assets/audio/${t}.ogg`).length).toBeGreaterThan(100_000); }
+  });
+  it('sem a faixa do chefe, a de combate toca no lugar', () => {
+    const m = new MusicMix(); run(m, 'boss', 1000);
+    expect(levelOf('combate', m.levels, (t) => t !== 'chefe')).toBe(1);
+    expect(levelOf('combate', m.levels, () => true)).toBe(0);
+    expect(levelOf('ambiente', m.levels, (t) => t !== 'chefe')).toBe(0);
   });
 });
 

@@ -170,7 +170,7 @@ export class GameScene extends Phaser.Scene {
       this.footsteps(dt);
       this.placeCamera(dt);
     }
-    music.update(dt, this.fight(), ui.settings.volume * ui.settings.music * (ui.paused ? 0.4 : 1));
+    music.update(this.fight(), ui.settings.volume * ui.settings.music * (ui.paused ? 0.4 : 1));
     const p = this.actors.get(this.sim.player.id);
     this.people.update(time);
     this.view.update(time, dt, p?.x ?? 0, p?.y ?? 0);

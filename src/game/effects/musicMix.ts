@@ -9,6 +9,11 @@ const HOLD_MS: Record<Fight, number> = { none: 0, elite: 1200, boss: 1200 };
 /** A luta entra depressa; a volta ao ambiente é um fade longo. */
 const FADE = { attackIn: 600, attackOut: 700, calmIn: 3500, calmOut: 2800 } as const;
 
+/** Volume de uma faixa com as que existem de fato: sem a do chefe, a de combate toca no lugar, sem recomeçar na troca. */
+export function levelOf(track: Track, levels: Record<Track, number>, has: (t: Track) => boolean): number {
+  return track === 'combate' && !has('chefe') ? Math.max(levels.combate, levels.chefe) : levels[track];
+}
+
 /** Decide o volume de cada faixa, de 0 a 1. Não toca nada: só faz a conta. */
 export class MusicMix {
   readonly levels: Record<Track, number> = { ambiente: 0, combate: 0, chefe: 0 };

@@ -398,13 +398,8 @@ test('a música: inimigo comum não a muda, mini boss e chefe sim, e depois volt
   // Um som qualquer no lugar das faixas: aqui importa a troca, não a música.
   await page.route('**/assets/audio/musicas.json', (r) => r.fulfill({ json: ['ambiente', 'combate', 'chefe'] }));
   await page.route(/audio\/(ambiente|combate|chefe)\.ogg/, (r) => r.fulfill({ path: 'public/assets/audio/golpes.ogg', contentType: 'audio/ogg' }));
-  await page.addInitScript(() => {
-    const seen = new Set<HTMLMediaElement>(), { play } = HTMLMediaElement.prototype;
-    HTMLMediaElement.prototype.play = function () { seen.add(this); return play.call(this); };
-    Object.assign(window, { __tocando: () => [...seen].filter((a) => !a.paused && a.volume > 0).map((a) => a.dataset.track).sort().join('+') });
-  });
   await enter(page);
-  const playing = () => page.evaluate(() => (window as unknown as { __tocando(): string }).__tocando());
+  const playing = () => page.evaluate(() => (window as unknown as { __music: { heard: string[] } }).__music.heard.sort().join('+'));
   const alone = () => page.evaluate(() => { const w = (window.__game.scene.getScene('game') as GameScene).sim; for (const id of [...w.enemies.keys()]) w.enemies.delete(id); w.map.spawnAreas.length = 0; w.player.maxHp = w.player.hp = 1e6; });
   await alone();
   await expect.poll(playing, { timeout: 15_000 }).toBe('ambiente');

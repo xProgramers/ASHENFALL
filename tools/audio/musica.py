@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as pasta:
            '-filter_complex', f'[0:a]aresample=44100,aformat=channel_layouts=stereo[a];[1:a]aresample=44100,aformat=channel_layouts=stereo,apad=whole_dur={FUSAO + .05}[b];[a][b]acrossfade=d={FUSAO}:c1=qsin:c2=qsin,atrim=0:{fim - ini - FUSAO}', volta)
     # Ganho fixo: um nivelador automático mudaria o volume bem na emenda.
     medido = float(re.findall(r'I:\s+(-?[\d.]+) LUFS', ffmpeg('-i', volta, '-af', 'ebur128', '-f', 'null', '-'))[-1])
-    ffmpeg('-i', volta, '-af', f'volume={VOLUME - medido}dB,alimiter=limit=0.8:level=0', '-map_metadata', '-1', '-c:a', 'libvorbis', '-q:a', '4', str(SAIDA / f'{nome}.ogg'))
+    ffmpeg('-i', volta, '-af', f'volume={VOLUME - medido}dB,alimiter=limit=0.8:level=0:latency=1', '-map_metadata', '-1', '-c:a', 'libvorbis', '-q:a', '4', str(SAIDA / f'{nome}.ogg'))
 dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(SAIDA / f'{nome}.ogg')], check=True, capture_output=True, text=True).stdout)
 assert abs(dur - (fim - ini - FUSAO)) < .1, f'saiu com {dur} s'
 lista = SAIDA / 'musicas.json'
