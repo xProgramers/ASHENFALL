@@ -1,4 +1,4 @@
-import { ATTRIBUTES, SLOTS, WEAPON_IDS, type Attributes, type AttributeId, type ClassId, type QuickSlots, type Vec2, type WeaponId } from '../../shared/types';
+import { ATTRIBUTES, SLOTS, WEAPON_IDS, type Attributes, type AttributeId, type ClassId, type Guide, type MapMarker, type QuickSlots, type Vec2, type WeaponId } from '../../shared/types';
 import { CLASS_QUICK } from '../../data';
 import type { PlayerDef } from '../../data/schema';
 import { ASCENSION } from '../../data/balance/ascension';
@@ -40,6 +40,9 @@ export interface HeroState {
   /** Hora do relógio em que cada chefe ou elite volta, por "mapa/área". */
   returns: Record<string, number>;
   shop: ShopState | null;
+  /** Pontos marcados no mapa pelo jogador, e o destino que ele segue. */
+  markers: MapMarker[];
+  guide: Guide | null;
 }
 
 /** Números finais do personagem, já com tetos. */
@@ -117,6 +120,6 @@ export function newHero(weapon: WeaponId, classId?: ClassId): HeroState {
       gear: byWeapon((w, i): Item => ({ uid: i + 1, base: `${w}-1`, rarity: 'common', level: 1, main: 1, affixes: [] })),
       bag: [], stacks: { ...STARTING_POTIONS }, coins: 0, nextUid: WEAPON_IDS.length + 1, drought: 0,
     },
-    clock: 0, quests: { active: {}, done: [] }, documents: [], places: [], returns: {}, shop: null,
+    clock: 0, quests: { active: {}, done: [] }, documents: [], places: [], returns: {}, shop: null, markers: [], guide: null,
   };
 }

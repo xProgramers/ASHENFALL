@@ -17,4 +17,10 @@ Pedidos anotados, fora da ordem das etapas. Marcar quando entrar numa versão.
 - [x] **Pântanos de Mourning** (0.6.0): segunda região, níveis 20 a 40; veneno, armas elementares e a segunda chefe.
 - [x] **Escudo do guerreiro e agilidade do Ladino** (0.8.0): ver `02-armas.md`.
 - [x] **Mapas grandes** (0.7.0): os oito mapas refeitos, um carregado por vez, marcos de viagem.
+- [ ] **Interface nova** (em andamento, 0.9.0): minimapa, mapa com zoom e pontos marcados, inventário com o personagem, barra de baixo e menus no estilo do jogo.
+
+## Em pausa, por decisão do usuário
+
+Primeiro o jogo fica redondo e otimizado com as duas regiões que já existem. **Lembrar o usuário destas quando isso estiver pronto:**
+
 - [ ] **Terras de Ashkar** (41 a 60), **Montanhas de Vhaldor** (61 a 80) e **Abismo de Nox** (81 a 100), uma versão para cada; depois, o instalador final.

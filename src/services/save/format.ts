@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ATTRIBUTES, RARITIES, SLOTS, WEAPON_IDS, type SlotId, type WeaponId } from '../../shared/types';
+import { ATTRIBUTES, MARKER_KINDS, RARITIES, SLOTS, WEAPON_IDS, type SlotId, type WeaponId } from '../../shared/types';
 import { ASCENSION, EXTRA_BAG } from '../../data/balance/ascension';
 import { AFFIXES, BAG_SIZE, type AffixId } from '../../data/balance/items';
 import { MAX_LEVEL, PROFICIENCY } from '../../data/balance/progression';
@@ -9,9 +9,10 @@ import { slotsFor } from '../../sim/items/item';
 import { isMap } from '../../data/world/maps';
 import { DOCUMENTS } from '../../data/world/documents';
 import { QUESTS } from '../../data/world/quests';
+import { MARKERS } from '../../sim/world/Compass';
 import type { HeroState } from '../../sim/progression/hero';
 
-export const FORMAT = 4;
+export const FORMAT = 5;
 
 const count = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER), amount = z.number().min(0).finite();
 const byWeapon = <T extends z.ZodType>(t: T) => z.object(Object.fromEntries(WEAPON_IDS.map((w) => [w, t])) as Record<WeaponId, T>);
@@ -39,6 +40,8 @@ const hero = z.object({
   documents: z.array(z.string().refine((d) => Object.hasOwn(DOCUMENTS, d), 'documento desconhecido')).max(200), places: z.array(z.string().max(80)).max(500),
   returns: z.record(z.string().max(80), amount),
   shop: z.object({ level: z.number().int().min(1).max(MAX_LEVEL), until: amount, items: z.array(item).max(20) }).nullable(),
+  markers: z.array(z.object({ id: z.number().int().min(1), map: z.string().refine(isMap, 'mapa desconhecido'), x: z.number().finite(), y: z.number().finite(), kind: z.enum(MARKER_KINDS), name: z.string().max(MARKERS.name) })).max(MARKERS.max),
+  guide: z.object({ map: z.string().refine(isMap, 'mapa desconhecido'), x: z.number().finite(), y: z.number().finite(), name: z.string().max(80), marker: z.number().int().nullable() }).nullable(),
 }).superRefine((h, ctx) => {
   if (new Set(h.quick).size !== 3 || !h.quick.includes(h.weapon)) ctx.addIssue({ code: 'custom', message: 'armas das teclas inconsistentes' });
   const { gear, bag, nextUid } = h.inventory, all = [...Object.values(gear), ...bag], ids = new Set(all.map((i) => i.uid));
@@ -85,6 +88,8 @@ export const MIGRATIONS: Migrations = {
   },
   // 0.7.0: os mapas foram refeitos, muito maiores. O lugar exato não vale mais: volta na entrada do mesmo mapa.
   3: (raw) => ({ ...raw, hero: { ...(raw.hero as Record<string, unknown>), pos: null, door: null } }),
+  // 0.9.0: pontos marcados no mapa.
+  4: (raw) => ({ ...raw, hero: { ...(raw.hero as Record<string, unknown>), markers: [], guide: null } }),
 };
 
 export class NewerSaveError extends Error { constructor() { super('Este personagem foi salvo por uma versão mais nova do jogo.'); } }

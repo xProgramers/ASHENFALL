@@ -1,4 +1,5 @@
 import { SPELL_WEAPONS, WEAPON_IDS } from '../../shared/types';
+import { Compass } from './Compass';
 import type { AttributeId, DocumentSpot, MapDef, NpcSpot, Place, SlotId, SpawnArea, Vec2, WeaponId } from '../../shared/types';
 import type { GameData } from '../../data';
 import type { ActionDef, EffectDef, EnemyDef, PlayerDef } from '../../data/schema';
@@ -103,6 +104,7 @@ export class World {
   readonly quests: QuestLog;
   readonly documents: Set<string>;
   readonly places: Set<string>;
+  readonly compass: Compass;
   private shopState: ShopState | null;
   /** Já saiu por uma passagem: nada mais acontece aqui. */
   left = false;
@@ -116,7 +118,7 @@ export class World {
     this.nav = new Navigator(this.map, this.collision);
     const h = this.hero = structuredClone(o.hero ?? newHero(o.weapon ?? 'sword'));
     this.inventory = new Inventory(h.inventory, BAG_SIZE + (hasPerk(h.ascension, 'satchel') ? EXTRA_BAG : 0));
-    this.documents = new Set(h.documents); this.places = new Set(h.places); this.shopState = h.shop;
+    this.documents = new Set(h.documents); this.places = new Set(h.places); this.shopState = h.shop; this.compass = new Compass(h);
     this.quests = new QuestLog(h.quests, (e) => this.emit(e), (k) => (k.kind === 'read' ? this.documents.has(k.document) : k.kind === 'visit' && [...this.places].some((v) => v.endsWith(`/${k.place}`))));
     this.arsenal = new Arsenal(o.data, h, (e) => this.emit(e));
     this.player = this.createPlayer(h.level);
@@ -182,7 +184,7 @@ export class World {
     return structuredClone({
       ...this.hero, level: p.level, xp: this.xp, kills: this.kills,
       hp: dead ? null : p.hp, mana: dead ? null : this.mana, map: this.map.id, pos: dead ? null : p.pos, door: null,
-      quests: this.quests.snapshot(), documents: [...this.documents], places: [...this.places], shop: this.shopState,
+      quests: this.quests.snapshot(), documents: [...this.documents], places: [...this.places], shop: this.shopState, markers: this.compass.markers, guide: this.compass.guide,
       weapon: this.arsenal.current, quick: this.arsenal.quick, proficiency: this.arsenal.proficiency, loadouts: this.arsenal.loadouts, inventory: this.inventory.snapshot(),
     });
   }
@@ -291,6 +293,8 @@ export class World {
   private explore(): void {
     const p = this.player;
     if (p.state === 'dead') return;
+    const there = this.compass.arrive(this.map.id, p.pos);
+    if (there) this.emit({ type: 'arrived', name: there.name });
     for (const l of this.map.places) {
       // Um marco fica dentro de outros lugares: só importa a primeira vez.
       if (l.stone) {

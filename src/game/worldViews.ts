@@ -7,7 +7,8 @@ import { QUESTS, type QuestDef } from '../data/world/quests';
 import type { MapIndex } from '../shared/types';
 import { priceOf } from '../sim/items/shop';
 import type { World } from '../sim/world/World';
-import type { DocumentView, JournalView, MapPin, MapView, QuestView, ShopView, TalkView } from '../ui/store';
+import { heading } from '../sim/world/Compass';
+import type { DocumentView, JournalView, MapPin, MapView, QuestView, RadarView, ShopView, TalkView } from '../ui/store';
 import { itemViewer, stackView } from './heroView';
 
 const KIND: Record<string, string> = { sword: 'uma espada', dagger: 'um par de adagas', hammer: 'um martelo', spear: 'uma lança', bow: 'um arco', crossbow: 'uma besta', staff: 'um cajado', book: 'um livro mágico', helmet: 'um elmo', chest: 'uma peça de peito', gloves: 'luvas', pants: 'calças', boots: 'botas', ring: 'um anel', amulet: 'um amuleto' };
@@ -56,28 +57,48 @@ export function journalView(w: World): JournalView {
   return { quests, documents: [...w.documents].flatMap((id) => documentView(id) ?? []), documentsTotal: Object.keys(DOCUMENTS).length };
 }
 
-/** `load` lê o resumo de qualquer mapa; só os já visitados mostram o desenho. Junto de um marco, os outros marcos acesos viram destinos. */
-export function mapViews(w: World, load: (id: string) => MapIndex): MapView[] {
-  const from = w.nearby;
-  const active = [...w.quests.active.keys()].flatMap((id) => QUESTS[id] ?? []);
+type Load = (id: string) => MapIndex;
+/** Em volta do jogador, o que o minimapa mostra de inimigos. */
+const RADAR_RANGE = 1400;
+
+/** Tudo o que está marcado num mapa, menos o próprio jogador. Junto de um marco, os outros marcos acesos viram destinos. */
+function pinsOf(w: World, id: string, def: MapIndex): MapPin[] {
+  const from = w.nearby, here = w.map.id === id, pins: MapPin[] = [];
+  const at = (kind: MapPin['kind'], name: string, p: { x: number; y: number }): MapPin => ({ kind, name, x: p.x / def.width, y: p.y / def.height });
+  for (const l of def.places) {
+    if (!w.places.has(`${id}/${l.id}`)) continue;
+    const pin = at(l.stone ? 'stone' : 'place', l.name, l);
+    pins.push(l.stone && from?.kind === 'stone' && !(here && from.spot.id === l.id) ? { ...pin, warp: { map: id, stone: l.id } } : pin);
+  }
+  for (const d of def.portals) pins.push(at('portal', MAPS[d.to as MapId]?.name ?? '', { x: d.x + d.w / 2, y: Math.max(24, Math.min(def.height - 24, d.y + d.h / 2)) }));
+  for (const n of def.npcs) pins.push(at('npc', npcName(n.id), n));
+  for (const q of [...w.quests.active.keys()].flatMap((k) => QUESTS[k] ?? [])) {
+    const ready = w.quests.stage(q) === 'ready', spot = ready ? def.npcs.find((n) => n.id === (q.receiver ?? q.giver)) : q.where.map === id ? def.places.find((l) => l.id === q.where.place) : undefined;
+    if (spot) pins.push(at('quest', q.title, spot));
+  }
+  for (const m of w.compass.markers) if (m.map === id) pins.push({ ...at('marker', m.name, m), marker: { id: m.id, kind: m.kind } });
+  return pins;
+}
+
+/** `load` lê o resumo de qualquer mapa; só os já visitados mostram o desenho. */
+export function mapViews(w: World, load: Load): MapView[] {
+  const g = w.compass.guide;
   return Object.entries(MAPS).map(([id, info]) => {
     const here = w.map.id === id, known = here || [...w.places].some((p) => p.startsWith(`${id}/`)), def: MapIndex = here ? w.map : load(id);
-    const at = (kind: MapPin['kind'], name: string, p: { x: number; y: number }): MapPin => ({ kind, name, x: p.x / def.width, y: p.y / def.height });
-    const pins: MapPin[] = [];
-    if (known) {
-      for (const l of def.places) {
-        if (!w.places.has(`${id}/${l.id}`)) continue;
-        const pin = at(l.stone ? 'stone' : 'place', l.name, l);
-        pins.push(l.stone && from?.kind === 'stone' && !(here && from.spot.id === l.id) ? { ...pin, warp: { map: id, stone: l.id } } : pin);
-      }
-      for (const d of def.portals) pins.push(at('portal', MAPS[d.to as MapId]?.name ?? '', { x: d.x + d.w / 2, y: Math.max(24, Math.min(def.height - 24, d.y + d.h / 2)) }));
-      for (const n of def.npcs) pins.push(at('npc', npcName(n.id), n));
-      for (const q of active) {
-        const ready = w.quests.stage(q) === 'ready', spot = ready ? def.npcs.find((n) => n.id === (q.receiver ?? q.giver)) : q.where.map === id ? def.places.find((l) => l.id === q.where.place) : undefined;
-        if (spot) pins.push(at('quest', q.title, spot));
-      }
-      if (here) pins.push(at('player', 'Você', w.player.pos));
-    }
-    return { id, name: info.name, levels: `Níveis ${info.levels[0]} a ${info.levels[1]}`, known, here, ratio: def.width / def.height, pins };
+    const pins = known ? pinsOf(w, id, def) : [], p = w.player.pos;
+    if (here) pins.push({ kind: 'player', name: 'Você', x: p.x / def.width, y: p.y / def.height });
+    return {
+      id, name: info.name, levels: `Níveis ${info.levels[0]} a ${info.levels[1]}`, known, here, ratio: def.width / def.height, width: def.width, height: def.height, pins,
+      guide: known && g?.map === id ? { x: g.x / def.width, y: g.y / def.height, name: g.name, marker: g.marker } : null,
+    };
   });
+}
+
+export function radarView(w: World, load: Load): RadarView {
+  const { width, height, id, name } = w.map, p = w.player, g = w.compass.guide, to = g && heading(g, id, load);
+  return {
+    map: id, name, width, height, x: p.pos.x / width, y: p.pos.y / height, facing: p.facing, pins: pinsOf(w, id, w.map),
+    foes: w.awake.filter((e) => e.actor.state !== 'dead' && w.enemies.has(e.actor.id) && Math.hypot(e.actor.pos.x - p.pos.x, e.actor.pos.y - p.pos.y) < RADAR_RANGE).map((e) => ({ x: e.actor.pos.x / width, y: e.actor.pos.y / height, rank: e.def.rank })),
+    guide: g && to ? { name: g.name, x: to.x / width, y: to.y / height, distance: Math.hypot(to.x - p.pos.x, to.y - p.pos.y), via: to.via && (MAPS[to.via as MapId]?.name ?? to.via) } : null,
+  };
 }

@@ -28,7 +28,7 @@ import { parseMap } from '../world/loadMap';
 import { mapKey, WorldView } from '../world/WorldView';
 import { heroId, indexKey } from './PreloadScene';
 import { PeopleView } from '../views/PeopleView';
-import { documentView, journalView, mapViews, questView, talkView } from '../worldViews';
+import { documentView, journalView, mapViews, radarView, questView, talkView } from '../worldViews';
 import { PERKS, WEAPON_MASTER } from '../../data/balance/ascension';
 import { QUESTS } from '../../data/world/quests';
 import { DOCUMENTS } from '../../data/world/documents';
@@ -335,6 +335,7 @@ export class GameScene extends Phaser.Scene {
       case 'summon': this.fx.blink(e.pos, e.pos); this.sfx.play('blink'); break;
       case 'crash': this.fx.propHit(e.pos, 0); this.fx.text(e.pos, 'Atordoado', '#9fe3ff', true); this.shake(0.6); this.sfx.play('impact'); break;
       case 'place': if (e.first) { this.keeper?.mark(); useUi.getState().notify(e.name, sim.map.places.some((l) => l.stone && l.id === e.id) ? 'Marco aceso. Aperte G junto dele para viajar entre os marcos que você já acendeu.' : 'Lugar descoberto. Aperte M para ver no mapa.'); this.sfx.play('pickup'); } break;
+      case 'arrived': this.keeper?.mark(); useUi.getState().notify(e.name || 'Destino', 'Você chegou.'); this.sfx.play('pickup'); break;
       case 'portal': this.travel(e.to, e.door); break;
       case 'quest': {
         this.keeper?.mark();
@@ -349,6 +350,7 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  private sizeOf(id: string): { width: number; height: number } { return id === this.sim.map.id ? this.sim.map : this.index(id); }
   private index(id: string): MapIndex { return this.cache.json.get(indexKey(id)) as MapIndex; }
 
   /** Sai deste mapa, por uma passagem ou por um marco: salva já do outro lado e carrega só o mapa de lá. */
@@ -393,6 +395,23 @@ export class GameScene extends Phaser.Scene {
         if (!known || w.nearby?.kind !== 'stone') break;
         useUi.getState().setPanel(null);
         if (r.map === w.map.id) w.warp(r.stone); else this.travel(r.map, r.stone);
+        break;
+      }
+      case 'addMarker': {
+        if (!isMap(r.map)) break;
+        const { width, height } = this.sizeOf(r.map), m = w.compass.add({ map: r.map, x: clamp(r.x, 0, 1) * width, y: clamp(r.y, 0, 1) * height, kind: r.kind, name: r.name });
+        if (m && r.follow) w.compass.guide = { map: m.map, x: m.x, y: m.y, name: m.name, marker: m.id };
+        this.sfx.play(m ? 'pickup' : 'denied');
+        break;
+      }
+      case 'editMarker': w.compass.edit(r.id, r); break;
+      case 'removeMarker': w.compass.remove(r.id); break;
+      case 'guide': {
+        if (!r.to) { w.compass.guide = null; break; }
+        if (!isMap(r.to.map)) break;
+        const { width, height } = this.sizeOf(r.to.map);
+        w.compass.guide = { ...r.to, x: r.to.x * width, y: r.to.y * height, name: r.to.name.slice(0, 80) };
+        this.sfx.play('pickup');
         break;
       }
       case 'accept': w.quests.accept(r.quest); break;
@@ -454,7 +473,7 @@ export class GameScene extends Phaser.Scene {
     if (w.masterMs > 0) effects.push({ id: 'master', name: 'Mestre de Armas', icon: 'cross', leftMs: w.masterMs, totalMs: WEAPON_MASTER.windowMs, harmful: false });
     const held = w.arsenal.weapon, arm = w.inventory.gear[w.arsenal.current], prof = w.arsenal.proficiency[w.arsenal.current], next = proficiencyToNext(prof.level);
     useUi.setState({
-      fps: Math.round(this.game.loop.actualFps),
+      fps: Math.round(this.game.loop.actualFps), radar: radarView(w, (id) => this.index(id)),
       hud: {
         hp: Math.ceil(p.hp), maxHp: p.maxHp, mana: Math.floor(w.mana), maxMana: w.maxMana, level: p.level, xp: w.xp, xpToNext: Number.isFinite(w.xpToNext) ? w.xpToNext : 0,
         ascension: w.hero.ascension, coins: w.inventory.coins, freePoints: w.freePoints,

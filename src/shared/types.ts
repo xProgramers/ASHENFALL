@@ -53,6 +53,13 @@ export interface Portal { id: string; x: number; y: number; w: number; h: number
 export interface Place { id: string; name: string; x: number; y: number; radius: number; /** Marco: arco de viagem, e onde se renasce. O ponto é o da chegada. */ stone?: boolean }
 /** O que se sabe de um mapa sem carregá-lo: `assets/world/<id>.lugares.json`. */
 export interface MapIndex { id: string; width: number; height: number; places: Place[]; portals: Pick<Portal, 'id' | 'x' | 'y' | 'w' | 'h' | 'to'>[]; npcs: Pick<NpcSpot, 'id' | 'x' | 'y'>[] }
+/** Sinais que o jogador escolhe ao marcar um ponto do mapa. */
+export const MARKER_KINDS = ['flag', 'treasure', 'danger', 'herb', 'camp', 'star'] as const;
+export type MarkerKind = (typeof MARKER_KINDS)[number];
+/** Ponto marcado pelo jogador, em px do mundo. */
+export interface MapMarker { id: number; map: string; x: number; y: number; kind: MarkerKind; name: string }
+/** Destino que o jogador escolheu seguir, em px do mundo. `marker` quando é um ponto marcado por ele. */
+export interface Guide { map: string; x: number; y: number; name: string; marker: number | null }
 export type Ambience = 'vale' | 'mata' | 'gruta' | 'ruinas' | 'pantano' | 'brenha' | 'cripta';
 
 export interface MapDef {

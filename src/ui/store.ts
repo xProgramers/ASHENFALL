@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AttributeId, ClassId, Gender, ItemKind, RarityId, SlotId, QuickSlots, WeaponId } from '../shared/types';
+import type { AttributeId, ClassId, Gender, ItemKind, MarkerKind, RarityId, SlotId, QuickSlots, WeaponId } from '../shared/types';
 import { saves, type SaveFile } from '../services/save';
 
 /** Única ponte entre React e jogo. O jogo escreve o HUD; a interface chama ações. */
@@ -52,6 +52,10 @@ export type HeroRequest =
   | { type: 'quick'; key: 0 | 1 | 2; weapon: WeaponId } | { type: 'ascend' }
   | { type: 'equip'; uid: number; slot?: SlotId } | { type: 'unequip'; slot: SlotId } | { type: 'dismantle'; uids: number[] }
   | { type: 'warp'; map: string; stone: string } | { type: 'accept' | 'finish'; quest: string } | { type: 'buyItem'; uid: number } | { type: 'buyStack'; id: string; amount: number } | { type: 'sellStack'; id: string; amount: number }
+  | { type: 'addMarker'; map: string; /** De 0 a 1, no tamanho do mapa. */ x: number; y: number; kind: MarkerKind; name: string; /** Já segue para lá. */ follow: boolean }
+  | { type: 'editMarker'; id: number; name?: string; kind?: MarkerKind } | { type: 'removeMarker'; id: number }
+  /** Escolhe um destino (0 a 1) ou, com null, para de seguir. */
+  | { type: 'guide'; to: { map: string; x: number; y: number; name: string; marker: number | null } | null }
   | { type: 'spend'; attribute: AttributeId; points: number } | { type: 'resetPoints' };
 /** Telas que param o jogo e se fecham com a própria tecla. */
 export type Panel = 'skills' | 'bag' | 'hero' | 'quests' | 'map' | 'talk' | 'document';
@@ -62,8 +66,16 @@ export interface ShopView { kind: 'smith' | 'apothecary'; coins: number; items: 
 export interface TalkView { id: string; name: string; title: string; line: string; quests: QuestView[]; shop: ShopView | null; bagFull: boolean }
 export interface DocumentView { id: string; title: string; author: string; text: string[] }
 export interface JournalView { quests: QuestView[]; documents: DocumentView[]; documentsTotal: number }
-export interface MapPin { kind: 'player' | 'npc' | 'place' | 'portal' | 'quest' | 'stone'; name: string; /** De 0 a 1, no tamanho do mapa. */ x: number; y: number; /** Marco para onde dá para ir agora. */ warp?: { map: string; stone: string } }
-export interface MapView { id: string; name: string; levels: string; known: boolean; here: boolean; ratio: number; pins: MapPin[] }
+export interface MapPin { kind: 'player' | 'npc' | 'place' | 'portal' | 'quest' | 'stone' | 'marker'; name: string; /** De 0 a 1, no tamanho do mapa. */ x: number; y: number; /** Marco para onde dá para ir agora. */ warp?: { map: string; stone: string }; /** Só nos pontos marcados pelo jogador. */ marker?: { id: number; kind: MarkerKind } }
+export interface MapView { id: string; name: string; levels: string; known: boolean; here: boolean; ratio: number; /** Em px do mundo; 32 px são um passo. */ width: number; height: number; pins: MapPin[]; /** Destino seguido, quando fica neste mapa. */ guide: { x: number; y: number; name: string; marker: number | null } | null }
+/** O que o minimapa mostra, atualizado junto com o HUD. Posições de 0 a 1; distâncias em px do mundo. */
+export interface RadarView {
+  map: string; name: string; width: number; height: number;
+  x: number; y: number; /** Para onde o personagem olha, em radianos (0 = leste, sentido horário). */ facing: number;
+  pins: MapPin[]; foes: { x: number; y: number; rank: 'normal' | 'elite' | 'boss' }[];
+  /** Para onde andar agora: o destino, ou a passagem que leva até ele (`via` = nome do próximo mapa). */
+  guide: { name: string; x: number; y: number; distance: number; via: string | null } | null;
+}
 export interface PotionSlot { id: string; key: string; name: string; icon: string; amount: number; leftMs: number; totalMs: number }
 export type Session = Pick<SaveFile, 'id' | 'createdAt' | 'playMs'> & { hero: SaveFile['hero'] | null };
 
@@ -96,6 +108,7 @@ export interface UiStore {
   loadingProgress: number;
   character: CharacterChoice | null;
   hud: HudState | null;
+  radar: RadarView | null;
   paused: boolean;
   dead: boolean;
   /** O jogo para enquanto uma destas telas está aberta. */
@@ -151,7 +164,7 @@ function loadSettings(): Settings {
 }
 
 /** Nada de um personagem passa para o seguinte. */
-const FRESH = { character: null, session: null, loadingProgress: 0, paused: false, dead: false, hud: null, panel: null, arsenal: null, heroView: null, talk: null, document: null, journal: null, maps: [], heroRequest: null, notice: null };
+const FRESH = { character: null, session: null, loadingProgress: 0, paused: false, dead: false, hud: null, radar: null, panel: null, arsenal: null, heroView: null, talk: null, document: null, journal: null, maps: [], heroRequest: null, notice: null };
 
 export { saves };
 
@@ -160,6 +173,7 @@ export const useUi = create<UiStore>((set, get) => ({
   loadingProgress: 0,
   character: null,
   hud: null,
+  radar: null,
   paused: false,
   dead: false,
   panel: null,

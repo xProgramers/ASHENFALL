@@ -115,6 +115,8 @@ export type SimEvent =
   | { type: 'blink'; actorId: number; from: Vec2; to: Vec2 }
   /** Viagem entre marcos do mesmo mapa. */
   | { type: 'warp'; from: Vec2; to: Vec2 }
+  /** Chegou ao destino que seguia. */
+  | { type: 'arrived'; name: string }
   | { type: 'shield'; on: boolean }
   | { type: 'weapon'; weapon: WeaponId }
   | { type: 'proficiency'; weapon: WeaponId; level: number; unlocked: string[] }

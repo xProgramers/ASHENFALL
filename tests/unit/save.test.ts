@@ -108,6 +108,13 @@ describe('formato', () => {
     expect(parseSave(JSON.stringify({ ...f, format: 3, hero: h })).hero).toMatchObject({ map: 'mourning-02', pos: null, door: null, level: 28 });
   });
 
+  it('0.8 para 0.9: ganha os pontos do mapa, vazios, e guarda os que o jogador marcar', () => {
+    const f = file(), { markers: _m, guide: _g, ...old } = f.hero;
+    expect(parseSave(JSON.stringify({ ...f, format: 4, hero: old })).hero).toMatchObject({ markers: [], guide: null });
+    const marked = { ...f.hero, markers: [{ id: 1, map: 'mourning-01', x: 10, y: 20, kind: 'treasure' as const, name: 'Baú' }], guide: { map: 'mourning-01', x: 10, y: 20, name: 'Baú', marker: 1 } };
+    expect(parseSave(writeSave({ ...f, hero: marked })).hero).toMatchObject({ markers: marked.markers, guide: marked.guide });
+  });
+
   it('guarda missões, papéis, lugares e a vitrine', () => {
     const f = file();
     Object.assign(f.hero, { map: 'greenfall-02', clock: 5000, quests: { active: { 'q-boars': [3] }, done: ['q-slimes', 'q-goblins'] }, documents: ['d-goblin'], places: ['greenfall-02/campos'], returns: { 'greenfall-02/alfa': 9000 } });
