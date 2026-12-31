@@ -16,3 +16,5 @@
 .ficha .faz { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.15rem; }
 .dif.outra { font-size: 0.95rem; }
 .ficha .sub { color: var(--medio); }
+/* Só aparece quando a segunda troca é encurtada por falta de altura. */
+.dif .resto { display: none; color: var(--medio); }
