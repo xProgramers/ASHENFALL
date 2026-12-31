@@ -98,7 +98,7 @@ RECEITAS = {
 
 # ---- magias: gravações livres (CC0) em fontes/magias, já recortadas. Autores em docs/09-som.md.
 # Cada elemento tem kits numerados; ESCOLHA diz qual vale no jogo. `a` é o lançamento, as outras letras são acertos.
-ESCOLHA = {'basico': 1, 'fogo': 2, 'gelo': 2, 'raio': 2, 'arcano': 1, 'sombra': 1, 'vento': 1, 'meteoro': 1}
+ESCOLHA = {'fogo': 2, 'gelo': 2, 'raio': 2, 'arcano': 1, 'sombra': 1, 'vento': 1, 'meteoro': 1}
 
 
 def magia(elemento, letras):
@@ -108,9 +108,23 @@ def magia(elemento, letras):
     return filtro(np.interp(np.arange(0, len(x) - 1, v), np.arange(len(x)), x), 'low', 7000)
 
 
+# ---- Mixkit: grátis e liberado em jogos, mas os originais não podem ser redistribuídos. Por isso ficam fora do Git e são baixados aqui.
+def mixkit(num, dur, antes=.12, passa=(160, 5000), ataque=.06):
+    """um sopro em volta do ponto mais forte, sem pancada no começo e com cauda longa"""
+    arq = AQUI / f'fontes/mixkit/{num}.mp3'
+    if not arq.exists():
+        arq.parent.mkdir(exist_ok=True)
+        subprocess.run(['curl', '-sfL', '-o', str(arq), f'https://assets.mixkit.co/active_storage/sfx/{num}/{num}-preview.mp3'], check=True)
+    x = tom(filtro(filtro(ler(f'mixkit/{num}'), 'high', passa[0]), 'low', passa[1]), 2 ** (r.uniform(-1, 1) / 12))
+    x = x[max(0, int(np.convolve(x ** 2, np.ones(2205) / 2205, 'same').argmax() - antes * SR)):][:int(dur * SR)].copy()
+    a, q = int(ataque * SR), int(len(x) * .65)
+    x[:a] *= np.sin(np.linspace(0, np.pi / 2, a)) ** 2; x[-q:] *= np.cos(np.linspace(0, np.pi / 2, q)) ** 2
+    return x
+
+
 # nome: variações, receita, volume médio do trecho mais forte
 MAGIAS = {
-    'centelha': (6, lambda: magia('basico', 'a'), .14), 'centelha-acerto': (6, lambda: magia('basico', 'bcd'), .15),
+    'centelha': (6, lambda: mixkit(1345, .55), .22),
     'fogo': (4, lambda: magia('fogo', 'a'), .17), 'fogo-acerto': (5, lambda: magia('fogo', 'b'), .20),
     'gelo': (4, lambda: magia('gelo', 'a'), .13), 'gelo-acerto': (5, lambda: magia('gelo', 'b'), .16),
     'raio': (5, lambda: magia('raio', 'ab'), .15),
@@ -133,7 +147,7 @@ for nome, (n, faz, *forca) in {**RECEITAS, **MAGIAS}.items():
         else: x = x / abs(x).max() * .8
         x[-amostras(4):] *= np.linspace(1, 0, amostras(4)); parte = espectro(x)
         assert parte(4000, SR) < (.7 if forca else .05), f'{nome}: agudo demais'
-        assert not forca or parte(0, 200) < (.5 if nome == 'meteoro' else .35), f'{nome}: grave demais, soa como tambor'
+        assert not forca or parte(0, 200) < (.5 if nome in ('meteoro', 'centelha') else .35), f'{nome}: grave demais, soa como tambor'
         indice[nome].append([round(pos / SR, 4), round(len(x) / SR, 4)])
         vao = np.zeros(amostras(40)); fila += [x, vao]; pos += len(x) + len(vao)
     print(f'{nome:16s} {n} variações, abaixo de 200 Hz: {parte(0, 200):5.1%}, acima de 3 kHz: {parte(3000, SR):5.1%}')

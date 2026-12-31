@@ -125,13 +125,13 @@ export class Sfx {
   /** Magia do jogador que acertou. `tick`: efeito que fere sem parar, bem mais baixo para não virar batucada. */
   spellHit(element: Element, tick: boolean, strong: boolean): void {
     const ctx = this.wake();
-    if (ctx) this.spell(LAND[element], (tick ? 0.22 : strong ? 0.75 : 0.55) * this.fatigue.hit(ctx.currentTime));
+    if (ctx) this.spell(LAND[element], (tick ? 0.25 : strong ? 0.9 : 0.7) * this.fatigue.hit(ctx.currentTime));
   }
 
-  /** Som de magia. O mesmo, várias vezes no mesmo instante, toca uma só. */
-  spell(id: HitSound, gain: number): void {
+  /** Som de magia. O mesmo, várias vezes no mesmo instante, toca uma só; nulo é silêncio de propósito. */
+  spell(id: HitSound | null, gain: number): void {
     const ctx = this.wake();
-    if (!ctx || ctx.currentTime - (this.spells.get(id) ?? -1) < 0.07) return;
+    if (!id || !ctx || ctx.currentTime - (this.spells.get(id) ?? -1) < 0.07) return;
     if (this.sample(id, gain)) this.spells.set(id, ctx.currentTime); else this.play('cast');
   }
 

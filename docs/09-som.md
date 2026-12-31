@@ -18,6 +18,15 @@ São gravações prontas, de uso livre (CC0: jogo grátis ou pago, sem obrigaç�
 - Qual magia usa qual elemento está em `src/game/effects/spellSounds.ts`. As que ferem em série (Tempestade, Círculo de Chamas, Vórtice) tocam o acerto bem baixo.
 - Duas tentativas foram reprovadas: os sons sintetizados da 0.7.1 e uma segunda versão sintetizada, que não chegou a sair.
 
+### Ataque básico
+
+É o "[Short fire whoosh](https://mixkit.co/free-sound-effects/fire/)" do Mixkit (número 1345), escolhido pelo usuário entre seis sopros de fogo, ouvidos dentro de uma luta.
+
+- Toca só no lançamento. O acerto é mudo de propósito, porque o ataque se repete duas vezes por segundo.
+- Ele cresce em cerca de 0,1 s e some: sem pancada no começo. O volume segue o equilíbrio com a música do vídeo aprovado.
+- **Licença:** a [Mixkit Sound Effects Free License](https://mixkit.co/license/) permite uso em jogos, sem crédito obrigatório, mas não permite redistribuir o arquivo solto nem junto de arquivos-fonte. Os originais ficam em `tools/audio/fontes/mixkit`, fora do Git; o `golpes.py` baixa o que faltar.
+- Reprovados pelo usuário: estalos ("tiro"), sons tonais ("trecho de música") e golpes fortes ("potente demais"). O alvo é um sopro suave.
+
 | Pacote | Autor | Usado em |
 |---|---|---|
 | [150 Combat Sound Effects](https://opengameart.org/content/150-combat-sound-effects) | untamedpixels | fogo-2b, gelo-1a, gelo-1b, meteoro-1b, meteoro-2b, raio-1a, raio-1b, vento-2a |

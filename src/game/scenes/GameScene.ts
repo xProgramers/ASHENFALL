@@ -253,7 +253,7 @@ export class GameScene extends Phaser.Scene {
         break;
       case 'evade': this.fx.text(e.pos, 'Esquivou', '#cfe6c4'); break;
       case 'dodge': this.fx.puff(sim.player.pos.x, sim.player.pos.y, 9); this.sfx.play('dodge'); break;
-      case 'projectileSpawn': { const p = sim.projectiles.get(e.id); if (p) this.fx.boltSpawn(p); const el = elementOf(e.visual); if (el) this.sfx.spell(CAST[el], el === 'centelha' ? 0.32 : 0.5); else this.sfx.play(ARROW.test(e.visual) ? 'bow' : e.visual === 'hammer' ? 'heavySwing' : e.visual === 'shockwave' ? 'impact' : e.visual === 'lightning' ? 'thunder' : 'cast'); break; }
+      case 'projectileSpawn': { const p = sim.projectiles.get(e.id); if (p) this.fx.boltSpawn(p); const el = elementOf(e.visual); if (el) this.sfx.spell(CAST[el], 0.85); else this.sfx.play(ARROW.test(e.visual) ? 'bow' : e.visual === 'hammer' ? 'heavySwing' : e.visual === 'shockwave' ? 'impact' : e.visual === 'lightning' ? 'thunder' : 'cast'); break; }
       case 'projectileEnd': this.fx.boltEnd(e.id, e.pos, e.reason); { const arrow = ARROW.test(e.visual), el = elementOf(e.visual); if (el) { if (e.reason === 'wall') this.sfx.spell(LAND[el], 0.35); } else if (e.reason === 'wall') this.sfx.play(arrow ? 'thud' : 'impact'); else if (e.reason === 'hit' && !arrow) this.sfx.play('impact'); } break;
       case 'death':
         this.fx.puff(e.pos.x, e.pos.y, 14); this.sfx.play('death');
