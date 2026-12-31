@@ -112,6 +112,8 @@ export class Effects {
       scale: { start: 0.75, end: 0 }, tint: [0xffe0a0, 0xff9a3c, 0xe2552a], blendMode: 'ADD',
     }).setDepth(TOP);
     this.telegraph = scene.add.graphics().setDepth(-0.5);
+    // O mesmo desenho, de leve, por cima de trigo e copas: nenhum golpe chega sem aviso visível.
+    scene.add.graphics().setDepth(70000).setAlpha(0.4).commandBuffer = this.telegraph.commandBuffer;
   }
 
   /** Começo da preparação: runas sob os pés e energia na arma. */
