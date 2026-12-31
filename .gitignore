@@ -7,3 +7,5 @@ playwright-report/
 __pycache__/
 tools/art/.cache/
 tools/audio/fontes/mixkit/
+public/assets/audio/golpes.ogg
+public/assets/audio/golpes.json

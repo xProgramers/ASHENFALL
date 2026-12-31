@@ -32,7 +32,7 @@ Escolhidas pelo usuário em vídeos gravados dentro de lutas do jogo.
 
 - Só o lançamento toca; o acerto é mudo, como nos vídeos aprovados. Explosão que vem bem depois do lançamento repete o som do elemento.
 - Os sons crescem e somem, sem pancada no começo (menos o impacto do Meteoro). O volume segue o equilíbrio com a música dos vídeos.
-- **Licença:** a [Mixkit Sound Effects Free License](https://mixkit.co/license/) permite uso em jogos, sem crédito obrigatório, mas não permite redistribuir o arquivo solto nem junto de arquivos-fonte. Os originais ficam em `tools/audio/fontes/mixkit`, fora do Git; o `golpes.py` baixa o que faltar. O `golpes.ogg` com esses sons também não foi publicado, porque o repositório é público: num clone novo, rode `python tools/audio/golpes.py` antes dos testes e do pacote.
+- **Licença:** a [Mixkit Sound Effects Free License](https://mixkit.co/license/) permite uso em jogos, sem crédito obrigatório, mas não permite redistribuir o arquivo solto nem junto de arquivos-fonte. Os originais ficam em `tools/audio/fontes/mixkit`, fora do Git; o `golpes.py` baixa o que faltar. O `golpes.ogg` e o `golpes.json` também ficam fora do Git, porque o repositório é público (decisão do usuário): num clone novo, rode `npm run audio` antes dos testes e do pacote (precisa de Python com numpy e scipy, ffmpeg e internet).
 - Reprovados pelo usuário: estalos ("tiro"), sons tonais ("trecho de música") e golpes fortes ("potente demais"). O alvo é um sopro suave.
 
 ### Gravações CC0
