@@ -135,7 +135,7 @@ test('pausa congela, morte oferece renascer', async ({ page }) => {
 async function quitAndReplay(page: Page) {
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /título/i }).click();
-  await page.getByRole('button', { name: /título/i }).click(); // confirmação
+  await page.getByRole('button', { name: 'Salvar e voltar' }).click();
   await expect(page.locator('#game canvas')).toHaveCount(0);
   // Pelo teclado: um controle de jogo esquecido engoliria o Espaço.
   await page.getByRole('button', { name: 'Novo personagem' }).focus();
@@ -226,4 +226,61 @@ test('dez minutos de luta simulada, sem desenhar, não acumulam objetos nem mem�
   expect(after.kills).toBeGreaterThan(before.kills + 10);
   expect(after.objects).toBeLessThan(before.objects + 15);
   expect(h1 - h0).toBeLessThan(6);
+});
+
+const hero = (page: Page) => page.evaluate(() => {
+  const w = (window.__game.scene.getScene('game') as GameScene).sim;
+  return { level: w.player.level, spent: w.hero.spent.agi, coins: w.inventory.coins, bag: w.inventory.bag.length, helmet: w.inventory.gear.helmet?.uid ?? null, x: Math.round(w.player.pos.x) };
+});
+/** Deixa cair um item aos pés do jogador, que o recolhe. */
+const giveItem = (page: Page, kind: string) => page.evaluate((kind) => {
+  const w = (window.__game.scene.getScene('game') as GameScene).sim;
+  w.dropAt(w.player.pos, { kind: 'item', item: { uid: w.inventory.newUid(), base: `${kind}-1`, level: 1, rarity: 'common', main: 1, affixes: [] } });
+}, kind);
+
+test('recolhe, veste, gasta pontos, fecha a página e continua do mesmo ponto', async ({ page }) => {
+  await enter(page, 'Feminino', 'Ladino');
+  await giveItem(page, 'helmet');
+  await page.evaluate(() => { const w = (window.__game.scene.getScene('game') as GameScene).sim; w.player.level = 4; w.dropAt(w.player.pos, { kind: 'coins', amount: 25 }); });
+  await expect.poll(async () => (await hero(page)).coins, { timeout: 20_000 }).toBe(25);
+  await expect.poll(async () => (await hero(page)).bag, { timeout: 20_000 }).toBe(1);
+
+  await page.keyboard.press('i');
+  await page.locator('.cells button.cell').first().click();
+  await page.getByRole('button', { name: 'Vestir' }).click();
+  await expect.poll(async () => (await hero(page)).helmet).not.toBeNull();
+  await page.keyboard.press('c');
+  await page.getByRole('button', { name: 'Mais 5 de Agilidade' }).click();
+  await expect.poll(async () => (await hero(page)).spent).toBe(5);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.overlay')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Voltar ao título' }).click();
+  await page.getByRole('button', { name: 'Salvar e voltar' }).click();
+  await expect(page.getByRole('button', { name: /Continuar/ })).toBeVisible();
+
+  await page.reload();
+  await page.getByRole('button', { name: /Continuar.*Aldren, nível 4/ }).click();
+  await page.waitForFunction(() => (window.__game?.scene.getScene('game') as GameScene | undefined)?.sim, undefined, { timeout: 45_000 });
+  expect(await hero(page)).toMatchObject({ level: 4, spent: 5, coins: 25, bag: 0 });
+  expect((await hero(page)).helmet).not.toBeNull();
+});
+
+test('a lista exporta, apaga só depois de confirmar e importa de volta', async ({ page }) => {
+  await enter(page);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Voltar ao título' }).click();
+  await page.getByRole('button', { name: 'Salvar e voltar' }).click();
+  await page.getByRole('button', { name: 'Personagens' }).click();
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Exportar' }).click()]);
+  const path = await file.path();
+  await page.getByRole('button', { name: 'Apagar' }).click();
+  await page.getByRole('button', { name: 'Manter' }).click();
+  await expect(page.getByText('Aldren')).toBeVisible();
+  await page.getByRole('button', { name: 'Apagar' }).click();
+  await page.getByRole('button', { name: 'Apagar' }).click();
+  await expect(page.getByText('Nenhum personagem salvo neste computador.')).toBeVisible();
+  await page.locator('input[type=file]').setInputFiles(path);
+  await expect(page.getByText('Aldren foi trazido.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Jogar' })).toBeVisible();
 });

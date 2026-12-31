@@ -2,7 +2,7 @@
 
 RPG de ação medieval, 2D top-down, offline, para rodar no computador do jogador.
 
-**Estado:** protótipo jogável (Etapas 1 a 3 do plano). Ainda não salva progresso.
+**Estado:** jogável (Etapas 1 a 4 do plano): três armas, atributos, equipamento e personagens salvos no computador.
 
 ## Jogar
 
@@ -17,11 +17,20 @@ Baixe e abra `Ashenfall-Portatil-<versão>.exe` (Windows, 64 bits). Não precisa
 | Tab | Trocar de alvo; atacar com o cursor sobre um inimigo também o escolhe |
 | 1 / 2 / 3 | Espada / arco / cajado |
 | Q / E / R / F | As quatro habilidades equipadas da arma |
-| K | Escolher as habilidades (o jogo para enquanto a tela está aberta) |
+| 4 / 5 | Beber poção de vida / de mana |
+| I | Mochila e equipamento |
+| C | Atributos |
+| K | Escolher as habilidades |
 | Esc | Pausa |
 | F1 | Painel de ajuste do combate, com botões que liberam todas as habilidades e trazem 20 goblins para medir o FPS |
 | F3 | Contador de FPS |
 | F11 | Tela cheia (no aplicativo) |
+
+O jogo para enquanto a mochila, os atributos ou as habilidades estão abertos.
+
+## Personagens salvos
+
+O jogo salva sozinho a cada poucos segundos de mudança, ao abrir a pausa, ao voltar ao título e ao fechar. No Windows, os arquivos ficam em `%APPDATA%\Ashenfall\personagens`, com as quatro versões anteriores de cada personagem; se a última estiver danificada, a lista oferece a anterior. **Personagens → Exportar** cria um arquivo para levar a outro computador.
 
 Apertar Shift cinco vezes seguidas abre no Windows o aviso das Teclas de Aderência. Para desligar: **Configurações → Acessibilidade → Teclado → Teclas de Aderência** e desative o atalho de teclado.
 
@@ -35,7 +44,7 @@ Requer Node 22 ou mais novo. `npm install` e depois:
 | `npm run app` | Abre como aplicativo |
 | `npm run check` | Lint, tipos, build e testes de regras |
 | `npm run test:e2e` | Joga de verdade em um navegador automático (rode `npm run build` antes) |
-| `npm run balance` | Simulador de lutas e de dano das armas; reescreve `docs/balanceamento.md` |
+| `npm run balance` | Simulador de lutas e de dano das armas; reescreve `docs/balanceamento.md` e `docs/progressao.md` |
 | `npm run dist:win` | Gera instalador e versão portátil em `release/` (no Windows; no Linux o instalador exige Wine) |
 
 ## Onde fica cada coisa
@@ -43,4 +52,4 @@ Requer Node 22 ou mais novo. `npm install` e depois:
 - `src/sim`: regras do jogo, sem gráficos. `src/data`: números de armas, inimigos e jogador.
 - `src/game`: desenho, efeitos, som e controles. `src/ui`: telas e HUD.
 - `tools/art` e `tools/world`: geram personagens, efeitos e cenário.
-- `docs`: [requisitos](docs/00-prd.md), [plano técnico](docs/01-plano-tecnico.md), [armas](docs/02-armas.md), [dano medido](docs/balanceamento.md), [afazeres](docs/afazeres.md) e [execução do protótipo](docs/superpowers/plans/2026-12-30-fundacao-e-prototipo.md).
+- `docs`: [requisitos](docs/00-prd.md), [plano técnico](docs/01-plano-tecnico.md), [armas](docs/02-armas.md), [dano medido](docs/balanceamento.md), [itens, atributos e salvamento](docs/03-rpg-e-salvamento.md), [progressão medida](docs/progressao.md), [afazeres](docs/afazeres.md) e [execução do protótipo](docs/superpowers/plans/2026-12-30-fundacao-e-prototipo.md).

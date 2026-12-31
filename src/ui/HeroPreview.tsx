@@ -43,6 +43,8 @@ const facing: Record<Dir8, string> = {
   N: 'de costas', NE: 'de costas, virado para a direita', E: 'de lado, para a direita', SE: 'de frente, virado para a direita',
 };
 
+const WEAPON_NAME: Record<WeaponLook, string> = { sword: 'espada', dagger: 'par de adagas', bow: 'arco', staff: 'cajado' };
+
 function drawHero(ctx: CanvasRenderingContext2D, hero: Hero, weapon: WeaponLook, clip: ClipId, dir: Dir8, index: number): void {
   const size = hero.manifest.frameSize;
   const source = mirrored[dir] ?? dir;
@@ -68,22 +70,24 @@ function drawHero(ctx: CanvasRenderingContext2D, hero: Hero, weapon: WeaponLook,
   }
 }
 
-/** Arma e golpe de demonstração de cada classe. */
-const SHOW: Record<ClassId, { look: WeaponLook; clip: ClipId }> = {
-  warrior: { look: 'sword', clip: 'attack1' }, rogue: { look: 'dagger', clip: 'attack2' }, archer: { look: 'bow', clip: 'shoot' }, mage: { look: 'staff', clip: 'staff2' },
+/** Arma, golpe de demonstração e lado em que ela melhor se vê. O arco, parado na mão, some de perfil: o arqueiro espera mirando. */
+interface Show { look: WeaponLook; clip: ClipId; from: Dir8; aimFrame?: number }
+const SHOW: Record<ClassId, Show> = {
+  warrior: { look: 'sword', clip: 'attack1', from: 'SE' },
+  rogue: { look: 'dagger', clip: 'attack2', from: 'SE' },
+  archer: { look: 'bow', clip: 'shoot', from: 'E', aimFrame: 3 },
+  mage: { look: 'staff', clip: 'staff2', from: 'SE' },
 };
-const STRIKE_FRAME_MS = 48;
-/** De três quartos: de frente, o arco e o cajado ficam finos demais para se ver. */
-const START = DIRS.indexOf('SE');
+const STRIKE_FRAME_MS = 48, AIM_MS = 2600;
 
 export function HeroPreview({ gender, classId }: { gender: Gender; classId: ClassId }) {
   const [heroes, setHeroes] = useState<Partial<Record<Gender, Hero | 'missing'>>>({});
-  const [turn, setTurn] = useState(START);
+  const [turn, setTurn] = useState(0);
   const canvas = useRef<HTMLCanvasElement>(null);
   const still = useReducedMotion();
   const loaded = heroes[gender];
   const hero = typeof loaded === 'object' ? loaded : null;
-  const dir = DIRS[turn] ?? 'S';
+  const dir = DIRS[(DIRS.indexOf(SHOW[classId].from) + turn) % DIRS.length] ?? 'S';
 
   useEffect(() => {
     if (loaded) return;
@@ -97,13 +101,23 @@ export function HeroPreview({ gender, classId }: { gender: Gender; classId: Clas
   useEffect(() => {
     const ctx = canvas.current?.getContext('2d');
     if (!ctx || !hero) return;
-    const { look, clip } = SHOW[classId], attack = hero.manifest.clips[clip];
+    const { look, clip, aimFrame } = SHOW[classId], attack = hero.manifest.clips[clip];
     // Escolher outra classe saca a arma e dá um golpe; girar ou trocar o gênero, não.
     let strike = !still && attack && shownClass.current !== classId ? attack.frames : 0;
     shownClass.current = classId;
+    let i = 0, timer = 0;
+    if (attack && aimFrame !== undefined) {
+      const aim = () => {
+        drawHero(ctx, hero, look, clip, dir, (aimFrame + i) % attack.frames);
+        if (still) return;
+        timer = window.setTimeout(aim, i === 0 ? AIM_MS : STRIKE_FRAME_MS);
+        i = (i + 1) % attack.frames;
+      };
+      aim();
+      return () => clearTimeout(timer);
+    }
     drawHero(ctx, hero, look, 'idle', dir, 0);
     if (still || hero.idle.frames < 2) return;
-    let i = 0, timer = 0;
     const next = () => {
       if (strike > 0 && attack) { drawHero(ctx, hero, look, clip, dir, attack.frames - strike--); timer = window.setTimeout(next, STRIKE_FRAME_MS); return; }
       drawHero(ctx, hero, look, 'idle', dir, (i = (i + 1) % hero.idle.frames));
@@ -132,7 +146,7 @@ export function HeroPreview({ gender, classId }: { gender: Gender; classId: Clas
             height={hero.manifest.frameSize}
             style={{ translate: `${-hero.manifest.anchor.x * 100}% ${-hero.manifest.anchor.y * 100}%` }}
             role="img"
-            aria-label={`Personagem ${gender === 'male' ? 'masculino' : 'feminino'}, ${facing[dir]}`}
+            aria-label={`Personagem ${gender === 'male' ? 'masculino' : 'feminino'} com ${WEAPON_NAME[SHOW[classId].look]}, ${facing[dir]}`}
           />
         )}
         {loaded === 'missing' && <Silhouette female={gender === 'female'} />}

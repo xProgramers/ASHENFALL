@@ -358,6 +358,7 @@ kbd {
 .potion strong { position: absolute; font-size: 1.3rem; text-shadow: 0 0 4px #0f1613, 0 0 4px #0f1613; }
 .potion:is(.none, .cooling) svg { opacity: 0.35; }
 .potion kbd { position: absolute; left: 50%; bottom: -0.45rem; translate: -50% 0; font-size: 0.95rem; line-height: 1.3; }
+.free-points kbd { margin-right: 0.35rem; }
 .free-points { padding: 0.35rem 0.9rem 0.4rem !important; background: var(--plate); border-left: 4px solid var(--ember) !important; font-weight: 700; }
 
 /* ---------- Personagens salvos ---------- */
