@@ -36,7 +36,7 @@ class Personagem:
         s.m = modelos.constroi(id); s.nome_arma = arma; s.sk = s.m['sk']; mats = {}; vol = VOLUME[rig(id)]; P0 = s.sk.P0
         for p in s.m['pecas']:
             f = np.stack([np.full(len(p.V), vol.get(b, 1.0)) for b in p.ossos[:2]], 1); f = (f * p.w).sum(1, keepdims=True); p.V = P0[IDX[p.ossos[0]]] + (p.V - P0[IDX[p.ossos[0]]]) * f
-        if arma not in ('espada', None): s.m['arma'] = armas.ARMAS[arma](s.sk, None)
+        if arma not in ('espada', None): s.m['arma'] = armas.ARMAS[arma](s.sk, s.m.get('cores'))
         for p in (s.m['arma'] or []) if arma == 'espada' else []: c = P0[IDX['maoR']] + (0, 0, -s.sk.mao); p.V = c + (p.V - c) * (2.0, 1.12, 1.75)
         perna = [p for p in s.m['pecas'] if p.ossos[0] in PERNAS] if rig(id) == 'heroi' else []; resto = [p for p in s.m['pecas'] if not any(p is q for q in perna)]
         s.partes = dict(corpo=Malhao(resto, s.m['panos'], mats))

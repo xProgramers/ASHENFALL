@@ -326,4 +326,5 @@ def clipes(id):
     if id == 'cavaleiro':      # a pancada do cajado, com a lâmina descendo até o chão à frente
         f0 = C['staff2'].f; desce = anima([(0, dict(gR=(40, -20))), (330, dict(gR=(150, 60))), (400, dict(gR=(170, 50))), (450, dict(gR=(4, -14))), (560, dict(gR=(4, -18))), (740, dict(gR=(52, -30)))], {})
         C['staff2'].f = lambda t, d: dict(f0(t, d), gR=desce(t)['gR'])
-    return {c: C[c] for c in GENTE[id]['clipes']}
+    import mourning
+    return mourning.jeito(id, {c: C[c] for c in GENTE[id]['clipes']})

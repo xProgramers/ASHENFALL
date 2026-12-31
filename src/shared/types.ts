@@ -51,7 +51,7 @@ export interface DocumentSpot { id: string; x: number; y: number }
 export interface Portal { id: string; x: number; y: number; w: number; h: number; to: string; door: string; exit: Vec2 }
 /** Lugar com nome: anuncia-se na primeira visita e aparece no mapa. */
 export interface Place { id: string; name: string; x: number; y: number; radius: number }
-export type Ambience = 'vale' | 'mata' | 'gruta' | 'ruinas';
+export type Ambience = 'vale' | 'mata' | 'gruta' | 'ruinas' | 'pantano' | 'brenha' | 'cripta';
 
 export interface MapDef {
   id: string;

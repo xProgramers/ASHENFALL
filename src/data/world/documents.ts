@@ -1,4 +1,4 @@
-/** Papéis achados pelo caminho. Contam o que aconteceu com o vale; ler é opcional, salvo onde a missão pede. */
+/** Papéis achados pelo caminho. Contam o que aconteceu em cada região; ler é opcional, salvo onde a missão pede. */
 export interface DocumentDef { id: string; title: string; author: string; text: string[] }
 
 export const DOCUMENTS: Record<string, DocumentDef> = Object.fromEntries(([
@@ -9,4 +9,12 @@ export const DOCUMENTS: Record<string, DocumentDef> = Object.fromEntries(([
   { id: 'd-mineiro', title: 'Conta de mineiro', author: 'Riscada numa tábua', text: ['Dia 1: água verde na galeria de baixo.', 'Dia 4: a água se mexe.', 'Dia 5: perdemos o Otto. A água ficou maior.'] },
   { id: 'd-cronica', title: 'Crônica da Ordem, última folha', author: 'Irmã Edda, escriba', text: ['O rei mandou queimar as vilas para deter a peste. Sir Aldric jurou obedecer ao rei e jurou proteger o vale. Não havia como cumprir os dois.', 'Mandou-nos embora à noite e fechou o portão por dentro.', 'Vimos o clarão da estrada. O vale não queimou. O forte, sim.'] },
   { id: 'd-carta', title: 'Carta nunca enviada', author: 'Aldric', text: ['Maeve,', 'Guardei o vale. É só isso que ainda sei. Já não lembro do quê, nem de quem.', 'Se alguém chegar até aqui, que seja mais forte do que eu.'] },
+  { id: 'd-cais', title: 'Aviso pregado no cais', author: 'Conselho do Cais do Pranto', text: ['Não aceite barco depois do pôr do sol.', 'Se alguém da sua família chamar da água, conte até dez e lembre em que ano ele morreu.'] },
+  { id: 'd-fundo', title: 'Tábua de promessa', author: 'Riscada à faca', text: ['Devolvam meu irmão e eu dou o que pedirem.', 'Devolveram.', 'Peço que o levem de volta.'] },
+  { id: 'd-diario', title: 'Diário de Lia, nove anos', author: 'Lia', text: ['A água entrou na sala. Papai diz que é por causa da chuva, mas não chove.', 'Dona Morvana levou as crianças doentes para a cripta. Diz que lá elas não precisam ficar boas para acordar.', 'Hoje é a minha vez. Ela chorou quando segurou minha mão.'] },
+  { id: 'd-registro', title: 'Registro do coveiro', author: 'Amaro, coveiro', text: ['Outono: quarenta e uma covas, quase todas pequenas.', 'Inverno: quarenta e uma covas abertas por dentro.', 'Larguei a pá. Não sei mais para que lado ela serve.'] },
+  { id: 'd-receita', title: 'Receita de Urda', author: 'Urda', text: ['Glândula de sapo, seda de viúva, erva de velório. Ferver até parar de gritar.', 'Morvana pede sempre o mesmo: algo que faça os filhos dormirem. Não digo a ela que quem não morre não dorme.'] },
+  { id: 'd-cacada', title: 'Bilhete de lenhador', author: 'Sem assinatura', text: ['As teias pequenas são das filhas. Queime e siga.', 'Se a teia for do tamanho de uma porta, volte. Não corra: ela sente.'] },
+  { id: 'd-ordem', title: 'Carta aos cinco Santuários', author: 'Ordem dos Magos, selo quebrado', text: ['Irmã Morvana guarda o Segundo. Irmão Aldric, com espada e não com magia, guarda o Primeiro.', 'Quando os cinco despertarem juntos, ninguém mais precisará enterrar um filho. Foi com essa frase que ela aceitou.'] },
+  { id: 'd-ruptura', title: 'Anotações do altar', author: 'Morvana', text: ['Os cinco despertaram e algo se partiu no meio deles. Chamam de Ruptura. Eu chamo de resposta.', 'Meus pequenos abriram os olhos. Não respiram, não crescem, não perguntam mais nada.', 'A areia do leste também se abriu. Que fique para outro. Eu tenho de ficar aqui, para o caso de chorarem.'] },
 ] satisfies DocumentDef[]).map((d) => [d.id, d]));

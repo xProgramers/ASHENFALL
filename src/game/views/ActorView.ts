@@ -10,7 +10,7 @@ import { choosePose } from './pose';
 
 const CORPSE_FADE_FROM = 2000;
 /** Altura da barra de vida sobre os pés, por desenho. */
-const HEAD: Record<string, number> = { slime: 50, lobo: 62, javali: 60, cavaleiro: 128 };
+const HEAD: Record<string, number> = { slime: 50, lobo: 62, javali: 60, cavaleiro: 128, aranha: 62, sapo: 58, morvana: 140 };
 
 /** Desenha um ator. Só lê a simulação; nunca a altera. */
 export class ActorView {

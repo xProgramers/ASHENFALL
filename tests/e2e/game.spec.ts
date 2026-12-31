@@ -352,7 +352,7 @@ test('atravessa para outro mapa, o mapa mostra os dois lugares, e o jogo continu
   await expect(page.getByRole('img', { name: 'Mapa: Campos e Mata do Norte' })).toBeVisible();
   await page.getByRole('button', { name: /Vale de Greenfall/ }).click();
   await expect(page.getByRole('img', { name: 'Mapa: Vale de Greenfall' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Lugar desconhecido/ })).toHaveCount(2);
+  await expect(page.getByRole('button', { name: /Lugar desconhecido/ })).toHaveCount(6);
   await page.reload();
   await page.getByRole('button', { name: /Continuar/ }).click();
   await page.waitForFunction(() => (window.__game?.scene.getScene('game') as GameScene | undefined)?.sim, undefined, { timeout: 45_000 });
@@ -373,4 +373,23 @@ test('lê um papel do chão e ele vai para o diário', async ({ page }) => {
   await page.keyboard.press('Escape');
   await page.keyboard.press('KeyJ');
   await expect(page.getByRole('button', { name: /Inscrição do marco/ })).toBeVisible();
+});
+
+test('a fenda do salão leva a Mourning, e os quatro mapas abrem com seus inimigos', async ({ page }) => {
+  await enter(page);
+  const state = () => page.evaluate(() => { const w = (window.__game.scene.getScene('game') as GameScene).sim; return { map: w.map.id as string, enemies: w.enemies.size }; });
+  const jump = (to: string, door: string) => page.evaluate(([to, door]) => { const w = (window.__game.scene.getScene('game') as GameScene).sim as unknown as { left: boolean; emit(e: unknown): void }; w.left = true; w.emit({ type: 'portal', to, door }); }, [to, door]);
+  await jump('greenfall-04', 'norte');
+  await expect.poll(async () => (await state()).map, { timeout: 20_000 }).toBe('greenfall-04');
+  // Entra na fenda andando.
+  const rift = await page.evaluate(() => { const w = (window.__game.scene.getScene('game') as GameScene).sim; w.player.maxHp = w.player.hp = 1e6; const d = w.map.portals.find((p) => p.id === 'norte'); if (!d) throw new Error('sem fenda'); return { x: d.x + d.w / 2, y: d.y + d.h + 40 }; });
+  await goTo(page, rift.x, rift.y);
+  await page.keyboard.down('KeyW');
+  await expect.poll(async () => (await state()).map, { timeout: 20_000 }).toBe('mourning-01');
+  await page.keyboard.up('KeyW');
+  for (const [to, door] of [['mourning-02', 'sul'], ['mourning-03', 'norte'], ['mourning-04', 'sul']] as const) {
+    await jump(to, door);
+    await expect.poll(async () => (await state()).map, { timeout: 20_000 }).toBe(to);
+    expect((await state()).enemies).toBeGreaterThan(15);
+  }
 });

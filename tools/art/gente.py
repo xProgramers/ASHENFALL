@@ -87,6 +87,8 @@ def escudo(sk, cor, metal):
     e.pinta(pe); u = esculpe('umbo', lambda p: elip(p, (x + 5, y, z), (6, 7.5, 7.5)), (x - 3, y - 9, z - 9), (x + 13, y + 9, z + 9), .55, H(metal), 'maoL', .75, 'umbo'); return [e, u]
 
 def constroi(id):
+    import mourning as m2
+    if id in m2.CORES: CORES[id] = m2.CORES[id]; base.CORES[id] = m2.CORES[id]; TIRA[id] = m2.TIRA[id]
     m = base.heroi(id); c = base.CORES[id]; sk = m['sk']; fora = set(TIRA[id].split(',')); m['pecas'] = [p for p in m['pecas'] if p.nome not in fora]; m['panos'] = [p for p in m['panos'] if p.nome not in fora]; pc = m['pecas']
     if id == 'bandido': pc += capuz_alto(c)
     if id == 'bandido-arco': pc += capuz_alto(c, mascara=False)
@@ -103,5 +105,6 @@ def constroi(id):
             if p.nome == 'lamina': p.pinta(lambda V, C: mix(C, H('#ff8a2e'), ss(1.5, .7, np.abs(V[:, 2] - (oz - sk.bra - sk.ante - sk.mao)) - .8 * (ruido(V, 5) > .1)) * (V[:, 1] < oy - 14)))
             m.setdefault('arma_', []).append(p)
         m['arma'] = m.pop('arma_')
+    if id in m2.CORES: m2.veste(id, m, c, sk)
     if GENTE[id]['arma'] is None: m['arma'] = None
     m['sob'] = {k: a for k, a in m['sob'].items() if k not in fora and a not in fora}; return m

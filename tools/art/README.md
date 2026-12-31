@@ -9,6 +9,7 @@ Tudo é gerado por código: não há arquivo `.blend` nem material de terceiros.
 | `efeitos.py` | Efeitos das habilidades (`public/assets/effects`), sem Blender: `efeitos.py public/assets/effects previa.png` |
 | `modelos.py` | Forma, cores e panos do `goblin`; `constroi(id)` escolhe o personagem |
 | `tipos.py`, `bichos.py`, `gente.py` | Geleia, lobo e javali; bandidos, cavaleiro e moradores; clipes de cada um |
+| `mourning.py` | Aranha e sapo, com esqueleto próprio; roupas e jeito da gente de Mourning |
 | `clipes.py` | Animações (poses-chave, tempos, passada) |
 | `esqueleto.py` / `pano.py` | Ossos e cinemática inversa / simulação de capa, saia e trança |
 | `escultura.py` | Volumes esculpidos e pintura por vértice |
@@ -42,7 +43,7 @@ Cada herói leva cerca de 10 minutos com 3 processos; o goblin, cerca de 4.
 Para testar só um pedaço: `gera.py hero-m $Q --clipes attack1 --dirs E,S`, depois
 `folha.py $Q hero-m attack1 E,S 2 folha.png`. O `atlas.py` exige todos os clipes e direções.
 
-O `cavaleiro` usa um quadro maior: rode `gera.py`, `atlas.py` e `valida.py` com `QUADRO=160`. Nele, a ponta da espada encosta na borda em 9 quadros, e o `valida.py` os acusa.
+O `cavaleiro` e a `morvana` usam um quadro maior: rode `gera.py`, `atlas.py` e `valida.py` com `QUADRO=160`. No cavaleiro, a ponta da espada encosta na borda em 9 quadros, e o `valida.py` os acusa.
 
 ## Mudar uma animação
 

@@ -14,6 +14,7 @@ P = dict(
     ouro=['#5a2c10', '#a8591a', '#e39a2b', '#ffce55', '#fff0a8', '#ffffff'], aco=['#3b4a6b', '#6d83ad', '#a3b9d9', '#d3e2f5', '#f3f8ff', '#ffffff'],
     vento=['#2f6b62', '#4f9f8c', '#83cdb2', '#b9ecd2', '#e6fff2', '#ffffff'], sangue=['#3d0d18', '#7d1722', '#bf2b2c', '#ee5a3f', '#ffa883', '#fff0e0'],
     sombra=['#0f0a1c', '#241640', '#43276e', '#6c45a6', '#a583d8', '#e2d2ff'], fumo=['#23262e', '#3a3f4b', '#565d6c', '#7b8494', '#a5aebb', '#d0d6de'],
+    veneno=['#16301c', '#2f6b26', '#5fa82c', '#9bd63f', '#d6f57c', '#fbffdc'], agua=['#0f2f3a', '#1d5a63', '#3a938f', '#74c9b8', '#bfeedd', '#ffffff'],
     terra=['#2c2119', '#4a3627', '#6d533a', '#937453', '#bb9c74', '#e0c9a0'])
 RNG = np.random.default_rng(7)
 def tecido(e):
@@ -344,6 +345,37 @@ def corrente():
 poe('chain', [corrente()])
 for nome, pal, T in (('slash-shadow', 'sombra', 18), ('slash-earth', 'terra', 28), ('slash-red2', 'sangue', 13)): poe(nome, corte(48, 1.15, T, 7, pal))
 poe('whirl-gold', corte(57, PI, 16, 10, 'ouro', True)); poe('thrust-long', ponta(120, 20, 7, 'aco')); poe('thrust-dragon', ponta(150, 58, 9, 'fogo')); poe('pop-shadow', explosao(20, 8, 'sombra', False)); poe('pop-blood', estilhaco(17, 7, 'sangue', 9)); poe('blast-earth', explosao(60, 10, 'terra', False))
+
+# ---------- Mourning: veneno, teias, água e ossos ----------
+def poca(R, i, n, pal):
+    W, H = int(R * 2 + 8), int(R * 2 * CHAO + 8); X, Y = grade(W, H); r = np.hypot(X, Y / CHAO) / R; f = i / n * 2 * PI
+    q = rd(N2, X + 40 + np.cos(f) * 5, Y + np.sin(f) * 5); b = rd(N1, X - np.sin(f) * 6, Y + 70 + np.cos(f) * 6); m = r < 1 - (rd(N2, X + 11, Y) - .5) * .28 - .04
+    o = rampa(np.clip(.16 + (q - .5) * .42 + (b > .8) * .34 + np.clip(r - .72, 0, 1) * .9, .02, .8), pal, m); o[..., 3] = np.where(m, np.where(b > .8, 235, 178), 0)
+    g = np.random.default_rng(61); im = Image.fromarray(o); d = ImageDraw.Draw(im); c = [rgb(x) for x in P[pal]]
+    for _ in range(int(R / 5)):
+        a, k, fase = g.uniform(0, 2 * PI), np.sqrt(g.uniform(0, .75)), g.uniform(0, 1); t = (i / n + fase) % 1; x, y = W / 2 + np.cos(a) * k * R, H / 2 + np.sin(a) * k * R * CHAO; z = 1 + 3.2 * t
+        if t < .86: d.ellipse([x - z, y - z, x + z, y + z], fill=c[3], outline=c[1]); d.point([(x - z / 2, y - z / 2)], fill=c[5])
+        else: d.ellipse([x - z - 1, y - z * .6, x + z + 1, y + z * .6], outline=c[4])
+    return im
+def bolhas(i, n):
+    g = np.random.default_rng(67); im, d = tela(38, 50); c = [rgb(x) for x in P['veneno']]
+    for _ in range(9):
+        x, fase, z = g.uniform(6, 32), g.uniform(0, 1), g.uniform(1.6, 3.4); t = (i / n + fase) % 1; y = 46 - 40 * t; z *= 1 - t * .5; x += np.sin(t * 9 + fase * 7) * 2.5
+        d.ellipse([x - z, y - z, x + z, y + z], fill=c[3 if t < .6 else 2], outline=c[0]); d.point([(x - z / 2, y - z / 2)], fill=c[5])
+    return im
+def osso():
+    im, d = tela(26, 26); c, b = rgb('#e9e2c8'), rgb('#4a4136')
+    d.line([(6, 13), (19, 13)], fill=b, width=6)
+    for x, y in ((5, 10), (5, 16), (20, 10), (20, 16)): d.ellipse([x - 3, y - 3, x + 3, y + 3], fill=c, outline=b)
+    d.line([(6, 13), (19, 13)], fill=c, width=4); return im
+def lagrima(i, n):
+    im, d = tela(18, 40); c = [rgb(x) for x in P['agua']]; y = 28 + (i % 2); d.polygon([(9, 2 + i % 3), (15, y), (9, 38), (3, y)], fill=c[2], outline=c[0]); d.ellipse([3, 24, 15, 37], fill=c[3], outline=c[1]); d.ellipse([5, 27, 9, 32], fill=c[5]); return im
+poe('venom', [cometa(46, 24, 12, 7, 28, i, 8, 'veneno') for i in range(8)]); poe('hex', [cometa(56, 30, 14, 8.6, 36, i, 8, 'sombra') for i in range(8)]); poe('tide', [cometa(60, 36, 14, 11, 40, i, 8, 'agua') for i in range(8)])
+for nome, R, n, pal in (('pop-venom', 17, 8, 'veneno'), ('blast-venom', 46, 11, 'veneno'), ('pop-tide', 17, 8, 'agua'), ('blast-tide', 50, 11, 'agua')): poe(nome, explosao(R, n, pal, 0))
+poe('pool', [poca(62, i, 12, 'veneno') for i in range(12)]); poe('puddle', [poca(50, i, 12, 'agua') for i in range(12)]); poe('poisoned', [bolhas(i, 10) for i in range(10)])
+poe('bone', [gira(osso(), k * 45, 30) for k in range(8)]); poe('tear', [lagrima(i, 4) for i in range(4)]); poe('webbed', [rede(17, 1)])
+for nome, R, pal, forma in (('rune-venom', 62, 'veneno', 6), ('rune-tide', 60, 'agua', 6), ('cast-venom', 26, 'veneno', 3), ('cast-tide', 34, 'agua', 3)): poe(nome, [runas(R, i, 12, pal, forma) for i in range(12)])
+poe('gather-venom', reune(10, 'veneno')); poe('gather-shadow', reune(10, 'sombra')); poe('gather-tide', reune(10, 'agua'))
 
 if __name__ == '__main__':
     dest = sys.argv[1]; os.makedirs(dest, exist_ok=True); fr = []

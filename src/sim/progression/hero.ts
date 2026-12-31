@@ -46,6 +46,8 @@ export interface HeroState {
 export interface HeroStats {
   maxHp: number; maxMana: number; manaRegen: number; power: number; defense: number;
   crit: number; critDamage: number; haste: number; speed: number; dodge: number; cooldown: number; find: number;
+  /** Elementos da arma na mão, e quanto do veneno e do fogo a roupa segura. */
+  flame: number; frost: number; venom: number; storm: number; ward: number;
   attributes: Attributes;
   effects: ReadonlySet<UniqueEffect>;
 }
@@ -96,6 +98,7 @@ export function derive(pd: PlayerDef, level: number, points: Attributes, gear: G
     dodge: Math.min(CAPS.dodge, e('agi') * PER_POINT.agi.dodge + got('dodge')),
     cooldown: Math.min(CAPS.cooldown, got('cooldown')),
     find: Math.min(CAPS.find, e('luk') * PER_POINT.luk.find + got('find')),
+    flame: got('flame'), frost: got('frost'), venom: got('venom'), storm: got('storm'), ward: Math.min(CAPS.ward, got('ward')),
     attributes, effects,
   };
 }

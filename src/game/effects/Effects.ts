@@ -13,6 +13,13 @@ const TOP = 80000;
 const FLOOR = -1.5;
 /** Lentidão que vem do frio ou do tempo parado mostra gelo nos pés. */
 export const COLD = /^staff|^bow\.frost|^book\.time/;
+/** Lentidão que vem de teia mostra a teia nos pés. */
+const WEB = /^(spider|widow)\.web/;
+/** O que cai do alto ou ferve no chão e precisa de aviso: cor de dentro e da borda. */
+const WARN: Record<string, { fill: number; edge: number; core: number }> = {
+  ember: { fill: 0xc2432c, edge: 0xffd9b0, core: 0xe0603a }, venomPool: { fill: 0x3f8a2a, edge: 0xe6ffb0, core: 0x9bd63f },
+  tear: { fill: 0x1d6a7a, edge: 0xd8fff4, core: 0x55c4c8 }, boneRain: { fill: 0xc2432c, edge: 0xffe9c8, core: 0xe0603a },
+};
 const rand = Phaser.Math.FloatBetween;
 
 /** Preparação de cada habilidade: círculo sob os pés e energia que se junta na arma. */
@@ -28,6 +35,7 @@ const CASTS: Record<string, { circle?: string; gather?: string }> = {
   phalanxCast: { circle: 'cast-gold' }, plantSpear: { circle: 'cast-gold' }, dragon: { circle: 'cast-fire', gather: 'gather-fire' }, hurl: { gather: 'gather-wind' },
   crank: { gather: 'gather-wind' }, fuse: { gather: 'gather-fire' }, ballista: { circle: 'cast-gold', gather: 'gather-fire' },
   inkCast: { circle: 'cast-arcane' }, abyssCast: { circle: 'cast-shadow', gather: 'gather-arcane' }, bloodCast: { circle: 'cast-blood', gather: 'gather-fire' }, timeCast: { circle: 'cast-ice', gather: 'gather-ice' }, eclipseCast: { circle: 'cast-shadow', gather: 'gather-arcane' },
+  venomCast: { circle: 'cast-venom', gather: 'gather-venom' }, hexCast: { circle: 'cast-shadow', gather: 'gather-shadow' }, tideCast: { circle: 'cast-tide', gather: 'gather-tide' },
 };
 /** Projéteis: animação, luz em volta, faíscas do rastro e o que aparece ao acertar. */
 const BOLTS: Record<string, { sprite?: string; tint?: number; light?: number; size?: number; embers?: boolean; pop: string; /** Gira sozinho, sem apontar para onde vai. */ free?: boolean; /** Rente ao chão. */ low?: boolean; ms?: number }> = {
@@ -39,6 +47,7 @@ const BOLTS: Record<string, { sprite?: string; tint?: number; light?: number; si
   knife: { pop: 'hit' }, hammer: { free: true, light: 0xffce55, size: 120, pop: 'crit' }, shockwave: { low: true, pop: 'rocks', ms: 360 }, javelin: { light: 0xa3b9d9, size: 110, pop: 'crit' },
   quarrel: { pop: 'hit' }, heavyQuarrel: { light: 0xa3b9d9, size: 110, pop: 'crit' }, shard: { pop: 'hit' }, net: { free: true, pop: 'hit' }, ricochet: { light: 0x5b9cf5, size: 90, pop: 'pop-storm' }, ballista: { light: 0xff8a35, size: 260, embers: true, pop: 'pop-fire' },
   glyph: { free: true, light: 0xa04be0, size: 80, pop: 'pop-arcane', ms: 700 }, drain: { light: 0xd8353a, size: 110, pop: 'pop-blood' }, devourer: { free: true, light: 0xa04be0, size: 260, pop: 'blast-arcane', ms: 600 },
+  venom: { light: 0x9bd63f, size: 100, pop: 'pop-venom' }, web: { sprite: 'net', tint: 0xffffff, free: true, pop: 'webbed' }, hex: { light: 0x8a5fd0, size: 130, pop: 'pop-shadow' }, tide: { light: 0x3a938f, size: 120, pop: 'pop-tide' },
 };
 
 interface Label { t: Phaser.GameObjects.Text; age: number; vx: number; x: number; y: number; big: boolean }
@@ -250,6 +259,21 @@ export class Effects {
         s.play('meteor', x, y, { ms: 260, loop: true, life: fall, delay: Math.max(0, wait - fall), rot, originX: 0.72, scale: 1.2, depth: TOP - 1, at });
         break;
       }
+      case 'venomPool': {
+        rune('rune-venom', 62, 0.6);
+        const e = a.def.effect, wait = e.kind === 'area' ? e.delayMs : 0;
+        fx.push(s.play('pool', x, y, { ms: 1500, loop: true, delay: wait, fadeIn: 200, fadeOut: 450, depth: FLOOR + 0.1, scale: a.radius / 124 }));
+        break;
+      }
+      case 'tear': case 'boneRain': {
+        if (a.visual === 'tear') rune('rune-tide', 60, 0.55);
+        const e = a.def.effect, wait = e.kind === 'area' ? e.delayMs : 0, fall = 300;
+        for (let i = 0; i < (a.visual === 'tear' ? 1 : 5); i++) {
+          const ox = i ? rand(-0.6, 0.6) * a.radius : 0, oy = i ? rand(-0.6, 0.6) * a.radius * GROUND_FLAT : 0;
+          s.play(a.visual === 'tear' ? 'tear' : 'bone', x, y, { ms: 260, loop: true, life: fall, delay: Math.max(0, wait - fall) + i * 14, scale: a.visual === 'tear' ? 1.6 : 1, depth: TOP - 1, at: (k) => ({ x: x + ox, y: y + oy - 12 - 520 * (1 - k) }) });
+        }
+        break;
+      }
       case 'nova': s.play('rune-nova', x, y, { ms: 1600, loop: true, life: 900, fadeOut: 500, depth: FLOOR }); break;
       case 'smoke': fx.push(s.play('smoke', x, y - 12, { ms: 1500, loop: true, fadeIn: 180, fadeOut: 500, depth: y + a.radius * 0.4, alpha: 0.8, scale: a.radius / 130 })); break;
       case 'tremor': for (let i = 0; i < 6; i++) fx.push(s.play('crack', x, y, { ms: 1000, loop: true, phase: i / 6, rot: i * 1.047, originX: 0, depth: FLOOR, scale: a.radius / 215, fadeOut: 400 })); break;
@@ -300,6 +324,15 @@ export class Effects {
         s.play('blast-fire', at.x, at.y - 22, { ms: 520, depth: at.y + 60, scale: radius / 88 }); s.play('scorch', at.x, at.y, { life: 2200, fadeOut: 900, depth: FLOOR - 0.1, scale: radius / 175 });
         this.embers.explode(16, at.x, at.y - 16);
         break;
+      case 'venomPool':
+        if (first) { s.play('blast-venom', at.x, at.y - 18, { ms: 420, depth: at.y + 40, scale: radius / 125, alpha: 0.8 }); this.ring(at.x, at.y - 10, radius * 2.2, 260, 0x9bd63f); }
+        else { const p = spot(0.7); s.play('pop-venom', p.x, p.y - 8, { ms: 360, scale: 0.7, depth: p.y }); }
+        break;
+      case 'tear':
+        s.play('puddle', at.x, at.y, { ms: 1200, loop: true, life: 900, fadeOut: 600, depth: FLOOR + 0.1, scale: radius / 110 });
+        s.play('blast-tide', at.x, at.y - 24, { ms: 420, depth: at.y + 50, scale: radius / 125, alpha: 0.85 }); this.ring(at.x, at.y - 14, radius * 2.4, 280, 0xbfeedd);
+        break;
+      case 'boneRain': for (let i = 0; i < 4; i++) { const p = spot(0.7); s.play('bone', p.x, p.y - 4, { ms: 1e6, phase: rand(0, 1), loop: true, life: 700, fadeOut: 400, depth: p.y }); this.puff(p.x, p.y, 3); } break;
       case 'nova': s.play('nova', at.x, at.y - 28, { ms: 900, depth: at.y - 40, scale: radius / 150 }); this.ring(at.x, at.y - 20, radius * 2.2, 300, 0x9be0f5); break;
       case 'storm': {
         const p = first ? at : spot(0.7);
@@ -473,8 +506,10 @@ export class Effects {
       if (a.state === 'dead') continue;
       if (a.burn) keep(a, 'flame', -6, 8, 1.15);
       if (a.slow && COLD.test(a.slow.by)) keep(a, 'frost-feet', 6, 7);
+      else if (a.slow && WEB.test(a.slow.by)) keep(a, 'webbed', 2, 4, Math.max(1, a.radius / 18));
       else if (a.slow?.scale === 0) keep(a, 'chain', 0, 7, 0.45);
       if (a.bleed) keep(a, 'bleed', -26, 60);
+      if (a.poison) keep(a, 'poisoned', -40, 62);
       if (a.exposed) keep(a, 'exposed', -92, 95);
       else if (a.weak) keep(a, 'weak', -92, 95);
       if (a.stunned) keep(a, 'stun', -78, 90);
@@ -485,10 +520,11 @@ export class Effects {
   /** O círculo do que vai cair enche até a hora da queda. */
   private drawMeteorFill(): void {
     for (const { area: a } of this.areas.values()) {
-      if ((a.visual !== 'meteor' && a.visual !== 'ember') || a.def.effect.kind !== 'area' || a.ticksDone > 0) continue;
-      if (a.visual === 'ember') this.telegraph.fillStyle(0xc2432c, 0.24).fillEllipse(a.pos.x, a.pos.y, a.radius * 2, a.radius * 2 * GROUND_FLAT).lineStyle(2.5, 0xffd9b0, 0.8).strokeEllipse(a.pos.x, a.pos.y, a.radius * 2, a.radius * 2 * GROUND_FLAT);
+      const look = WARN[a.visual];
+      if ((a.visual !== 'meteor' && !look) || a.def.effect.kind !== 'area' || a.ticksDone > 0) continue;
+      if (look) this.telegraph.fillStyle(look.fill, 0.24).fillEllipse(a.pos.x, a.pos.y, a.radius * 2, a.radius * 2 * GROUND_FLAT).lineStyle(2.5, look.edge, 0.8).strokeEllipse(a.pos.x, a.pos.y, a.radius * 2, a.radius * 2 * GROUND_FLAT);
       const d = a.radius * 2 * Math.min(1, a.ageMs / a.def.effect.delayMs);
-      this.telegraph.fillStyle(0xe0603a, 0.28).fillEllipse(a.pos.x, a.pos.y, d, d * GROUND_FLAT);
+      this.telegraph.fillStyle(look?.core ?? 0xe0603a, 0.28).fillEllipse(a.pos.x, a.pos.y, d, d * GROUND_FLAT);
     }
   }
 

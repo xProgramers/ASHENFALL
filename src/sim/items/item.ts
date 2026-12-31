@@ -1,5 +1,5 @@
 import type { ItemKind, RarityId, SlotId, WeaponId } from '../../shared/types';
-import { AFFIX_POOL, AFFIXES, AFFIX_ROLL, ITEM_GROWTH, MAIN, MAIN_ROLL, PITY, RARITY, type AffixId } from '../../data/balance/items';
+import { AFFIX_POOL, AFFIXES, ELEMENTS, AFFIX_ROLL, ITEM_GROWTH, MAIN, MAIN_ROLL, PITY, RARITY, type AffixId } from '../../data/balance/items';
 import { ITEM_BASES, type ItemBase } from '../../data/items/bases';
 import { UNIQUES, type UniqueDef } from '../../data/items/uniques';
 import { RARITIES, WEAPON_IDS } from '../../shared/types';
@@ -62,12 +62,26 @@ export function rollRarity(rng: Rng, find: number, drought: number, min: RarityI
   return pick(rng, RARITIES.slice(from).map((r) => [r, RARITY[r].weight * (r === 'common' ? 1 : 1 + find) * (r === 'epic' || r === 'legendary' ? luck : 1)] as const));
 }
 
+const affixFrom = (id: AffixId): number => { const a = AFFIXES[id]; return 'from' in a ? a.from : 1; };
+export const isElement = (id: AffixId): boolean => (ELEMENTS as readonly string[]).includes(id);
+
+/** Entre os lendários da peça que já podem cair neste nível, um qualquer. */
+function pickUnique(rng: Rng, kind: ItemKind, level: number): UniqueDef | undefined {
+  const all = Object.values(UNIQUES).filter((u) => u.kind === kind && (u.from ?? 1) <= level);
+  return all.length > 1 ? all[Math.floor(rng.next() * all.length)] : all[0];
+}
+
 export function rollItem(rng: Rng, uid: number, kind: ItemKind, level: number, rarity: RarityId): Item {
   const around = (v: number) => Math.round(rng.range(1 - v, 1 + v) * 1000) / 1000;
-  const unique = rarity === 'legendary' ? Object.values(UNIQUES).find((u) => u.kind === kind) : undefined;
+  const unique = rarity === 'legendary' ? pickUnique(rng, kind, level) : undefined;
   const all = Object.values(ITEM_BASES).filter((b) => b.kind === kind && b.from <= level);
   const best = Math.max(...all.map((b) => b.from)), base = pick(rng, all.filter((b) => b.from === best).map((b) => [b, 1] as const));
-  const pool = [...AFFIX_POOL[kind]], affixes: Item['affixes'] = [];
-  for (let n = RARITY[rarity].affixes; n > 0 && pool.length; n--) affixes.push({ id: pool.splice(Math.floor(rng.next() * pool.length), 1)[0] as AffixId, roll: around(AFFIX_ROLL) });
+  let pool = AFFIX_POOL[kind].filter((a) => affixFrom(a) <= level);
+  const affixes: Item['affixes'] = [];
+  for (let n = RARITY[rarity].affixes; n > 0 && pool.length; n--) {
+    const id = pool.splice(Math.floor(rng.next() * pool.length), 1)[0] as AffixId;
+    if (isElement(id)) pool = pool.filter((a) => !isElement(a));
+    affixes.push({ id, roll: around(AFFIX_ROLL) });
+  }
   return { uid, base: base.id, rarity, level, main: around(MAIN_ROLL), affixes, ...(unique ? { unique: unique.id } : {}) };
 }

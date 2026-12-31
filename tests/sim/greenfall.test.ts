@@ -94,10 +94,10 @@ describe('comportamento dos inimigos', () => {
   });
 });
 
-describe('Sir Aldric', () => {
+describe.each(['aldric', 'morvana'])('chefe %s', (boss) => {
   it('três fases, cada uma com a fala e o golpe de abertura', () => {
     const r = new Rig(); immortal(r);
-    const b = foe(r, 'aldric', 220);
+    const b = foe(r, boss, 220);
     r.run(1500);
     expect(b.phase).toBe(0);
     for (const [i, p] of (b.def.phases ?? []).entries()) {
@@ -112,12 +112,12 @@ describe('Sir Aldric', () => {
   });
 
   it('todo golpe dá tempo de reagir', () => {
-    const e = createGameData().enemies.aldric;
+    const e = createGameData().enemies[boss];
     for (const { action: a } of e?.attacks ?? []) expect(a.windupMs, a.id).toBeGreaterThanOrEqual(600);
   });
 
   it('se o jogador morre, volta para o lugar e se refaz por completo', () => {
-    const r = new Rig(), b = foe(r, 'aldric', 200);
+    const r = new Rig(), b = foe(r, boss, 200);
     r.run(500);
     b.actor.hp = b.actor.maxHp * 0.2;
     r.run(300);

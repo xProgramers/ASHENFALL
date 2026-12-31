@@ -48,15 +48,24 @@ export const AFFIXES = {
   speed: { name: 'Velocidade de movimento', suffix: 'do Viajante', value: 0.03, perLevel: 0 },
   dodge: { name: 'Recarga da esquiva', suffix: 'da Sombra', value: 0.08, perLevel: 0 },
   find: { name: 'Sorte no saque', suffix: 'do Saqueador', value: 0.08, perLevel: 0 },
+  // Elementos: só em armas, no máximo um por arma, e só a partir de Mourning. Valem para os ataques básicos.
+  flame: { name: 'Fogo', suffix: 'das Cinzas', value: 0.16, perLevel: 0, from: 21 },
+  frost: { name: 'Gelo', suffix: 'da Geada', value: 0.2, perLevel: 0, from: 21 },
+  venom: { name: 'Veneno', suffix: 'da Víbora', value: 0.07, perLevel: 0, from: 21 },
+  storm: { name: 'Raio', suffix: 'da Tempestade', value: 0.3, perLevel: 0, from: 21 },
+  ward: { name: 'Resistência a veneno e fogo', suffix: 'do Exorcista', value: 0.15, perLevel: 0, from: 21 },
 } as const;
+export const ELEMENTS = ['flame', 'frost', 'venom', 'storm'] as const;
+/** Quanto dura cada elemento, e a chance do raio. */
+export const ELEMENT = { flame: { ms: 2000 }, frost: { ms: 1500 }, venom: { ms: 4000 }, storm: { chance: 0.15 } } as const;
 export type AffixId = keyof typeof AFFIXES;
 
 const ATTR = ['str', 'dex', 'int', 'vit', 'agi', 'luk'] as const;
-const PHYSICAL = [...ATTR, 'damage', 'crit', 'critDamage', 'haste'] as const, MAGIC = [...ATTR, 'damage', 'crit', 'manaRegenPct', 'cooldown'] as const;
+const PHYSICAL = [...ATTR, 'damage', 'crit', 'critDamage', 'haste', ...ELEMENTS] as const, MAGIC = [...ATTR, 'damage', 'crit', 'manaRegenPct', 'cooldown', ...ELEMENTS] as const;
 /** O que cada peça pode ter. Os bônus fortes ficam em poucas peças, para não se somarem em todas. */
 export const AFFIX_POOL: Record<ItemKind, readonly AffixId[]> = {
   sword: PHYSICAL, dagger: PHYSICAL, hammer: PHYSICAL, spear: PHYSICAL, bow: PHYSICAL, crossbow: PHYSICAL, staff: MAGIC, book: MAGIC,
-  helmet: [...ATTR, 'hpPct', 'defensePct', 'cooldown', 'manaPct'], chest: [...ATTR, 'hpPct', 'defensePct', 'manaPct'],
-  gloves: [...ATTR, 'damage', 'crit', 'haste', 'defensePct'], pants: [...ATTR, 'hpPct', 'defensePct', 'dodge'], boots: [...ATTR, 'speed', 'dodge', 'defensePct'],
-  ring: [...ATTR, 'damage', 'crit', 'critDamage', 'find', 'manaRegenPct'], amulet: [...ATTR, 'damage', 'hpPct', 'cooldown', 'find', 'manaPct'],
+  helmet: [...ATTR, 'hpPct', 'defensePct', 'cooldown', 'manaPct'], chest: [...ATTR, 'hpPct', 'defensePct', 'manaPct', 'ward'],
+  gloves: [...ATTR, 'damage', 'crit', 'haste', 'defensePct'], pants: [...ATTR, 'hpPct', 'defensePct', 'dodge'], boots: [...ATTR, 'speed', 'dodge', 'defensePct', 'ward'],
+  ring: [...ATTR, 'damage', 'crit', 'critDamage', 'find', 'manaRegenPct'], amulet: [...ATTR, 'damage', 'hpPct', 'cooldown', 'find', 'manaPct', 'ward'],
 };

@@ -1,21 +1,24 @@
-/** Relatório das lutas de Greenfall, cada inimigo no nível em que aparece. Rodar: npm run balance */
+/** Relatório das lutas de cada região, cada inimigo no nível em que aparece. Rodar: npm run balance */
 import { writeFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { createGameData } from '../../src/data';
 import { WEAPON_IDS } from '../../src/shared/types';
 import { duel, type Fight } from './bot';
 
-const LEVELS: Record<string, number> = { slime: 2, goblin: 5, 'goblin-captain': 7, boar: 8, wolf: 10, 'wolf-alpha': 12, 'slime-spitter': 12, bandit: 12, 'bandit-archer': 13, 'bandit-shield': 16, 'bandit-collector': 14, 'slime-mother': 15, aldric: 20 };
+const REGIONS: Record<string, { name: string; levels: Record<string, number> }> = {
+  greenfall: { name: 'Greenfall', levels: { slime: 2, goblin: 5, 'goblin-captain': 7, boar: 8, wolf: 10, 'wolf-alpha': 12, 'slime-spitter': 12, bandit: 12, 'bandit-archer': 13, 'bandit-shield': 16, 'bandit-collector': 14, 'slime-mother': 15, aldric: 20 } },
+  mourning: { name: 'Mourning', levels: { 'bog-toad': 22, 'bog-spider': 24, 'web-spinner': 25, 'toad-king': 24, drowned: 27, bonewalker: 29, 'bone-archer': 29, 'bog-witch': 31, ferryman: 30, urda: 32, widow: 34, 'bone-guard': 38, 'bone-captain': 37, morvana: 40 } },
+};
 /** Metas do documento de visão, em segundos. */
 const GOAL = { normal: [3, 5], elite: [15, 25], boss: [120, 240] } as const;
 const data = createGameData(), fmt = (n: number, d = 1) => n.toFixed(d).replace('.', ',');
 
-it('duração das lutas', () => {
-  const out = ['# Lutas de Greenfall', '', 'Gerado por `npm run balance`. Um jogador automático do mesmo nível, com peças incomuns, que desvia de 70% dos golpes avisados. Os inimigos comuns são medidos em sequências de seis, sem descanso. A duração é a média das vitórias.', '', '| Inimigo | Nível | Arma | Segundos | Vitórias | Vida perdida | Poções |', '| --- | --- | --- | --- | --- | --- | --- |'];
+it.concurrent.each(Object.entries(REGIONS))('duração das lutas: %s', (region, { name, levels }) => {
+  const out = [`# Lutas de ${name}`, '', 'Gerado por `npm run balance`. Um jogador automático do mesmo nível, com peças incomuns, que desvia de 70% dos golpes avisados. Os inimigos comuns são medidos em sequências de seis, sem descanso. A duração é a média das vitórias.', '', '| Inimigo | Nível | Arma | Segundos | Vitórias | Vida perdida | Poções |', '| --- | --- | --- | --- | --- | --- | --- |'];
   const wrong: string[] = [];
   // Só as vitórias têm duração: uma derrota contada como zero segundo puxava a média para baixo.
   const secs = (f: Fight[]) => { const won = f.filter((x) => x.win); return won.length ? fmt(won.reduce((s, x) => s + x.seconds, 0) / won.length) : 'sem vitória'; };
-  for (const [id, level] of Object.entries(LEVELS)) {
+  for (const [id, level] of Object.entries(levels)) {
     const e = data.enemies[id];
     if (!e) throw new Error(id);
     const runs = e.rank === 'normal' ? 10 : 12, all: Fight[] = [];
@@ -29,5 +32,5 @@ it('duração das lutas', () => {
   }
   console.log(out.join('\n'));
   expect(wrong).toEqual([]);
-  writeFileSync('docs/lutas-greenfall.md', `${out.join('\n')}\n`);
-}, 60000);
+  writeFileSync(`docs/lutas-${region}.md`, `${out.join('\n')}\n`);
+}, 90000);

@@ -4,7 +4,7 @@ import type { GameData } from '../../data';
 import type { ActionDef, EffectDef, EnemyDef } from '../../data/schema';
 import { Rng } from '../../shared/rng';
 import { angleDiff, angleTo, dist, groundDist } from '../../shared/math';
-import type { Actor, Area, Drop, DropContent, PlayerCommand, Projectile, SimEvent } from '../types';
+import type { Actor, Area, BiteKind, Drop, DropContent, PlayerCommand, Projectile, SimEvent } from '../types';
 import { CollisionWorld, segmentCircle } from './collision';
 import { Navigator } from './Navigator';
 import { setState } from '../combat/states';
@@ -23,7 +23,7 @@ import { QuestLog } from '../quests/QuestLog';
 import { DOCUMENTS } from '../../data/world/documents';
 import { QUESTS, type QuestDef } from '../../data/world/quests';
 import { MAX_LEVEL } from '../../data/balance/progression';
-import { BAG_SIZE, DROP_LIFE_MS } from '../../data/balance/items';
+import { BAG_SIZE, DROP_LIFE_MS, ELEMENT } from '../../data/balance/items';
 import { ASCENSION, ECHO, ECHO_POOL, EXTRA_BAG, hasPerk, WEAPON_MASTER, type AscensionPerk } from '../../data/balance/ascension';
 import { STACKS, type PotionId } from '../../data/items/bases';
 import { UNIQUE, type UniqueEffect } from '../../data/items/uniques';
@@ -42,7 +42,7 @@ const PLAYER_SPACING = 1.3;
 const BODY_OFFSETS = [-22, -4, 14] as const;
 /** Fração do empurrão perdida por segundo (decaimento exponencial). */
 const KNOCK_DECAY = 9;
-const BURN_TICK_MS = 500, BLEED_TICK_MS = 500, MAX_WOUNDS = 5;
+const BURN_TICK_MS = 500, BLEED_TICK_MS = 500, POISON_TICK_MS = 1000, MAX_WOUNDS = 5;
 /** Atacar de fora deste ângulo (para cada lado da frente do alvo) é atacar pelas costas. */
 const BACK_ANGLE = 2;
 /** Alcance do salto do raio, e velocidade da nuvem que persegue o alvo (unidades/s). */
@@ -313,6 +313,7 @@ export class World {
     if (!this.inventory.takeStack(id)) return deny('empty');
     this.potionCooldown.set(id, def.cooldownMs);
     this.healing.push({ restores: def.restores, perMs: (max * def.share) / def.ms, leftMs: def.ms });
+    if (def.restores === 'hp') p.poison = null;
     this.emit({ type: 'potion', id });
     return true;
   }
@@ -624,15 +625,19 @@ export class World {
     if (source.kind === 'player' && def.manaCost === 0) this.mana = Math.min(this.maxMana, this.mana + pd.manaOnHit);
 
     if (t.hp === 0) { this.kill(t, angle, e.knockback); return; }
-    if (basic && mine.effects.has('emberHits')) this.ignite(t, mine.power * UNIQUE.emberHits.damage, UNIQUE.emberHits.ms, weapon);
+    if (basic) { this.elements(t, mine, weapon); if (t.hp === 0) return; }
+    if (mine && crit && mine.effects.has('critFreeze')) t.slow = { scale: 1 - (foe?.def.poise ?? 1), leftMs: UNIQUE.critFreeze.ms, by: 'staff.freeze' };
     if (targetIsPlayer) {
       if (melee && this.boost('thorns') > 0) this.bite(melee, 'thorns', this.stats.power * this.boost('thorns'), this.arsenal.current);
       if (absorbed) return;
       if (blocked) this.push(t, angle, e.knockback * 0.35);
       else {
-        this.stagger(t, pd.hitStaggerMs, angle, e.knockback, false); t.invulnerableMs = pd.hitGraceMs;
+        // Poça e nuvem ferem sem interromper, e sem dar o respiro que um golpe dá.
+        if (e.staggerMs > 0) { this.stagger(t, pd.hitStaggerMs, angle, e.knockback, false); t.invulnerableMs = pd.hitGraceMs; }
+        if (e.pull) this.drag(t, source.pos, e.pull, source.radius + t.radius + 14);
         if (e.slow) t.slow = { scale: e.slow.scale, leftMs: e.slow.ms, by: def.id };
-        if (e.burn) this.ignite(t, source.power * e.burn.damage, e.burn.ms, null);
+        if (e.burn) this.ignite(t, source.power * e.burn.damage * (1 - this.stats.ward), e.burn.ms, null);
+        if (e.poison && !this.has('antivenom')) this.dose(t, source.power * e.poison.damage * (1 - this.stats.ward), e.poison.ms, null);
       }
     } else {
       const brain = foe;
@@ -654,6 +659,17 @@ export class World {
       else this.push(t, angle, e.knockback * 0.3 * poise);
       if (e.pull) this.drag(t, center, e.pull * poise, center === source.pos ? source.radius + t.radius + 14 : 10);
     }
+  }
+
+  /** O que a arma carrega entra só pelos golpes básicos: não multiplica habilidades. */
+  private elements(t: Actor, mine: HeroStats, weapon: WeaponId | null): void {
+    const { power, effects } = mine;
+    if (effects.has('emberHits')) this.ignite(t, power * UNIQUE.emberHits.damage, UNIQUE.emberHits.ms, weapon);
+    if (effects.has('venomHits')) this.dose(t, power * UNIQUE.venomHits.damage, UNIQUE.venomHits.ms, weapon);
+    if (mine.flame > 0) this.ignite(t, power * mine.flame, ELEMENT.flame.ms, weapon);
+    if (mine.venom > 0) this.dose(t, power * mine.venom, ELEMENT.venom.ms, weapon);
+    if (mine.frost > 0 && !(t.slow && t.slow.scale < 1 - mine.frost)) t.slow = { scale: 1 - mine.frost * (this.enemies.get(t.id)?.def.poise ?? 1), leftMs: ELEMENT.frost.ms, by: 'staff.edge' };
+    if (mine.storm > 0 && this.rng.next() < ELEMENT.storm.chance) this.bite(t, 'shock', power * mine.storm, weapon);
   }
 
   /** Vantagem de posição: pelas costas, ou na ponta da arma. */
@@ -681,7 +697,7 @@ export class World {
   }
 
   /** Dano que não vem de um golpe: sangue, feridas rasgadas, espinhos. */
-  private bite(t: Actor, kind: 'bleed' | 'rend' | 'thorns', power: number, weapon: WeaponId | null): void {
+  private bite(t: Actor, kind: BiteKind, power: number, weapon: WeaponId | null): void {
     if (t.state === 'dead') return;
     const k = 50 + 10 * this.player.level, amount = Math.max(1, Math.round(power * (k / (k + t.defense)) * (1 + (t.exposed?.damage ?? 0))));
     this.hurt(t, amount, weapon);
@@ -697,6 +713,7 @@ export class World {
     if (s.effects.has('stunPower') && t.stunned) k += UNIQUE.stunPower.damage;
     if (s.effects.has('opener') && t.hp > t.maxHp * UNIQUE.opener.above) k += UNIQUE.opener.damage;
     if (s.effects.has('crowdHeart')) k += Math.min(UNIQUE.crowdHeart.max, UNIQUE.crowdHeart.perFoe * this.targetsOf(p).filter((f) => dist(f.pos, p.pos) <= UNIQUE.crowdHeart.range).length);
+    if (s.effects.has('predator') && (t.burn || t.poison || t.slow || t.bleed)) k += UNIQUE.predator.damage;
     if (s.effects.has('lastFlame') && p.hp < p.maxHp * UNIQUE.lastFlame.below) k += UNIQUE.lastFlame.damage;
     return k;
   }
@@ -718,23 +735,50 @@ export class World {
     t.burn = { perTick: Math.max(perTick, t.burn?.perTick ?? 0), ticksLeft: ticks, nextMs: BURN_TICK_MS, weapon };
   }
 
+  /** Mais uma dose; com cinco no corpo, a nova toma o lugar da mais antiga. */
+  private dose(t: Actor, total: number, ms: number, weapon: WeaponId | null): void {
+    const ticks = Math.max(1, Math.round(ms / POISON_TICK_MS));
+    t.poison ??= { doses: [], nextMs: POISON_TICK_MS, weapon };
+    t.poison.weapon = weapon;
+    t.poison.doses.push({ perTick: total / ticks, ticksLeft: ticks });
+    if (t.poison.doses.length > MAX_WOUNDS) t.poison.doses.shift();
+  }
+
+  private tickPoison(a: Actor): void {
+    const b = a.poison;
+    if (!b) return;
+    if (a.state === 'dead') { a.poison = null; return; }
+    if ((b.nextMs -= STEP_MS) > 0) return;
+    b.nextMs += POISON_TICK_MS;
+    const sum = b.doses.reduce((s, d) => s + d.perTick, 0);
+    b.doses = b.doses.filter((d) => --d.ticksLeft > 0);
+    if (!b.doses.length) a.poison = null;
+    this.sting(a, 'poison', sum, b.weapon);
+  }
+
+  /** Dano que corre por dentro: fogo e veneno. */
+  private sting(a: Actor, type: 'burn' | 'poison', perTick: number, weapon: WeaponId | null): void {
+    const k = 50 + 10 * this.player.level, amount = Math.max(1, Math.round(perTick * (k / (k + a.defense))));
+    this.hurt(a, amount, weapon);
+    if (a.kind === 'player') this.sinceHurtMs = 0;
+    this.enemies.get(a.id)?.onHurt();
+    this.emit({ type, targetId: a.id, amount, pos: { ...a.pos } });
+    if (a.hp === 0) this.kill(a, a.facing + Math.PI, 0);
+  }
+
   private tickStatus(a: Actor): void {
     if (a.slow && (a.slow.leftMs -= STEP_MS) <= 0) a.slow = null;
     if (a.weak && (a.weak.leftMs -= STEP_MS) <= 0) a.weak = null;
     if (a.exposed && (a.exposed.leftMs -= STEP_MS) <= 0) a.exposed = null;
     this.tickBleed(a);
+    this.tickPoison(a);
     const b = a.burn;
     if (!b) return;
     if (a.state === 'dead') { a.burn = null; return; }
     if ((b.nextMs -= STEP_MS) > 0) return;
     b.nextMs += BURN_TICK_MS;
     if (--b.ticksLeft <= 0) a.burn = null;
-    const k = 50 + 10 * this.player.level, amount = Math.max(1, Math.round(b.perTick * (k / (k + a.defense))));
-    this.hurt(a, amount, b.weapon);
-    if (a.kind === 'player') this.sinceHurtMs = 0;
-    this.enemies.get(a.id)?.onHurt();
-    this.emit({ type: 'burn', targetId: a.id, amount, pos: { ...a.pos } });
-    if (a.hp === 0) this.kill(a, a.facing + Math.PI, 0);
+    this.sting(a, 'burn', b.perTick, b.weapon);
   }
 
   private tickBleed(a: Actor): void {
@@ -1144,6 +1188,6 @@ function blankActor(pos: Vec2) {
   return {
     pos: { ...pos }, prev: { ...pos }, vel: { x: 0, y: 0 }, knock: { x: 0, y: 0 }, facing: Math.PI / 2,
     state: 'idle' as const, stateMs: 0, stateDurationMs: 0, action: null, invulnerableMs: 0, hitstopMs: 0, stunned: false, running: false,
-    slow: null, burn: null, bleed: null, weak: null, exposed: null,
+    slow: null, burn: null, poison: null, bleed: null, weak: null, exposed: null,
   };
 }

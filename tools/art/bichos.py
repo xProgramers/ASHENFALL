@@ -197,3 +197,6 @@ def _clipes_quad(id, P):
 
 MODELOS = dict(slime=slime, lobo=lobo, javali=javali)
 CLIPES = dict(slime=clipes_slime, lobo=lambda: _clipes_quad('lobo', dict(cab=4, cau=-6, walk=48, run=104, cai=-45)), javali=lambda: _clipes_quad('javali', dict(cab=8, cau=0, walk=38, run=84, cai=-28)))
+
+import mourning as _m      # aranha e sapo
+MODELOS.update(aranha=_m.aranha, sapo=_m.sapo); CLIPES.update(aranha=_m.clipes_aranha, sapo=_m.clipes_sapo)

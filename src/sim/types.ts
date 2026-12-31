@@ -57,6 +57,8 @@ export interface Actor {
   weak: { damage: number; leftMs: number } | null;
   exposed: { damage: number; leftMs: number } | null;
   burn: { perTick: number; ticksLeft: number; nextMs: number; weapon: WeaponId | null } | null;
+  /** Doses de veneno; cada uma corre por conta própria. */
+  poison: { doses: { perTick: number; ticksLeft: number }[]; nextMs: number; weapon: WeaponId | null } | null;
 }
 
 export interface Projectile {
@@ -86,6 +88,8 @@ export interface Area {
 export type DropContent = { kind: 'coins'; amount: number } | { kind: 'stack'; id: string; amount: number } | { kind: 'item'; item: Item };
 export interface Drop { id: number; /** De onde caiu. */ from: Vec2; pos: Vec2; prev: Vec2; ageMs: number; content: DropContent; /** Já avisou que a mochila está cheia; só tenta de novo quando o jogador se afasta. */ refused: boolean }
 
+export type BiteKind = 'bleed' | 'rend' | 'thorns' | 'shock';
+
 export type SimEvent =
   | { type: 'actionStart'; actorId: number; actionId: string; clip: ClipId }
   | { type: 'actionActive'; actorId: number; actionId: string; angle: number; strike: number }
@@ -102,9 +106,9 @@ export type SimEvent =
   | { type: 'areaStart'; area: Area }
   | { type: 'areaTick'; id: number; visual: string; pos: Vec2; first: boolean }
   | { type: 'areaEnd'; id: number }
-  | { type: 'burn'; targetId: number; amount: number; pos: Vec2 }
-  /** Sangue, espinhos: dano que não vem de um golpe. */
-  | { type: 'bite'; kind: 'bleed' | 'rend' | 'thorns'; targetId: number; amount: number; pos: Vec2 }
+  | { type: 'burn' | 'poison'; targetId: number; amount: number; pos: Vec2 }
+  /** Sangue, espinhos, faísca: dano que não vem de um golpe. */
+  | { type: 'bite'; kind: BiteKind; targetId: number; amount: number; pos: Vec2 }
   | { type: 'beam'; visual: string; from: Vec2; to: Vec2 }
   | { type: 'buff'; id: string; on: boolean }
   | { type: 'ascend'; ascension: number }

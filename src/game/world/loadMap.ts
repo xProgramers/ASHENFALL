@@ -1,7 +1,7 @@
 import type { Ambience, MapDef, Obstacle, SpawnArea, Vec2 } from '../../shared/types';
 import { ART_SCALE, MapError, readTmj, type TmjObject } from './tmj';
 
-const AMBIENCES: readonly Ambience[] = ['vale', 'mata', 'gruta', 'ruinas'];
+const AMBIENCES: readonly Ambience[] = ['vale', 'mata', 'gruta', 'ruinas', 'pantano', 'brenha', 'cripta'];
 
 /** Converte o mapa do Tiled (px de arte) para a definição usada pela simulação (unidades de mundo). */
 export function parseMap(tmj: unknown): MapDef {

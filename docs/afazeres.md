@@ -14,3 +14,5 @@ Pedidos anotados, fora da ordem das etapas. Marcar quando entrar numa versão.
 - [ ] **Arco parado:** no mapa, com o personagem parado, o arco aparece de lado e quase some. Rever a pose de espera.
 - [x] **Greenfall completo** (0.4.0): vila, campos, gruta e forte; moradores, missões, lojas e o primeiro chefe.
 - [x] **Oito armas e ascensão** (0.5.0): martelo, lança, besta, livro e adagas com dez habilidades cada; até cinco ascensões.
+- [x] **Pântanos de Mourning** (0.6.0): segunda região, níveis 20 a 40; veneno, armas elementares e a segunda chefe.
+- [ ] **Terras de Ashkar** (41 a 60), **Montanhas de Vhaldor** (61 a 80) e **Abismo de Nox** (81 a 100), uma versão para cada; depois, o instalador final.

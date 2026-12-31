@@ -222,9 +222,9 @@ def heroi(id):
     # ================= panos
     nc = 34; ang = np.linspace(0, 2 * np.pi, nc, endpoint=False); frente_ = -np.pi / 2
     dA = lambda a: (a - frente_ + np.pi) % (2 * np.pi) - np.pi
-    comp = 34 if not fem else 32; rx0, ry0 = (14.9, 11.0) if not fem else (14.8, 11.2)
+    comp = c.get('saia', 34 if not fem else 32); rx0, ry0 = (14.9, 11.0) if not fem else (14.8, 11.2)
     def saia(a, w):
-        dob_ = 1 + .05 * w * np.cos(a * 9); ab = 8.6 if not fem else 9.4; ab_f = .30 * w + .05; den = 1 - .10 * ss(ab_f + .10, ab_f - .02, abs(dA(a))) * ss(0, .3, w)
+        dob_ = 1 + .05 * w * np.cos(a * 9); ab = c.get('roda', 8.6 if not fem else 9.4); ab_f = .30 * w + .05; den = 1 - .10 * ss(ab_f + .10, ab_f - .02, abs(dA(a))) * ss(0, .3, w)
         L = comp * (1 - .13 * ss(.55, .1, abs(dA(a))) * (w > 0)); return np.array([(rx0 + ab * w) * np.cos(a) * dob_ * den, (ry0 + (ab - .5) * w) * np.sin(a) * dob_ * den + .4, 98 - L * w])
     rs = np.array([[saia(a, w) for w in np.linspace(0, 1, 7)] for a in ang])
     def cor_saia(uv, V):

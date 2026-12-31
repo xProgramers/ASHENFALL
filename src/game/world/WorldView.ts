@@ -3,7 +3,10 @@ import { Ambience } from './ambience';
 import type { Ambience as AmbienceKind } from '../../shared/types';
 import { ART_SCALE, readTmj, type TmjObject } from './tmj';
 
-const TEX = { details: 'world-details', props: 'world-props' } as const;
+/** Cada bioma tem o próprio atlas de objetos e de detalhes; o de Greenfall não leva sufixo. */
+const BIOMES: Record<string, string> = { greenfall: '', mourning: '-pantano' };
+const biomeOf = (map: string) => BIOMES[map.split('-')[0] ?? ''] ?? '';
+const texOf = (map: string) => ({ details: `world-details${biomeOf(map)}`, props: `world-props${biomeOf(map)}` });
 const groundKey = (map: string) => `world-ground-${map}`, waterKey = (map: string) => `world-water-${map}`;
 /** Mapas sem água não têm este arquivo. */
 const DRY = new Set(['greenfall-04']);
@@ -40,23 +43,27 @@ export class WorldView {
       scene.load.image(groundKey(m), `assets/world/ground-${m}.png`);
       if (!DRY.has(m)) scene.load.atlas(waterKey(m), `assets/world/agua-${m}.png`, `assets/world/agua-${m}.json`);
     }
-    scene.load.image(TEX.details, 'assets/world/details.png');
-    scene.load.atlas(TEX.props, 'assets/world/props.png', 'assets/world/props.json');
+    for (const b of new Set(maps.map(biomeOf))) {
+      scene.load.image(`world-details${b}`, `assets/world/details${b}.png`);
+      scene.load.atlas(`world-props${b}`, `assets/world/props${b}.png`, `assets/world/props${b}.json`);
+    }
   }
 
   private readonly maps: Phaser.Tilemaps.Tilemap[] = [];
   private readonly props: Prop[] = [];
   private readonly ambience: Ambience;
+  private readonly tex: ReturnType<typeof texOf>;
   private readonly view = new Phaser.Geom.Rectangle();
   private culledAt: { x: number; y: number; w: number } | null = null;
   private time = 0;
 
   constructor(private readonly scene: Phaser.Scene, tmj: unknown, private readonly mapId: string, kind: AmbienceKind) {
     const map = readTmj(tmj);
-    for (const k of [TEX.details, TEX.props, groundKey(mapId), waterKey(mapId)]) if (scene.textures.exists(k)) crispTexture(scene, k);
+    this.tex = texOf(mapId);
+    for (const k of [this.tex.details, this.tex.props, groundKey(mapId), waterKey(mapId)]) if (scene.textures.exists(k)) crispTexture(scene, k);
     const first = (name: string) => map.tilesets.find((t) => t.name === name)?.firstgid ?? 1;
     this.addTiles(map.tileLayers.get('ground'), map.cols, map.tile, groundKey(mapId), first('ground'), DEPTH.ground);
-    this.addTiles(map.tileLayers.get('details'), map.cols, map.tile, TEX.details, first('details'), DEPTH.details);
+    this.addTiles(map.tileLayers.get('details'), map.cols, map.tile, this.tex.details, first('details'), DEPTH.details);
 
     const set = map.tilesets.find((t) => t.name === 'props');
     for (const o of map.objectLayers.get('props') ?? []) {
@@ -91,7 +98,7 @@ export class WorldView {
     const parts = kind === 'arvore' ? [`${name}_tronco`, `${name}_copa`] : [frames[0] ?? name];
     const depth = kind === 'plano' ? DEPTH.flat : y;
     const images = parts.map((frame, i) => {
-      const img = this.scene.add.image(x, y, TEX.props, frame).setOrigin(ax, ay).setScale(ART_SCALE).setDepth(depth + i * 0.01);
+      const img = this.scene.add.image(x, y, this.tex.props, frame).setOrigin(ax, ay).setScale(ART_SCALE).setDepth(depth + i * 0.01);
       img.removeFromDisplayList();
       return img;
     });

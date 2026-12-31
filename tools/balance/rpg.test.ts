@@ -17,8 +17,10 @@ import { scaleEnemy } from '../../src/sim/progression/scaling';
 const data = createGameData(), pd = data.player, goblin = data.enemies.goblin;
 if (!goblin) throw new Error('sem goblin');
 const k = (l: number) => 50 + 10 * l;
-const offense = (h: HeroStats) => h.power * (1 + h.crit * (h.critDamage - 1)) * (1 + h.haste);
-const tough = (h: HeroStats, l: number) => (h.maxHp * (k(l) + h.defense)) / k(l);
+/** Quanto o elemento da arma soma ao dano de quem ataca sem parar: os mesmos pesos da seta de "melhor" na mochila. */
+const element = (h: HeroStats) => 1 + h.flame * 0.25 + h.venom * 0.55 + h.storm * 0.13 + h.frost * 0.15;
+const offense = (h: HeroStats) => h.power * (1 + h.crit * (h.critDamage - 1)) * (1 + h.haste) * element(h);
+const tough = (h: HeroStats, l: number) => ((h.maxHp * (k(l) + h.defense)) / k(l)) * (1 + h.ward * 0.15);
 const strength = (h: HeroStats, l: number) => Math.sqrt(offense(h) * tough(h, l));
 const kindOfSlot = (s: SlotId) => (s === 'ring1' || s === 'ring2' ? 'ring' : s);
 const points = (l: number) => { const n = (l - 1) * 3, a = zeroAttributes(); a.str = Math.round(n * 0.5); a.vit = n - a.str; return a; };

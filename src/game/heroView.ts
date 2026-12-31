@@ -1,7 +1,7 @@
 import { ATTRIBUTES, SLOTS, type AttributeId, type SlotId, type WeaponId } from '../shared/types';
 import { ATTRIBUTE, CAPS } from '../data/balance/attributes';
 import { ASCENSION, PERKS } from '../data/balance/ascension';
-import { AFFIXES, RARITY } from '../data/balance/items';
+import { AFFIXES, ELEMENT, RARITY } from '../data/balance/items';
 import { STACKS } from '../data/items/bases';
 import type { HeroView, ItemView, StackView, StatChange } from '../ui/store';
 import { affixValue, cappedTo, isWeapon, itemName, kindOf, baseOf, mainOf, slotsFor, uniqueOf, worth, type Item } from '../sim/items/item';
@@ -14,7 +14,7 @@ const pct = (v: number) => `${n1.format(v * 100)}%`;
 const MAIN_NAME = { power: 'de poder', defense: 'de defesa', hp: 'de vida', mana: 'de mana' } as const;
 
 /** Linhas da ficha, na ordem em que aparecem. */
-const STATS: { label: string; get: (s: HeroStats) => number; show: (v: number) => string; step: number }[] = [
+const STATS: { label: string; get: (s: HeroStats) => number; show: (v: number) => string; step: number; /** Só aparece na ficha quando não é zero. */ rare?: boolean }[] = [
   { label: 'Poder', get: (s) => s.power, show: (v) => n1.format(v), step: 0.05 },
   { label: 'Vida', get: (s) => s.maxHp, show: (v) => n0.format(v), step: 0.5 },
   { label: 'Defesa', get: (s) => s.defense, show: (v) => n1.format(v), step: 0.05 },
@@ -27,6 +27,11 @@ const STATS: { label: string; get: (s: HeroStats) => number; show: (v: number) =
   { label: 'Recarga das habilidades', get: (s) => -s.cooldown, show: (v) => `${v < 0 ? '−' : ''}${pct(Math.abs(v))}`, step: 0.0005 },
   { label: 'Recarga da esquiva', get: (s) => -s.dodge, show: (v) => `${v < 0 ? '−' : ''}${pct(Math.abs(v))}`, step: 0.0005 },
   { label: 'Sorte no saque', get: (s) => s.find, show: (v) => `+${pct(v)}`, step: 0.0005 },
+  { label: 'Fogo nos golpes', get: (s) => s.flame, show: pct, step: 0.0005, rare: true },
+  { label: 'Gelo nos golpes', get: (s) => s.frost, show: pct, step: 0.0005, rare: true },
+  { label: 'Veneno nos golpes', get: (s) => s.venom, show: pct, step: 0.0005, rare: true },
+  { label: 'Raio nos golpes', get: (s) => s.storm, show: pct, step: 0.0005, rare: true },
+  { label: 'Resistência a veneno e fogo', get: (s) => s.ward, show: pct, step: 0.0005, rare: true },
 ];
 /** Nestas, menos é melhor. */
 const LOWER = new Set(['Recarga das habilidades', 'Recarga da esquiva']);
@@ -41,11 +46,16 @@ const ATTRIBUTE_TEXT: Record<AttributeId, { name: string; text: string }> = {
 };
 
 /** Nota geral, só para a seta de "melhor" e "pior". */
-const score = (s: HeroStats, level: number) => Math.log(s.power * (1 + s.crit * (s.critDamage - 1)) * (1 + s.haste)) + Math.log(s.maxHp * (50 + 10 * level + s.defense)) + s.cooldown * 0.6 + s.speed * 0.5 + Math.log(s.maxMana) * 0.15 + s.find * 0.1 + s.effects.size * 0.08;
+const score = (s: HeroStats, level: number) => Math.log(s.power * (1 + s.crit * (s.critDamage - 1)) * (1 + s.haste)) + Math.log(s.maxHp * (50 + 10 * level + s.defense)) + s.cooldown * 0.6 + s.speed * 0.5 + Math.log(s.maxMana) * 0.15 + s.find * 0.1 + s.effects.size * 0.08 + s.flame * 0.25 + s.frost * 0.15 + s.venom * 0.55 + s.storm * 0.13 + s.ward * 0.15;
 
 function affixLine(i: Item, a: Item['affixes'][number]): string {
   const v = affixValue(a.id, i.level, a.roll), d = AFFIXES[a.id];
   if ((ATTRIBUTES as readonly string[]).includes(a.id)) return `+${v} de ${d.name}`;
+  if (a.id === 'flame') return `Ataques básicos incendeiam: ${pct(v)} do poder em 2 s`;
+  if (a.id === 'venom') return `Ataques básicos envenenam: ${pct(v)} do poder por dose, até 5`;
+  if (a.id === 'frost') return `Ataques básicos deixam o alvo ${pct(v)} mais lento`;
+  if (a.id === 'storm') return `Ataques básicos têm ${pct(ELEMENT.storm.chance)} de chance de soltar um raio: ${pct(v)} do poder`;
+  if (a.id === 'ward') return `−${pct(v)} de dano de veneno e fogo`;
   return a.id === 'dodge' ? `−${pct(v)} na ${d.name.toLowerCase()}` : a.id === 'cooldown' ? `−${pct(v)} na recarga das habilidades` : `+${pct(v)} de ${d.name.toLowerCase()}`;
 }
 
@@ -85,7 +95,7 @@ export function buildHeroView(w: World): HeroView {
     level: p.level, freePoints: w.freePoints, spent: ATTRIBUTES.reduce((s, a) => s + h.spent[a], 0), current, quick: [...w.arsenal.quick], coins: w.inventory.coins, bagSize: w.inventory.size,
     ascension: { count: h.ascension, max: ASCENSION.max, ready: w.canAscend, attributes: ASCENSION.attributes, xp: ASCENSION.xp, perks: PERKS.map(({ name, text }) => ({ name, text })) },
     attributes: ATTRIBUTES.map((id) => { const base = ATTRIBUTE.start + points[id]; return { id, ...ATTRIBUTE_TEXT[id], total: stats.attributes[id], base, gear: stats.attributes[id] - base }; }),
-    stats: STATS.map((s) => ({ label: s.label, value: s.show(s.get(stats)) })),
+    stats: STATS.filter((s) => !s.rare || s.get(stats) > 0).map((s) => ({ label: s.label, value: s.show(s.get(stats)) })),
     gear: Object.fromEntries(SLOTS.flatMap((s) => { const i = gear[s]; return i ? [[s, view(i, true)]] : []; })),
     bag: w.inventory.bag.map((i) => view(i, false)),
     stacks: Object.entries(w.inventory.stacks).flatMap(([id, amount]) => stackView(id, amount)),

@@ -71,6 +71,13 @@ export function duel(o: { enemy: string; level: number; weapon: WeaponId; react:
       if (around) { cmd.move = flee(e.actor.pos.x, e.actor.pos.y); if (act.phaseMs > act.def.windupMs - 200) cmd.dodgePressed = true; }
       else if (act.phaseMs > act.def.windupMs - 170) { cmd.dodgePressed = true; cmd.move = { x: -Math.sin(act.angle), y: Math.cos(act.angle) }; }
     }
+    // Praga que persegue: sair do caminho no lançamento não basta; a esquiva é na chegada.
+    for (const b of w.projectiles.values()) {
+      const k = b.def.effect;
+      if (b.ownerId === p.id || k.kind !== 'projectile' || !k.homing || Math.hypot(b.pos.x - p.pos.x, b.pos.y - p.pos.y) > 95) continue;
+      if (!decided.has(b)) decided.set(b, w.rng.next() < o.react);
+      if (decided.get(b)) { const a = Math.atan2(b.vel.y, b.vel.x); cmd.dodgePressed = true; cmd.move = { x: -Math.sin(a), y: Math.cos(a) }; }
+    }
     for (const a of w.areas.values()) {
       if (a.ownerId === p.id || Math.hypot(a.pos.x - p.pos.x, a.pos.y - p.pos.y) > a.radius + 24) continue;
       if (!decided.has(a)) decided.set(a, w.rng.next() < o.react);

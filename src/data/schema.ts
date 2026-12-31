@@ -18,6 +18,8 @@ const impact = {
   slow: z.object({ scale: z.number().min(0).max(1), ms }).optional(),
   /** Queimadura: `damage` é o multiplicador total, dividido ao longo do tempo. */
   burn: z.object({ damage: z.number().positive().max(5), ms }).optional(),
+  /** Veneno: cada acerto soma uma dose, até cinco. `damage` é o total de cada uma. Enquanto dura, a vida não se recupera sozinha. */
+  poison: z.object({ damage: z.number().positive().max(3), ms }).optional(),
   /** Acerto crítico garantido. */
   sureCrit: z.boolean().optional(),
   /** Dano extra quanto menos vida o alvo tem: 1 = o dobro no fim. */

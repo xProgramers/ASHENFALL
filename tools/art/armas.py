@@ -33,8 +33,8 @@ def cajado(sk, c):
             a = i * 2 * np.pi / 3 + .5; x, z = np.cos(a), np.sin(a); d = np.minimum(d, mecha(p, P(x * 2, -44, z * 2), P(x * 14, -55, z * 14), P(x * 6, -73, z * 6), 3.0, .8))
         return d
     g = esculpe('garras', garras, P(-15, -78, -15), P(15, -40, 15), .6, H('#6e4129'), 'maoR', .2, 'haste')
-    gema = esculpe('gema', lambda p: esfera(p, P(0, -61, 0), 8.2), P(-10, -72, -10), P(10, -50, 10), .6, H('#ff8a2e'), 'maoR', .7, 'gema')
-    gema.pinta(lambda V, C: mix(C, H('#ffc65a'), .8 * ss(3, -7, V[:, 1] - o[1] + 58)))
+    gema = esculpe('gema', lambda p: esfera(p, P(0, -61, 0), 8.2), P(-10, -72, -10), P(10, -50, 10), .6, H((c or {}).get('gema', '#ff8a2e')), 'maoR', .7, 'gema')
+    gema.pinta(lambda V, C: mix(C, H((c or {}).get('gema2', '#ffc65a')), .8 * ss(3, -7, V[:, 1] - o[1] + 58)))
     return [haste, g, gema]
 
 def adagas(sk, c):

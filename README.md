@@ -2,7 +2,7 @@
 
 RPG de ação medieval, 2D top-down, offline, para rodar no computador do jogador.
 
-**Estado:** jogável (Etapas 1 a 6 do plano): a primeira região completa, com quatro mapas, missões, lojas e o primeiro chefe; oito armas com dez habilidades cada, ascensão, atributos, equipamento e personagens salvos no computador.
+**Estado:** jogável (Etapas 1 a 6 do plano e a primeira parte da 7): duas regiões completas, do nível 1 ao 40, com oito mapas, missões, lojas e dois chefes; oito armas com dez habilidades cada, ascensão, atributos, equipamento e personagens salvos no computador.
 
 ## Jogar
 
@@ -47,7 +47,7 @@ Requer Node 22 ou mais novo. `npm install` e depois:
 | `npm run app` | Abre como aplicativo |
 | `npm run check` | Lint, tipos, build e testes de regras |
 | `npm run test:e2e` | Joga de verdade em um navegador automático (rode `npm run build` antes) |
-| `npm run balance` | Simulador de lutas e de dano das armas; reescreve `docs/balanceamento.md`, `docs/progressao.md` e `docs/lutas-greenfall.md` |
+| `npm run balance` | Simulador de lutas e de dano das armas; reescreve `docs/balanceamento.md`, `docs/progressao.md` e as lutas de cada região |
 | `npm run dist:win` | Gera instalador e versão portátil em `release/` (no Windows; no Linux o instalador exige Wine) |
 
 ## Onde fica cada coisa
@@ -55,4 +55,4 @@ Requer Node 22 ou mais novo. `npm install` e depois:
 - `src/sim`: regras do jogo, sem gráficos. `src/data`: números de armas, inimigos e jogador.
 - `src/game`: desenho, efeitos, som e controles. `src/ui`: telas e HUD.
 - `tools/art` e `tools/world`: geram personagens, efeitos e cenário.
-- `docs`: [requisitos](docs/00-prd.md), [plano técnico](docs/01-plano-tecnico.md), [armas](docs/02-armas.md), [dano medido](docs/balanceamento.md), [itens, atributos e salvamento](docs/03-rpg-e-salvamento.md), [progressão medida](docs/progressao.md), [Greenfall](docs/04-greenfall.md), [ascensão](docs/05-ascensao.md), [lutas medidas](docs/lutas-greenfall.md), [afazeres](docs/afazeres.md) e [execução do protótipo](docs/superpowers/plans/2026-12-30-fundacao-e-prototipo.md).
+- `docs`: [requisitos](docs/00-prd.md), [plano técnico](docs/01-plano-tecnico.md), [armas](docs/02-armas.md), [dano medido](docs/balanceamento.md), [itens, atributos e salvamento](docs/03-rpg-e-salvamento.md), [progressão medida](docs/progressao.md), [Greenfall](docs/04-greenfall.md) e suas [lutas](docs/lutas-greenfall.md), [ascensão](docs/05-ascensao.md), [Mourning](docs/06-mourning.md) e suas [lutas](docs/lutas-mourning.md), [afazeres](docs/afazeres.md) e [execução do protótipo](docs/superpowers/plans/2026-12-30-fundacao-e-prototipo.md).

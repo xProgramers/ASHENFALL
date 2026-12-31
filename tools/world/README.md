@@ -1,10 +1,10 @@
-# Cenário de Greenfall
+# Cenário
 
-Scripts que desenham, por código, toda a arte dos quatro mapas e montam os arquivos do Tiled. O resultado é sempre idêntico (sementes fixas).
+Scripts que desenham, por código, toda a arte dos oito mapas e montam os arquivos do Tiled. O resultado é sempre idêntico (sementes fixas).
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install numpy pillow scipy
-for n in 1 2 3 4; do MAPA=$n .venv/bin/python tools/world/gerar.py & done; wait   # ~50 s; grava em public/assets/world
+for n in $(seq 8); do echo $n; done | MAPA= xargs -P 4 -I{} env MAPA={} .venv/bin/python tools/world/gerar.py   # ~2 min; grava em public/assets/world
 npx vitest run tests/unit/map.test.ts     # confere alcance, áreas de inimigos e erros
 ```
 
@@ -15,14 +15,15 @@ npx vitest run tests/unit/map.test.ts     # confere alcance, áreas de inimigos 
 | `arvores.py`, `props.py` | Objetos: árvores, mato, ruínas, casas, acampamento |
 | `chao.py` | Chão contínuo, folha de detalhes e reflexos da água |
 | `props2.py` | Objetos da gruta, das lavouras e do forte |
-| `mapas/m1.py` a `m4.py` | O que há em cada mapa: caminhos, inimigos, moradores, papéis, passagens e lugares |
+| `props3.py` | Objetos do pântano e da cripta |
+| `mapas/m1.py` a `m8.py` | O que há em cada mapa: caminhos, inimigos, moradores, papéis, passagens e lugares |
 | `gerar.py` | Posição de cada objeto, colisões e exportação |
 
 ## O que sai
 
-- `greenfall-01.tmj` a `greenfall-04.tmj`: abrem no Tiled 1.9 ou mais novo. Tiles de 32 px; o jogo exibe tudo em 2×.
+- `greenfall-01.tmj` a `greenfall-04.tmj` e `mourning-01.tmj` a `mourning-04.tmj`: abrem no Tiled 1.9 ou mais novo. Tiles de 32 px; o jogo exibe tudo em 2×.
 - `ground-<mapa>.png` (chão pintado, cada tile é único), `agua-<mapa>.png`, `mini-<mapa>.png` (tela do mapa), `details.png` (flores, folhas, seixos reutilizáveis).
-- `props.png` + `props.json`: atlas de todos os mapas, gravado com `MAPA=1`. `props-tiled.png`: mesma arte montada, usada só pelo editor.
+- `props.png` + `props.json`: atlas de todos os mapas, gravado com `MAPA=1`. Os mapas 5 a 8 usam o bioma `pantano`, com paleta trocada em `paleta.py` e arquivos próprios terminados em `-pantano`, gravados com `MAPA=5`. `props-tiled.png`: mesma arte montada, usada só pelo editor.
 
 ## Editar no Tiled
 

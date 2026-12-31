@@ -179,6 +179,28 @@ def boca_gruta():
     return p
 
 
+def fenda():
+    """Rasgo aberto pela Ruptura na parede do salão: a passagem para Mourning."""
+    r = rng(77)
+    t = Tela(104, 104)
+    cx, pe = 52, 92
+    for y in range(80):
+        k = y / 80
+        l = 25 * (1 - k ** 2.2) * (0.86 + 0.14 * math.sin(y * 0.5)) + 1
+        d = math.sin(y * 0.16) * 4
+        for x in range(int(cx + d - l - 4), int(cx + d + l + 5)):
+            f = abs(x - cx - d) - l
+            t.ponto(x, pe - y, "runa" if f > -2.5 else "rocha", (3 if f > 0 else 2) if f > -2.5 else 0.6 + max(0, 1 - k * 2) * 0.8)
+    for _ in range(14):
+        a, c = r.uniform(3.3, 6.1), r.uniform(26, 44)
+        t.linha(cx + math.cos(a) * 20, pe - 36 + math.sin(a) * 30, cx + math.cos(a) * c, pe - 36 + math.sin(a) * (c + 8), "runa", r.integers(1, 4))
+    for x in range(12, 92, 9):
+        if abs(x - cx) > 26:
+            _bloco(t, x - 5, pe - r.integers(6, 13), 10, 10, r)
+    t.contorno("rocha", 0)
+    return {"camadas": [t], "pe": pe - 4, "cx": cx, "tipo": "fixo", "sombra": None, "brilho": ("#6fe0c8", 96, 0.42, 36)}
+
+
 def papel():
     """Folha solta: marca um documento no chão."""
     t = Tela(26, 24)

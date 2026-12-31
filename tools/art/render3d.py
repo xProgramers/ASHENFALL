@@ -11,7 +11,7 @@ class Camera:
     def __init__(s, pitch, escala, alto):
         s.pitch, s.escala, s.alto = pitch, escala, alto; r = np.radians(pitch); s.seno, s.cosseno = np.sin(r), np.cos(r); s.k = 1 / s.seno; d = np.degrees(np.arctan2(1, s.k))
         s.giro = {'S': 0.0, 'SE': d, 'E': 90.0, 'NE': 180 - d, 'N': 180.0}; s.vis = np.array([0, -s.cosseno, s.seno])
-CAMERAS = {'goblin': Camera(45.0, .83, 1.10), 'heroi': Camera(40.0, .80, 1.02), 'bicho': Camera(42.0, .80, 1.04), 'cavaleiro': Camera(40.0, 1.18, 1.02)}
+CAMERAS = {'goblin': Camera(45.0, .83, 1.10), 'heroi': Camera(40.0, .80, 1.02), 'bicho': Camera(42.0, .80, 1.04), 'cavaleiro': Camera(40.0, 1.18, 1.02), 'morvana': Camera(40.0, 1.18, 1.02)}
 def camera(id): return CAMERAS.get(id) or CAMERAS[rig(id)]
 SOL = np.array([-.52, -.42, .74]); SOL /= np.linalg.norm(SOL)
 

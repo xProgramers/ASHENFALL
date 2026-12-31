@@ -6,6 +6,7 @@ import numpy as np
 from scipy import ndimage as ndi
 from scipy.interpolate import splev, splprep
 
+from paleta import BIOMA
 from util import rng, ruido
 
 M = import_module(f"mapas.m{os.environ.get('MAPA', '1')}")
@@ -46,6 +47,8 @@ def calcular():
         d_cam = np.minimum(d_cam, d - meia)
         aberto = np.minimum(aberto, d - meia - 46)
     d_cam += (n2 - 0.5) * 15 + (fino - 0.5) * 5 + (n1 - 0.5) * 9
+    if BIOMA == "pantano":  # manchas de lama fora da trilha
+        d_cam = np.minimum(d_cam, (0.66 - ruido(H, W, 70, r, 2)) * 170 + (fino - 0.5) * 6)
     for cx, cy, rx, ry in M.ABERTOS:
         q = np.hypot((xx - cx) / rx, (yy - cy) / ry)
         aberto = np.minimum(aberto, (q - 1) * min(rx, ry))

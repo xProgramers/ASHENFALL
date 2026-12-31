@@ -21,6 +21,13 @@ export const wolfLoot: LootDef[] = [gear('wolf', 0.15, { gloves: 2, boots: 3, pa
 export const boarLoot: LootDef[] = [gear('boar', 0.16, { chest: 2, helmet: 2, pants: 2, hammer: 1, spear: 1 }), stack('boar', 'boar-tusk', 0.5), stack('boar', 'leather', 0.35, 2), ...potions('boar')];
 export const banditLoot: LootDef[] = [coins('bandit', 0.8, 3, 7), gear('bandit', 0.19, ANY), stack('bandit', 'bandit-seal', 0.35), stack('bandit', 'leather', 0.12), ...potions('bandit')];
 
+/* Mourning: moeda molhada, seda e ossos. Quem foi gente ainda carrega o que tinha. */
+export const toadLoot: LootDef[] = [gear('toad', 0.15, { gloves: 2, boots: 3, pants: 1, ring: 1.5, amulet: 1 }), stack('toad', 'toad-gland', 0.5), ...potions('toad')];
+export const spiderLoot: LootDef[] = [gear('spider', 0.16, { gloves: 2, boots: 2, chest: 1, dagger: 1, bow: 1, crossbow: 0.8, amulet: 1.2 }), stack('spider', 'spider-silk', 0.5), ...potions('spider')];
+export const drownedLoot: LootDef[] = [coins('drowned', 0.8, 2, 6), gear('drowned', 0.18, ANY), stack('drowned', 'drowned-coin', 0.45), ...potions('drowned')];
+export const boneLoot: LootDef[] = [coins('bone', 0.6, 2, 5), gear('bone', 0.19, { ...arms(8), helmet: 2, chest: 2, gloves: 1, pants: 1, ring: 1 }), stack('bone', 'old-bone', 0.45, 2), ...potions('bone')];
+export const witchLoot: LootDef[] = [coins('witch', 0.7, 3, 7), gear('witch', 0.2, { staff: 2.5, book: 2.5, dagger: 1, ring: 2, amulet: 2, helmet: 1 }), stack('witch', 'witch-herb', 0.55), stack('witch', 'potion-mana', 0.14), stack('witch', 'potion-health', 0.09)];
+
 /** Elite: uma peça garantida, ao menos incomum, e uma chance boa de rara. */
 export const eliteLoot = (trophy: string): LootDef[] => [
   coins(trophy, 1, 18, 30),
@@ -30,10 +37,10 @@ export const eliteLoot = (trophy: string): LootDef[] => [
 ];
 
 /** Chefe: duas raras garantidas, chance alta de épica e uma pequena de lendária. */
-export const bossLoot: LootDef[] = [
+export const bossLoot = (trophy: string): LootDef[] => [
   coins('boss', 1, 60, 90),
   { id: 'boss.rare', chance: 1, min: 2, max: 2, drop: { kind: 'gear', pool: ANY, rarity: 'rare' } },
   { id: 'boss.epic', chance: 0.4, min: 1, max: 1, drop: { kind: 'gear', pool: ANY, rarity: 'epic' } },
   { id: 'boss.legendary', chance: 0.06, min: 1, max: 1, drop: { kind: 'gear', pool: ANY, rarity: 'legendary' } },
-  stack('boss', 'oath-shard', 1), stack('boss', 'potion-health', 1, 3), stack('boss', 'potion-mana', 1, 2),
+  stack('boss', trophy, 1), stack('boss', 'potion-health', 1, 3), stack('boss', 'potion-mana', 1, 2),
 ];

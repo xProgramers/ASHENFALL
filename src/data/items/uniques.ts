@@ -1,8 +1,8 @@
 import type { ItemKind } from '../../shared/types';
 
 /** Lendários: nome próprio e um efeito que nenhum outro item tem. O mesmo efeito não se acumula. */
-export type UniqueEffect = 'bloodCrit' | 'stunPower' | 'crowdHeart' | 'opener' | 'freeCast' | 'emberHits' | 'farShot' | 'killMana' | 'swiftDodge' | 'lastFlame' | 'vigil' | 'thickSkin' | 'secondWind' | 'openHand' | 'steadyStep';
-export interface UniqueDef { id: string; kind: ItemKind; name: string; effect: UniqueEffect; text: string }
+export type UniqueEffect = 'bloodCrit' | 'stunPower' | 'crowdHeart' | 'opener' | 'freeCast' | 'emberHits' | 'farShot' | 'killMana' | 'swiftDodge' | 'lastFlame' | 'vigil' | 'thickSkin' | 'secondWind' | 'openHand' | 'steadyStep' | 'venomHits' | 'critFreeze' | 'antivenom' | 'predator';
+export interface UniqueDef { id: string; kind: ItemKind; name: string; effect: UniqueEffect; text: string; /** Nível de item a partir do qual cai. */ from?: number }
 
 export const UNIQUE = {
   bloodCrit: { damage: 0.5, ms: 5000 },
@@ -20,6 +20,9 @@ export const UNIQUE = {
   secondWind: { hp: 0.05 },
   openHand: { every: 5 },
   steadyStep: { rest: 2 },
+  venomHits: { damage: 0.25, ms: 4000 },
+  critFreeze: { ms: 700 },
+  predator: { damage: 0.12 },
 } as const;
 
 export const UNIQUES: Record<string, UniqueDef> = Object.fromEntries(([
@@ -38,4 +41,8 @@ export const UNIQUES: Record<string, UniqueDef> = Object.fromEntries(([
   { id: 'passos-do-andarilho', kind: 'boots', name: 'Passos do Andarilho', effect: 'swiftDodge', text: 'A esquiva recarrega 25% mais rápido.' },
   { id: 'ultima-chama', kind: 'ring', name: 'Última Chama', effect: 'lastFlame', text: 'Com menos de 35% da vida, causa 20% a mais de dano.' },
   { id: 'vigilia', kind: 'amulet', name: 'Vigília', effect: 'vigil', text: 'Impede um golpe mortal e recupera 30% da vida. Uma vez a cada 2 minutos.' },
+  { id: 'presa-da-viuva', kind: 'dagger', from: 24, name: 'Presa da Viúva', effect: 'venomHits', text: 'Os ataques básicos envenenam. Cada dose se soma, até cinco.' },
+  { id: 'lagrima-de-morvana', kind: 'staff', from: 24, name: 'Lágrima de Morvana', effect: 'critFreeze', text: 'Acertos críticos prendem o alvo no lugar por um instante.' },
+  { id: 'manto-da-carpideira', kind: 'chest', from: 24, name: 'Manto da Carpideira', effect: 'antivenom', text: 'Nenhum veneno faz efeito em quem o veste.' },
+  { id: 'alianca-do-afogado', kind: 'ring', from: 24, name: 'Aliança do Afogado', effect: 'predator', text: 'Causa 12% a mais de dano em alvos envenenados, em chamas, lentos ou sangrando.' },
 ] satisfies UniqueDef[]).map((u) => [u.id, u]));

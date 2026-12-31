@@ -1,0 +1,1 @@
+{"id":"npc-osmar","frameSize":96,"anchor":{"x":0.5,"y":0.69},"dirs":["S","SE","E","NE","N"],"clips":{"idle":{"frames":12,"loop":true,"fps":8.0}},"body":{"image":"npc-osmar-body.png","atlas":"npc-osmar-body.json"}}

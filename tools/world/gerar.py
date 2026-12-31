@@ -1,6 +1,6 @@
-"""Gera um mapa de Greenfall: chão, água, miniatura e o arquivo do Tiled. Uso: MAPA=2 python gerar.py
+"""Gera um mapa: chão, água, miniatura e o arquivo do Tiled. Uso: MAPA=2 python gerar.py
 
-O mapa 1 também grava o que é comum a todos: o atlas de objetos e os detalhes do chão."""
+O primeiro mapa de cada bioma também grava o que é comum aos dele: o atlas de objetos e os detalhes do chão."""
 import json
 import math
 import os
@@ -13,13 +13,16 @@ from scipy import ndimage as ndi
 import arvores as A
 import props as P
 import props2 as Q
+import props3 as B
 from chao import QUADROS_AGUA, brilho_agua, detalhes, pintar
+from paleta import BIOMA
 from tracado import COLS, H, INICIO, LADO, LINS, M, PONTE, W, calcular
 from util import recortar, rng, ruido
 
 SAIDA = Path(__file__).resolve().parents[2] / "public" / "assets" / "world"
 ESPELHO = 0x80000000  # bit do Tiled para espelhar na horizontal
-COMUM = os.environ.get("MAPA", "1") == "1"
+COMUM = os.environ.get("MAPA", "1") in ("1", "5")
+SUFIXO = "" if BIOMA == "vale" else f"-{BIOMA}"
 RAIO_JOGADOR = 9  # px de arte (18 unidades de mundo)
 
 
@@ -73,6 +76,22 @@ def catalogo():
         c[f"rocha{i + 1}"] = P.pedra(230 + i, l, a, 0, 1.0, "rocha")
     c["escora"], c["feno"], c["espantalho"] = Q.escora(), Q.feno(), Q.espantalho()
     c["estandarte"], c["braseiro"], c["boca_gruta"], c["papel"] = Q.estandarte(), Q.braseiro(), Q.boca_gruta(), Q.papel()
+    c["fenda"] = Q.fenda()
+    if BIOMA == "pantano":
+        for i, (sem, alt, l) in enumerate([(1, 138, 22), (4, 120, 18), (7, 152, 26), (12, 108, 16)]):
+            c[f"seca{i + 1}"] = B.seca(sem, alt, l)
+        for i, (sem, l, a, tr) in enumerate([(2, 124, 86, 92), (6, 104, 74, 104), (9, 140, 92, 86)]):
+            c[f"cipreste{i + 1}"] = B.cipreste(sem, l, a, tr)
+        c["muda_seca"] = B.seca(20, 74, 10, False)
+        for i in range(2):
+            c[f"teia{i + 1}"], c[f"teia_chao{i + 1}"] = B.teia(30 + i, 96 - i * 18, 78 - i * 12), B.teia_chao(34 + i, 130 - i * 40)
+            c[f"casulo{i + 1}"], c[f"ovos{i + 1}"] = B.casulo(40 + i, 54 - i * 14), B.ovos(44 + i, 6 - i * 2)
+            c[f"casa_ruina{i + 1}"] = B.casa_ruina(60 + i, (150, 176)[i], ("telha", "ardosia")[i])
+            c[f"vitoria{i + 1}"], c[f"sarcofago{i + 1}"] = B.vitoria(70 + i, 5 - i), B.sarcofago(74 + i, i == 1)
+        for i in range(3):
+            c[f"lapide{i + 1}"] = B.lapide(50 + i, i)
+        c["barco"], c["passarela"], c["passarela_v"] = B.barco(), B.passarela(), B.passarela(3, 62, 104)
+        c["caldeirao"], c["velas"], c["carpideira"], c["lanterna"] = B.caldeirao(), B.velas(), B.carpideira(), B.lanterna()
     return c
 
 
@@ -160,12 +179,14 @@ def povoar(cat, c):
             continue
         e = especie[yi, xi] + r.normal(0, 0.09)
         fam = "pin" if e < 0.40 else ("bet" if e > 0.70 else "carv")
-        if r.uniform() < M.BORDO:
+        if BIOMA == "pantano":
+            nome = f"seca{int(r.integers(1, 5))}" if e < 0.56 else f"cipreste{int(r.integers(1, 4))}"
+        elif r.uniform() < M.BORDO:
             nome = "bordo1"
         else:
             nome = altas[fam][int(r.integers(len(altas[fam])))]
         if s.cobre_aberto(nome, x, y) > 0.20:
-            nome = "muda1" if r.uniform() < 0.6 else "muda2"
+            nome = "muda_seca" if BIOMA == "pantano" else "muda1" if r.uniform() < 0.6 else "muda2"
             if s.cobre_aberto(nome, x, y) > 0.22:
                 continue
         postos.append((x, y, 44 if nome.startswith("muda") else 0))
@@ -198,7 +219,7 @@ def povoar(cat, c):
         s.por(nome, x, y)
 
     # --- margem do riacho
-    for _ in range(9000 if M.RIACHO else 3000 if M.LAGOS else 0):
+    for _ in range(9000 if M.RIACHO or BIOMA == "pantano" else 3000 if M.LAGOS else 0):
         x, y = int(r.integers(*((700, 1120) if M.RIACHO else (10, W - 10)))), int(r.integers(16, H - 4))
         if not (-5 < rio[y, x] < 9) or s.ocup[y, x] or (PONTE and abs(y - PONTE[1]) < 74) or c["parede"][y, x]:
             continue
@@ -208,6 +229,13 @@ def povoar(cat, c):
         elif q < 0.8:
             s.por((["rocha2", "rocha2"] if c["zona"][y, x] else ["pedra2", "pedra4"])[int(r.integers(2))], x, y, enfeite=True)
         s.marca(x, y, 34 + r.integers(0, 30), 26 + r.integers(0, 24))
+
+    if BIOMA == "pantano" and M.LAGOS:
+        for _ in range(90):
+            x, y = int(r.integers(10, W - 10)), int(r.integers(20, H - 20))
+            if rio[y, x] < -26 and not s.ocup[y, x]:
+                s.por(f"vitoria{int(r.integers(1, 3))}", x, y)
+                s.marca(x, y, 60, 40)
 
     # --- capim alto e flores nas áreas abertas, em manchas
     mancha = ruido(H, W, 95, r, 2)
@@ -224,7 +252,7 @@ def povoar(cat, c):
         chance = max(chance, 0.30 if mata[y, x] > -20 else 0)
         if r.uniform() > chance:
             continue
-        if flores[y, x] > 0.60 and r.uniform() < 0.6:
+        if flores[y, x] > (0.60 if BIOMA == "vale" else 0.74) and r.uniform() < 0.6:
             nome = f"florido{1 + int(np.clip((qual[y, x] - 0.25) * 8, 0, 3))}"
         else:
             nome = f"capim{int(r.integers(1, 6))}"
@@ -438,8 +466,8 @@ def montar_atlas(cat, agua):
         gravar_atlas(do_mapa, meta, f"agua-{M.ID}")
     tam = (0, 0)
     if COMUM:
-        tam = gravar_atlas({n: t for n, t in quadros.items() if n not in do_mapa}, meta, "props")
-        salvar_png(im2, SAIDA / "props-tiled.png")
+        tam = gravar_atlas({n: t for n, t in quadros.items() if n not in do_mapa}, meta, f"props{SUFIXO}")
+        salvar_png(im2, SAIDA / f"props-tiled{SUFIXO}.png")
     return compostos, im2, pos2, tam
 
 
@@ -484,7 +512,7 @@ def main():
     chao = pintar(c, cena.itens)
     salvar_png(Image.fromarray(np.dstack([chao, np.full((H, W), 255, np.uint8)]), "RGBA"), SAIDA / f"ground-{M.ID}.png")
     if COMUM:
-        salvar_png(detalhes().imagem(), SAIDA / "details.png")
+        salvar_png(detalhes().imagem(), SAIDA / f"details{SUFIXO}.png")
     miniatura(chao, cena.itens, cat, compostos)
 
     # camada de detalhes: flores em manchas, folhas na mata, seixos na trilha
@@ -506,11 +534,11 @@ def main():
                 q = int(r.integers(49, 62)) if u < 0.45 else -1
             elif cam < 14:
                 q = int(r.integers(45, 49)) if u < 0.06 and cam < -8 else -1
-            elif mfl[y, x] > 0.55 and u < 0.72:
+            elif BIOMA == "vale" and mfl[y, x] > 0.55 and u < 0.72:
                 cor = int(np.clip(qual[y, x] * 7 - 1 + r.normal(0, 0.5), 0, 4))
                 q = cor * 9 + int(np.clip((mfl[y, x] - 0.55) * 14 + r.uniform(-0.5, 0.7), 0, 2)) * 3 + int(r.integers(3))
             elif u < 0.17:
-                q = int(r.choice([0, 1, 9, 10, 45, 46, 52, 54, 57, 49, 59, 60, 61]))
+                q = int(r.choice([45, 46, 50, 52, 54, 56, 57, 58, 49, 51]) if BIOMA == "pantano" else r.choice([0, 1, 9, 10, 45, 46, 52, 54, 57, 49, 59, 60, 61]))
             det.append(q)
 
     formas = tapar_bolsoes(colisoes(cat, c, cena.itens))
@@ -591,16 +619,16 @@ def main():
     for i, n in enumerate(nomes):
         p = cat[n]
         ts_props["tiles"].append({
-            "id": i, "type": p["tipo"], "image": "props-tiled.png", "imagewidth": im2.width, "imageheight": im2.height,
+            "id": i, "type": p["tipo"], "image": f"props-tiled{SUFIXO}.png", "imagewidth": im2.width, "imageheight": im2.height,
             "x": pos2[n][0], "y": pos2[n][1], "width": p["tam"][0], "height": p["tam"][1],
             "properties": [prop("nome", "string", n), prop("ancoraX", "float", p["ancora"][0]), prop("ancoraY", "float", p["ancora"][1]), prop("quadros", "int", p["n"])]})
     tmj = {
         "type": "map", "version": "1.10", "tiledversion": "1.11.2", "orientation": "orthogonal", "renderorder": "right-down", "infinite": False, "compressionlevel": -1,
         "width": COLS, "height": LINS, "tilewidth": LADO, "tileheight": LADO, "nextlayerid": 12, "nextobjectid": oid[0] + 1,
-        "properties": [prop("id", "string", M.ID), prop("nome", "string", M.NOME), prop("ambiente", "string", M.AMBIENTE)],
+        "properties": [prop("id", "string", M.ID), prop("nome", "string", M.NOME), prop("ambiente", "string", M.AMBIENTE), prop("bioma", "string", BIOMA)],
         "tilesets": [
             {"firstgid": 1, "name": "ground", "image": f"ground-{M.ID}.png", "imagewidth": W, "imageheight": H, "tilewidth": LADO, "tileheight": LADO, "columns": COLS, "tilecount": COLS * LINS, "margin": 0, "spacing": 0},
-            {"firstgid": fg_det, "name": "details", "image": "details.png", "imagewidth": 256, "imageheight": 256, "tilewidth": LADO, "tileheight": LADO, "columns": 8, "tilecount": 64, "margin": 0, "spacing": 0},
+            {"firstgid": fg_det, "name": "details", "image": f"details{SUFIXO}.png", "imagewidth": 256, "imageheight": 256, "tilewidth": LADO, "tileheight": LADO, "columns": 8, "tilecount": 64, "margin": 0, "spacing": 0},
             ts_props],
         "layers": [
             tiles(1, "ground", list(range(1, COLS * LINS + 1))), tiles(2, "details", [0 if q < 0 else (fg_det + q) | (ESPELHO if r.uniform() < 0.5 else 0) for q in det]),

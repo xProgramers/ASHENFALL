@@ -1,8 +1,10 @@
-"""Paleta-mestre de Greenfall. Toda cor do cenário sai daqui.
+"""Paleta-mestre do mundo. Toda cor do cenário sai daqui; cada bioma troca algumas rampas.
 
 Cada rampa vai do escuro (frio, puxado para o azul) ao claro (quente), para a luz
 do fim de tarde vir do alto à esquerda. Nunca há preto puro.
 """
+
+import os
 
 
 def _r(*hexes):
@@ -41,3 +43,29 @@ RAMPAS = {
     "flor_azul": _r("3f5790", "6585c4", "9db9e4"),
     "flor_rosa": _r("8c3a55", "cc6379", "eea0a2"),
 }
+
+# Bioma do mapa que está sendo gerado: as mesmas peças, com outras cores e com as suas próprias.
+BIOMA = {5: "pantano", 6: "pantano", 7: "pantano", 8: "pantano"}.get(int(os.environ.get("MAPA", "1")), "vale")
+TROCAS = {
+    "pantano": {
+        "relva": _r("1d262b", "263335", "31413c", "3f5042", "506047", "65704b", "7f8555", "a09d69", "c0b98b"),
+        "carvalho": _r("18242a", "213334", "2d443d", "3c5743", "506b48", "6b8050", "8f9a60", "b6b77f"),
+        "pinheiro": _r("141d26", "19272f", "213538", "2c4540", "3b5546", "506750", "6d7d5e", "96997a"),
+        "betula": _r("2a2a2e", "3d3a34", "56503e", "71694a", "8c8258", "a89c6a", "c4b985", "ddd4a8"),
+        "outono": _r("2a2028", "3f2d30", "573c38", "6f4c40", "885f4a", "a27a5a", "bd9a75", "d6bc98"),
+        "samambaia": _r("18282c", "203a38", "2d4f43", "40664c", "5b7e54", "82985f", "aeb27c"),
+        "musgo": _r("28352c", "364730", "495a34", "5f6f3b", "7a8647", "98a05a", "bbbd7e"),
+        "terra": _r("261f26", "362b2e", "493a38", "5c4a42", "6e5a4d", "82705c", "98876f", "b3a48a"),
+        "pedra": _r("22282f", "333b42", "48525a", "606b70", "7c8686", "9aa29c", "b9bfb2", "d8dbc9"),
+        "madeira": _r("28202a", "3a2f35", "504243", "675651", "7e6b60", "988472", "b39f88", "cfbfa4"),
+        "agua": _r("14202a", "1a2e34", "23403f", "2f5349", "436855", "638367", "91a684", "c4cfa8"),
+        "telha": _r("2a2430", "3b323c", "504549", "675a57", "7f7067", "988a7a", "b5a893"),
+        "reboco": _r("35343a", "4c4b4a", "67655c", "848170", "a19c85", "bcb79c", "d5d1b8"),
+        "pano": _r("251f38", "372c50", "4d3e68", "685680", "887699", "ada0b8"),
+        "flor_rosa": _r("5d3a5c", "8d5a86", "bd8fb4"),
+        "flor_amarela": _r("6f6a3a", "a39c52", "cfc97e"),
+    },
+}
+RAMPAS.update(TROCAS.get(BIOMA, {}))
+RAMPAS["teia"] = _r("4c5058", "787d84", "a3a8ab", "c9cdcb", "eceee6")
+RAMPAS["veneno"] = _r("22331f", "37591f", "5a8a26", "8cbc3a", "c3e667", "efffb8")

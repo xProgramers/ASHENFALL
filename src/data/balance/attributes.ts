@@ -26,7 +26,7 @@ export const PER_POINT = {
 } as const;
 
 /** Tetos finais, somando atributos e equipamento. */
-export const CAPS = { crit: 0.5, speed: 0.25, haste: 0.3, dodge: 0.5, cooldown: 0.3, find: 2 };
+export const CAPS = { crit: 0.5, speed: 0.25, haste: 0.3, dodge: 0.5, cooldown: 0.3, find: 2, ward: 0.6 };
 
 /** Pontos extras de cada classe inicial; depois disso, todas crescem do mesmo jeito. */
 export const CLASS_ATTRIBUTES: Record<ClassId, Partial<Attributes>> = {

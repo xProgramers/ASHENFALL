@@ -15,7 +15,7 @@ export const oathbound: EnemyDef = {
 export const aldric: EnemyDef = {
   id: 'aldric', name: 'Sir Aldric, o Juramento Partido', sprite: 'cavaleiro', family: 'aldric', rank: 'boss', behavior: 'aggressive', level: 1,
   hp: 4100, power: 13.5, defense: 12, radius: 27, walkSpeed: 74, runSpeed: 168, detectRange: 430, leashRange: 520,
-  attackIntervalMs: 900, staggerImmunityMs: 5000, poise: 0.25, xp: 420, loot: bossLoot, resist: { physical: 0.05, magic: 0.05 },
+  attackIntervalMs: 900, staggerImmunityMs: 5000, poise: 0.25, xp: 420, loot: bossLoot('oath-shard'), resist: { physical: 0.05, magic: 0.05 },
   attacks: [
     { action: strike({ id: 'aldric.cleave', name: 'Talho', clip: 'attack1', windupMs: 620, activeMs: 200, recoveryMs: 620, strikes: 2, lunge: 56, telegraph: true, effect: { kind: 'arc', range: 128, angleDeg: 120, ...impact({ damage: 0.95, knockback: 260, hitstopMs: 70 }) } }), minRange: 0, range: 122, weight: 4, cooldownMs: 0, phase: 0 },
     { action: strike({ id: 'aldric.lance', name: 'Arremetida', clip: 'thrust', windupMs: 860, activeMs: 300, recoveryMs: 760, lunge: 330, telegraph: true, crashMs: 1800, effect: { kind: 'line', length: 130, width: 54, ...impact({ damage: 1.6, knockback: 420, hitstopMs: 90 }) } }), minRange: 150, range: 420, weight: 3, cooldownMs: 4500, phase: 0 },

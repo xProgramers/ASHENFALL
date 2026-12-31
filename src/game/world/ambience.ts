@@ -8,11 +8,14 @@ const DEPTH = { dark: 99999, cloud: 100000, glow: 100001, beam: 100002, mote: 10
 const MOTES = 34, LEAVES = 9;
 const CLOUD_SIZE = 256, CLOUD_SCALE = 9;
 /** O que muda no ar de cada lugar. `dark`: escuridão em volta do jogador, de 0 a 1. */
-const MOOD: Record<Kind, { leaves: number; mote: number; sun: boolean; dark: number; tint: [number, number, number] }> = {
+const MOOD: Record<Kind, { leaves: number; mote: number; sun: boolean; dark: number; tint: [number, number, number]; /** Névoa que passa no lugar da sombra das nuvens: cor e força. */ fog?: [number, number, number, number] }> = {
   vale: { leaves: LEAVES, mote: 0xffeeb0, sun: true, dark: 0, tint: [18, 24, 44] },
   mata: { leaves: LEAVES + 6, mote: 0xffeeb0, sun: true, dark: 0, tint: [18, 24, 44] },
   gruta: { leaves: 0, mote: 0x8fe8ff, sun: false, dark: 0.8, tint: [8, 8, 24] },
   ruinas: { leaves: 5, mote: 0xffb070, sun: false, dark: 0.36, tint: [26, 14, 34] },
+  pantano: { leaves: 4, mote: 0xb8ff9a, sun: false, dark: 0.22, tint: [14, 26, 34], fog: [176, 200, 182, 70] },
+  brenha: { leaves: 3, mote: 0xc9ff8a, sun: false, dark: 0.46, tint: [12, 20, 32], fog: [150, 178, 170, 66] },
+  cripta: { leaves: 0, mote: 0x8ff0d8, sun: false, dark: 0.62, tint: [6, 16, 24], fog: [120, 176, 172, 54] },
 };
 const LEAF_TINTS = [0xcb7640, 0xe4a052, 0xc2b952, 0x98b354];
 
@@ -174,7 +177,7 @@ function makeTextures(scene: Phaser.Scene, mood: (typeof MOOD)[Kind]): void {
       const a = x * u, b = y * u;
       const v = Math.sin(a + 1.7 * Math.sin(b + 0.6)) + Math.sin(b * 2 + 1.3 * Math.sin(a * 2 + 2.1)) * 0.7 + Math.sin(a * 3 - b * 2 + Math.sin(b * 3)) * 0.4;
       const k = Phaser.Math.SmoothStep(v, 0.1, 1.5);
-      img.data.set([22, 36, 58, k * 74], (y * CLOUD_SIZE + x) * 4);
+      img.data.set(mood.fog ? [mood.fog[0], mood.fog[1], mood.fog[2], k * mood.fog[3]] : [22, 36, 58, k * 74], (y * CLOUD_SIZE + x) * 4);
     }
     g.putImageData(img, 0, 0);
   });

@@ -11,7 +11,7 @@ import type { DocumentView, JournalView, MapPin, MapView, QuestView, ShopView, T
 import { itemViewer, stackView } from './heroView';
 
 const KIND: Record<string, string> = { sword: 'uma espada', dagger: 'um par de adagas', hammer: 'um martelo', spear: 'uma lança', bow: 'um arco', crossbow: 'uma besta', staff: 'um cajado', book: 'um livro mágico', helmet: 'um elmo', chest: 'uma peça de peito', gloves: 'luvas', pants: 'calças', boots: 'botas', ring: 'um anel', amulet: 'um amuleto' };
-const SMITH_BUYS = ['leather', 'wolf-pelt', 'boar-tusk', 'bandit-seal', 'goblin-ear', 'oath-shard'], APOTHECARY_BUYS = ['slime-gel', 'goblin-ear'];
+const SMITH_BUYS = ['leather', 'wolf-pelt', 'boar-tusk', 'bandit-seal', 'goblin-ear', 'oath-shard', 'spider-silk', 'drowned-coin', 'old-bone', 'mourning-tear'], APOTHECARY_BUYS = ['slime-gel', 'goblin-ear', 'toad-gland', 'witch-herb'];
 const npcName = (id: string) => NPCS[id]?.name ?? id;
 
 function rewards(q: QuestDef): string[] {

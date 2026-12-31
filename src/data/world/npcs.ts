@@ -26,4 +26,28 @@ export const NPCS: Record<string, NpcDef> = Object.fromEntries(([
     id: 'rowan', name: 'Rowan', title: 'Guarda da estrada', sprite: 'npc-rowan',
     lines: [{ text: 'A estrada para o norte é da Ordem. Ou era, quando havia Ordem.' }, { after: 'q-aldric', text: 'Mandei recado às outras vilas. A estrada do norte está aberta de novo.' }],
   },
+  {
+    id: 'nessa', name: 'Nessa', title: 'Barqueira do Cais', sprite: 'npc-nessa',
+    lines: [
+      { text: 'Aqui a gente fala baixo. A água escuta, e às vezes responde.' },
+      { after: 'q-ferryman', text: 'O remo dele era mais pesado do que eu lembrava. Fico com ele mesmo assim.' },
+      { after: 'q-morvana', text: 'Ontem ouvi sapos. Só sapos. Dormi como pedra.' },
+    ],
+  },
+  {
+    id: 'osmar', name: 'Osmar', title: 'Curandeiro', sprite: 'npc-osmar', shop: 'apothecary',
+    lines: [
+      { text: 'Veneno não espera você ficar valente. Beba a poção de vida: ela corta o que estiver correndo no sangue.' },
+      { after: 'q-graves', text: 'Rezo por nomes que não consigo mais ler. Espero que baste.' },
+      { after: 'q-morvana', text: 'Ela me ensinou a costurar feridas. Queria que alguém tivesse costurado a dela.' },
+    ],
+  },
+  {
+    id: 'dalva', name: 'Dalva', title: 'Ferreira', sprite: 'npc-dalva', shop: 'smith',
+    lines: [
+      { text: 'Neste brejo o ferro enferruja antes de esfriar. Por isso cobro adiantado.' },
+      { after: 'q-silk', text: 'Seda de aranha no cabo, óleo na lâmina. Escreva isso em algum lugar.' },
+      { after: 'q-widow', text: 'Já posso ir buscar lenha sem contar os passos de volta.' },
+    ],
+  },
 ] satisfies NpcDef[]).map((n) => [n.id, n]));

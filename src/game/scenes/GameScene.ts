@@ -226,7 +226,7 @@ export class GameScene extends Phaser.Scene {
       case 'alert': { const a = actor(e.actorId); if (a) this.fx.text({ x: a.pos.x, y: a.pos.y - 8 }, '!', '#ffcf5c', true); this.sfx.play('alert'); break; }
       case 'denied': this.sfx.play('denied'); break;
       case 'levelUp': this.keeper?.mark(); useUi.getState().notify(`Nível ${e.level}`, `${sim.freePoints} ${sim.freePoints === 1 ? 'ponto' : 'pontos'} de atributo para distribuir. Aperte C.`); this.fx.levelUp(sim.player); this.fx.text(sim.player.pos, `Nível ${e.level}`, '#ffd75e', true); this.sfx.play('levelUp'); break;
-      case 'actionStart': { const a = actor(e.actorId); if (a?.action && a.kind === 'player') this.fx.windup(a, a.action.def); break; }
+      case 'actionStart': { const a = actor(e.actorId); if (a?.action) this.fx.windup(a, a.action.def); break; }
       case 'blast': this.fx.blast(e.visual, e.pos, e.radius); this.shake(0.28); this.sfx.play(e.visual === 'frostArrow' ? 'ice' : 'impact'); break;
       case 'bounce': this.fx.chain(e.from, e.to); this.sfx.play('thunder'); break;
       case 'areaStart': this.fx.areaStart(e.area); break;
@@ -235,6 +235,9 @@ export class GameScene extends Phaser.Scene {
         this.fx.areaTick(e.id, e.pos, e.first);
         if (visual === 'meteor') { this.shake(1); this.sfx.play('meteor'); }
         else if (visual === 'ember') { this.shake(0.2); this.sfx.play('impact'); }
+        else if (visual === 'tear') { this.shake(0.22); this.sfx.play('ice'); }
+        else if (visual === 'boneRain') this.sfx.play('impact');
+        else if (visual === 'venomPool') { if (e.first) this.sfx.play('cast'); }
         else if (visual === 'nova') { this.shake(0.3); this.sfx.play('ice'); }
         else if (visual === 'storm') { this.shake(0.14); this.sfx.play('thunder'); }
         else if (visual === 'arrowRain') this.sfx.play('bow');
@@ -248,6 +251,7 @@ export class GameScene extends Phaser.Scene {
       }
       case 'areaEnd': this.fx.areaEnd(e.id); break;
       case 'burn': this.fx.burn(e.pos); if (settings.damageNumbers) this.fx.text(e.pos, `${e.amount}`, '#ffab5e'); break;
+      case 'poison': if (settings.damageNumbers) this.fx.text(e.pos, `${e.amount}`, '#b6ee62'); break;
       case 'bite':
         if (e.kind !== 'bleed') { this.fx.bite(e.kind, e.pos); this.sfx.play('hit'); }
         if (settings.damageNumbers) this.fx.text(e.pos, `${e.amount}`, e.kind === 'thorns' ? '#e9d9a8' : '#ff7a6a', e.kind === 'rend');

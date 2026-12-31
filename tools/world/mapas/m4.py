@@ -21,10 +21,10 @@ INIMIGOS = [
     ("cerco", "bandit", 860, 1545, 75, 4, (14, 16), 14), ("cerco-arco", "bandit-archer", 1040, 1565, 70, 2, (14, 16), 16), ("cerco-oeste", "bandit", 580, 1640, 90, 2, (14, 16), 16),
     ("patio", "bandit-shield", 800, 1150, 130, 3, (16, 17), 16), ("patio-leste", "bandit-shield", 1080, 1150, 110, 2, (16, 17), 16), ("patio-arco", "bandit-archer", 940, 1060, 120, 2, (16, 17), 16),
     ("ala-oeste", "bandit", 320, 1150, 80, 2, (16, 18), 16), ("ala-oeste-guarda", "oathbound", 320, 1090, 40, 1, (17, 17), 240),
-    ("ala-leste", "bandit-shield", 1470, 1150, 80, 3, (16, 18), 16), ("antessala-guarda", "oathbound", 896, 770, 130, 2, (18, 19), 240), ("salao", "aldric", 896, 330, 30, 1, (20, 20), 600)]
+    ("ala-leste", "bandit-shield", 1470, 1150, 80, 3, (16, 18), 16), ("antessala-guarda", "oathbound", 896, 770, 130, 2, (18, 19), 240), ("salao", "aldric", 896, 400, 30, 1, (20, 20), 600)]
 MORADORES = []
 PAPEIS = [("d-cronica", 250, 1060), ("d-carta", 1010, 226)]
-PASSAGENS = [("sul", 846, 1890, 100, 30, "greenfall-02", "norte", (896, 1838))]
+PASSAGENS = [("sul", 846, 1890, 100, 30, "greenfall-02", "norte", (896, 1838)), ("norte", 700, 166, 52, 26, "mourning-01", "sul", (726, 262))]
 LUGARES = [("cerco", "Acampamento do Cerco", 880, 1650, 230), ("portao", "Portão do Forte", 896, 1330, 130), ("patio", "Pátio de Armas", 896, 1130, 170), ("salao", "Salão do Juramento", 896, 380, 260)]
 
 
@@ -49,9 +49,11 @@ def povoar(s):
         s.por("estandarte", x, 696)
     for dx, dy in ((-236, -110), (-250, 40), (-226, 170), (236, -110), (250, 40), (226, 170)):
         s.por("coluna3" if dy != 40 else "coluna1", 896 + dx, 372 + dy)
-    for x in (740, 1052):
-        s.por("braseiro", x, 216)
-        s.por("estandarte", x + (60 if x < 896 else -60), 190)
+    for x in (800, 992):
+        s.por("estandarte", x, 190)
+    s.por("braseiro", 1052, 216)
+    s.por("fenda", 726, 190)
+    s.marca(726, 240, 60, 60)
     s.por("obelisco", 896, 208)
     s.marca(896, 372, 190, 140)
     s.espalhar(["pedra2", "pedra4"], 26, -30, -8, 90)
