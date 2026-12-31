@@ -1,11 +1,19 @@
 import Phaser from 'phaser';
+import type { Ambience as Kind } from '../../shared/types';
 import { ART_SCALE, type TmjObject } from './tmj';
 
 /** Luz e vida do cenário. As texturas são desenhadas aqui: gradientes suaves não precisam de arquivo. */
 const KEYS = { glow: 'world-fx-glow', beam: 'world-fx-beam', cloud: 'world-fx-cloud', vignette: 'world-fx-vignette', sun: 'world-fx-sun', mote: 'world-fx-mote', leaf: 'world-fx-leaf' } as const;
-const DEPTH = { cloud: 100000, glow: 100001, beam: 100002, mote: 100003, vignette: 100010 } as const;
+const DEPTH = { dark: 99999, cloud: 100000, glow: 100001, beam: 100002, mote: 100003, vignette: 100010 } as const;
 const MOTES = 34, LEAVES = 9;
 const CLOUD_SIZE = 256, CLOUD_SCALE = 9;
+/** O que muda no ar de cada lugar. `dark`: escuridão em volta do jogador, de 0 a 1. */
+const MOOD: Record<Kind, { leaves: number; mote: number; sun: boolean; dark: number; tint: [number, number, number] }> = {
+  vale: { leaves: LEAVES, mote: 0xffeeb0, sun: true, dark: 0, tint: [18, 24, 44] },
+  mata: { leaves: LEAVES + 6, mote: 0xffeeb0, sun: true, dark: 0, tint: [18, 24, 44] },
+  gruta: { leaves: 0, mote: 0x8fe8ff, sun: false, dark: 0.8, tint: [8, 8, 24] },
+  ruinas: { leaves: 5, mote: 0xffb070, sun: false, dark: 0.36, tint: [26, 14, 34] },
+};
 const LEAF_TINTS = [0xcb7640, 0xe4a052, 0xc2b952, 0x98b354];
 
 interface Light { image: Phaser.GameObjects.Image; force: number; pulse: string; seed: number; scale: number }
@@ -27,8 +35,9 @@ export class Ambience {
   private readonly vignette: Phaser.GameObjects.Image;
   private readonly sun: Phaser.GameObjects.Image;
 
-  constructor(private readonly scene: Phaser.Scene, effects: readonly TmjObject[]) {
-    makeTextures(scene);
+  constructor(private readonly scene: Phaser.Scene, effects: readonly TmjObject[], kind: Kind) {
+    const mood = MOOD[kind];
+    makeTextures(scene, mood);
     const rnd = sequence(4242);
     for (const o of effects) {
       const x = o.x * ART_SCALE, y = o.y * ART_SCALE;
@@ -40,16 +49,16 @@ export class Ambience {
       } else if (o.type === 'fumaca') this.addSmoke(x, y);
       else if (o.type === 'faiscas') this.addSparks(x, y);
     }
-    for (let i = 0; i < MOTES + LEAVES; i++) {
+    for (let i = 0; i < MOTES + mood.leaves; i++) {
       const leaf = i >= MOTES;
       const image = scene.add.image(rnd() * 4000, rnd() * 4000, leaf ? KEYS.leaf : KEYS.mote).setDepth(DEPTH.mote);
       if (leaf) image.setTint(LEAF_TINTS[i % LEAF_TINTS.length] ?? 0xffffff).setScale(ART_SCALE);
-      else image.setBlendMode(Phaser.BlendModes.ADD).setTint(0xffeeb0).setScale(0.35 + rnd() * 0.4);
+      else image.setBlendMode(Phaser.BlendModes.ADD).setTint(mood.mote).setScale(0.35 + rnd() * 0.4);
       this.drifters.push({ image, seed: rnd() * 1000, vx: leaf ? 26 + rnd() * 20 : 6 + rnd() * 12, vy: leaf ? 30 + rnd() * 16 : -3 - rnd() * 7, leaf });
     }
-    this.cloud = scene.add.tileSprite(0, 0, 64, 64, KEYS.cloud).setScrollFactor(0).setDepth(DEPTH.cloud).setTileScale(CLOUD_SCALE);
-    this.sun = scene.add.image(0, 0, KEYS.sun).setScrollFactor(0).setDepth(DEPTH.vignette).setBlendMode(Phaser.BlendModes.ADD);
-    this.vignette = scene.add.image(0, 0, KEYS.vignette).setScrollFactor(0).setDepth(DEPTH.vignette);
+    this.cloud = scene.add.tileSprite(0, 0, 64, 64, KEYS.cloud).setScrollFactor(0).setDepth(DEPTH.cloud).setTileScale(CLOUD_SCALE).setVisible(kind !== 'gruta');
+    this.sun = scene.add.image(0, 0, KEYS.sun).setScrollFactor(0).setDepth(DEPTH.vignette).setBlendMode(Phaser.BlendModes.ADD).setVisible(mood.sun);
+    this.vignette = scene.add.image(0, 0, KEYS.vignette).setScrollFactor(0).setDepth(mood.dark > 0.5 ? DEPTH.dark : DEPTH.vignette);
   }
 
   private addLight(o: TmjObject, x: number, y: number, seed: number): void {
@@ -139,7 +148,7 @@ function radial(g: CanvasRenderingContext2D, r: number, stops: readonly (readonl
   g.fillRect(0, 0, r * 2, r * 2);
 }
 
-function makeTextures(scene: Phaser.Scene): void {
+function makeTextures(scene: Phaser.Scene, mood: (typeof MOOD)[Kind]): void {
   paint(scene, KEYS.glow, 128, 128, (g) => radial(g, 64, [[0, 'rgba(255,255,255,1)'], [0.25, 'rgba(255,255,255,0.55)'], [0.6, 'rgba(255,255,255,0.14)'], [1, 'rgba(255,255,255,0)']]));
   paint(scene, KEYS.mote, 16, 16, (g) => radial(g, 8, [[0, 'rgba(255,255,255,1)'], [0.35, 'rgba(255,255,255,0.7)'], [1, 'rgba(255,255,255,0)']]));
   paint(scene, KEYS.leaf, 6, 4, (g) => {
@@ -181,7 +190,8 @@ function makeTextures(scene: Phaser.Scene): void {
   });
   screen(KEYS.vignette, (x, y) => {
     const d = Math.hypot((x - 0.48) / 0.72, (y - 0.46) / 0.74);
-    return [18, 24, 44, Phaser.Math.SmoothStep(d, 0.55, 1.2) * 104];
+    // No escuro, um clarão acompanha o jogador, que está sempre perto do centro.
+    return [...mood.tint, Math.max(Phaser.Math.SmoothStep(d, 0.55, 1.2) * 104, mood.dark * 255 * Phaser.Math.SmoothStep(d, 0.12, 0.95))];
   });
   screen(KEYS.sun, (x, y) => [255, 206, 128, Math.max(0, 1 - Math.hypot(x * 1.05, y * 1.15) / 1.15) ** 1.6 * 38]);
 }

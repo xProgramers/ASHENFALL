@@ -1,4 +1,4 @@
-import type { AttributeId, MapDef, SlotId, SpawnArea, Vec2, WeaponId } from '../../shared/types';
+import type { AttributeId, DocumentSpot, MapDef, NpcSpot, SlotId, SpawnArea, Vec2, WeaponId } from '../../shared/types';
 import type { GameData } from '../../data';
 import type { ActionDef, EffectDef, EnemyDef } from '../../data/schema';
 import { Rng } from '../../shared/rng';
@@ -16,6 +16,11 @@ import { derive, freePoints, newHero, zeroAttributes, type HeroState, type HeroS
 import { scaleEnemy } from '../progression/scaling';
 import { Inventory } from '../items/Inventory';
 import { rollLoot } from '../items/loot';
+import { isStale, priceOf, rollStock, type ShopState } from '../items/shop';
+import { rollItem, type Item } from '../items/item';
+import { QuestLog } from '../quests/QuestLog';
+import { DOCUMENTS } from '../../data/world/documents';
+import { QUESTS, type QuestDef } from '../../data/world/quests';
 import { MAX_LEVEL } from '../../data/balance/progression';
 import { DROP_LIFE_MS } from '../../data/balance/items';
 import { STACKS, type PotionId } from '../../data/items/bases';
@@ -41,6 +46,10 @@ const BOUNCE_RANGE = 250;
 const FOLLOW_SPEED = 170;
 /** Quem pisa nesta fração do raio aciona a armadilha. */
 const TRAP_TRIGGER = 0.55;
+/** Distância para falar com alguém ou ler algo, e espaço que cada morador ocupa. */
+const TALK_RANGE = 92, NPC_RADIUS = 18;
+/** O que demora mais do que isto para voltar é lembrado entre um mapa e outro. */
+const REMEMBER_MS = 60000;
 /** O que cai espera um instante no chão, depois vem até o jogador que chega perto. */
 const DROP_REST_MS = 450, DROP_PULL_RANGE = 120, DROP_PULL_SPEED = 420, DROP_TAKE_RANGE = 24;
 
@@ -77,25 +86,34 @@ export class World {
   private events: SimEvent[] = [];
   private nextId = 1;
   private readonly spawnTimers: Map<string, number[]>;
+  readonly quests: QuestLog;
+  readonly documents: Set<string>;
+  readonly places: Set<string>;
+  private shopState: ShopState | null;
+  /** Já saiu por uma passagem: nada mais acontece aqui. */
+  left = false;
 
   constructor(o: WorldOptions) {
-    this.map = o.map;
+    // Morador ocupa lugar: ninguém passa por dentro.
+    this.map = { ...o.map, obstacles: [...o.map.obstacles, ...o.map.npcs.map((n) => ({ kind: 'circle' as const, x: n.x, y: n.y, r: NPC_RADIUS, blocksProjectiles: false }))] };
     this.data = o.data;
     this.rng = new Rng(o.seed);
-    this.collision = new CollisionWorld(o.map);
-    this.nav = new Navigator(o.map, this.collision);
+    this.collision = new CollisionWorld(this.map);
+    this.nav = new Navigator(this.map, this.collision);
     const h = this.hero = structuredClone(o.hero ?? newHero(o.weapon ?? 'sword'));
     this.inventory = new Inventory(h.inventory);
+    this.documents = new Set(h.documents); this.places = new Set(h.places); this.shopState = h.shop;
+    this.quests = new QuestLog(h.quests, (e) => this.emit(e), (k) => (k.kind === 'read' ? this.documents.has(k.document) : k.kind === 'visit' && [...this.places].some((v) => v.endsWith(`/${k.place}`))));
     this.arsenal = new Arsenal(o.data, h, (e) => this.emit(e));
     this.player = this.createPlayer(h.level);
     this.refreshStats();
-    const p = this.player, at = h.pos;
+    const p = this.player, at = h.pos ?? o.map.portals.find((d) => d.id === h.door)?.exit;
     if (at && at.x > 0 && at.y > 0 && at.x < o.map.width && at.y < o.map.height && !this.collision.overlaps(at, p.radius)) { p.pos = { ...at }; p.prev = { ...at }; }
     p.hp = Math.min(p.maxHp, h.hp ?? p.maxHp);
     this.mana = Math.min(this.maxMana, h.mana ?? this.maxMana);
     this.xp = h.xp; this.kills = h.kills;
     this.controller = new PlayerController(this);
-    this.spawnTimers = new Map(o.map.spawnAreas.map((a) => [a.id, Array.from({ length: a.maxAlive }, () => 0)]));
+    this.spawnTimers = new Map(o.map.spawnAreas.map((a) => [a.id, Array.from({ length: a.maxAlive }, () => Math.max(0, (h.returns[`${o.map.id}/${a.id}`] ?? 0) - h.clock))]));
     this.updateSpawns();
   }
 
@@ -104,7 +122,10 @@ export class World {
   get dodgeCooldownScale(): number { return (1 - this.stats.dodge) * (this.has('swiftDodge') ? 1 - UNIQUE.swiftDodge.cooldown : 1); }
   private has(e: UniqueEffect): boolean { return this.stats.effects.has(e); }
   /** Ritmo da ação: a velocidade de ataque encurta só os golpes básicos. */
-  paceOf(a: Actor): number { return a.kind === 'player' && a.action && isBasic(a.action.def) ? 1 + this.stats.haste : 1; }
+  paceOf(a: Actor): number {
+    if (a.kind === 'enemy') return a.action?.phase === 'recovery' ? (this.enemies.get(a.id)?.recoveryPace ?? 1) : 1;
+    return a.action && isBasic(a.action.def) ? 1 + this.stats.haste : 1;
+  }
   get xpToNext(): number { return xpToNext(this.player.level); }
 
   emit(e: SimEvent): void { this.events.push(e); }
@@ -126,7 +147,8 @@ export class World {
     const p = this.player, dead = p.state === 'dead';
     return structuredClone({
       ...this.hero, level: p.level, xp: this.xp, kills: this.kills,
-      hp: dead ? null : p.hp, mana: dead ? null : this.mana, pos: dead ? null : p.pos,
+      hp: dead ? null : p.hp, mana: dead ? null : this.mana, map: this.map.id, pos: dead ? null : p.pos, door: null,
+      quests: this.quests.snapshot(), documents: [...this.documents], places: [...this.places], shop: this.shopState,
       weapon: this.arsenal.current, proficiency: this.arsenal.proficiency, loadouts: this.arsenal.loadouts, inventory: this.inventory.snapshot(),
     });
   }
@@ -143,6 +165,92 @@ export class World {
   resetPoints(): void { this.hero.spent = zeroAttributes(); this.refreshStats(); }
   equipItem(uid: number, slot?: SlotId): boolean { const ok = this.inventory.equip(uid, this.player.level, slot); if (ok) this.refreshStats(); return ok; }
   unequipItem(slot: SlotId): boolean { const ok = this.inventory.unequip(slot); if (ok) this.refreshStats(); return ok; }
+
+  /* ---------- Moradores, papéis, missões e loja ---------- */
+
+  /** O que está ao alcance da mão, do mais perto para o mais longe. */
+  get nearby(): { kind: 'npc'; spot: NpcSpot } | { kind: 'document'; spot: DocumentSpot } | null {
+    const p = this.player;
+    if (p.state === 'dead') return null;
+    const all = [...this.map.npcs.map((spot) => ({ kind: 'npc' as const, spot })), ...this.map.documents.filter((d) => !this.documents.has(d.id)).map((spot) => ({ kind: 'document' as const, spot }))];
+    const near = all.map((o) => ({ o, d: dist(p.pos, o.spot) })).filter((x) => x.d <= TALK_RANGE).sort((a, b) => a.d - b.d)[0];
+    return near?.o ?? null;
+  }
+
+  read(id: string): boolean {
+    if (!DOCUMENTS[id] || this.documents.has(id)) return false;
+    this.documents.add(id);
+    this.quests.onRead(id);
+    return true;
+  }
+
+  /** Entrega a missão e recebe a recompensa. Falso se não está pronta ou se falta lugar na mochila para a peça. */
+  finishQuest(id: string): { quest: QuestDef; item: Item | null } | null {
+    const inv = this.inventory, quest = inv.full && this.givesGear(id) ? null : this.quests.finish(id);
+    if (!quest) return null;
+    const r = quest.reward;
+    inv.coins += r.coins;
+    if (r.potions) { inv.addStack('potion-health', Math.ceil(r.potions * 0.6)); if (r.potions > 1) inv.addStack('potion-mana', Math.floor(r.potions * 0.4)); }
+    let item: Item | null = null;
+    if (r.gear) {
+      // Arma de recompensa é sempre da família que está na mão.
+      const kinds = r.gear.kinds === 'weapon' ? [this.arsenal.current] : r.gear.kinds, kind = kinds[Math.floor(this.rng.next() * kinds.length)] ?? 'ring';
+      item = rollItem(this.rng, inv.newUid(), kind, Math.max(quest.level, 1), r.gear.rarity);
+      inv.add(item);
+    }
+    this.gainXp(Math.round(xpToNext(quest.level) * r.xp));
+    return { quest, item };
+  }
+  givesGear(id: string): boolean { return !!QUESTS[id]?.reward.gear; }
+
+  /** Vitrine do ferreiro, renovada de tempos em tempos. */
+  get stock(): ShopState {
+    if (!this.shopState || isStale(this.shopState, this.player.level, this.hero.clock)) this.shopState = rollStock(this.rng, this.inventory, this.player.level, this.hero.clock);
+    return this.shopState;
+  }
+  buyItem(uid: number): boolean {
+    const s = this.stock, i = s.items.findIndex((x) => x.uid === uid), item = s.items[i], inv = this.inventory;
+    if (!item || inv.full || inv.coins < priceOf(item)) return false;
+    inv.coins -= priceOf(item);
+    s.items.splice(i, 1);
+    return inv.add(item);
+  }
+  buyStack(id: string, n = 1): boolean {
+    const price = STACKS[id]?.price, inv = this.inventory;
+    if (!price || n < 1 || inv.coins < price * n) return false;
+    inv.coins -= price * n;
+    inv.addStack(id, n);
+    return true;
+  }
+  sellItem(uid: number): number { return this.inventory.dismantle(uid); }
+  sellStack(id: string, n: number): number {
+    const def = STACKS[id];
+    let coins = 0;
+    for (let i = 0; def && i < n && this.inventory.takeStack(id); i++) coins += def.value;
+    this.inventory.coins += coins;
+    return coins;
+  }
+
+  private explore(): void {
+    const p = this.player;
+    if (p.state === 'dead') return;
+    for (const l of this.map.places) {
+      const here = dist(p.pos, l) <= l.radius;
+      if (here && this.at !== l.id) {
+        const key = `${this.map.id}/${l.id}`, first = !this.places.has(key);
+        this.at = l.id; this.places.add(key);
+        this.emit({ type: 'place', id: l.id, name: l.name, first });
+        if (first) this.quests.onVisit(l.id);
+      } else if (!here && this.at === l.id) this.at = null;
+    }
+    for (const d of this.map.portals) {
+      if (p.pos.x < d.x || p.pos.y < d.y || p.pos.x > d.x + d.w || p.pos.y > d.y + d.h) continue;
+      this.left = true;
+      this.emit({ type: 'portal', to: d.to, door: d.door });
+      return;
+    }
+  }
+  private at: string | null = null;
 
   potionLeftMs(id: PotionId): number { return this.potionCooldown.get(id) ?? 0; }
   drink(id: PotionId): boolean {
@@ -176,12 +284,14 @@ export class World {
 
   /** Avança exatamente um passo de 1/60 s. */
   step(cmd: PlayerCommand): void {
-    this.timeMs += STEP_MS;
+    if (this.left) return;
+    this.timeMs += STEP_MS; this.hero.clock += STEP_MS;
     this.mana = Math.min(this.maxMana, this.mana + (this.stats.manaRegen * STEP_MS) / 1000);
     this.rest();
     this.tickPotions();
     if (this.shield && (this.shield.leftMs -= STEP_MS) <= 0) this.dropShield();
     this.controller.readInput(cmd);
+    this.tickStatus(this.player);
     if (this.tickActor(this.player)) this.controller.update(cmd);
     for (const e of this.enemies.values()) {
       this.tickStatus(e.actor);
@@ -198,6 +308,7 @@ export class World {
     this.updateAreas();
     this.updateDrops();
     this.updateSpawns();
+    this.explore();
   }
 
   private rest(): void {
@@ -274,6 +385,7 @@ export class World {
       const n = e.count ?? 1, spread = ((e.spreadDeg ?? 0) * Math.PI) / 180;
       for (let i = 0; i < n; i++) this.fire(a, def, angle + (n > 1 ? (i / (n - 1) - 0.5) * spread : spread ? this.rng.range(-0.5, 0.5) * spread : 0));
     } else if (e.kind === 'area') this.openArea(a, def);
+    else if (e.kind === 'summon') this.callAllies(a, e);
     else if (e.kind === 'shield') {
       const max = Math.round(a.maxHp * e.amount);
       this.shield = { left: max, max, leftMs: e.ms, totalMs: e.ms };
@@ -293,6 +405,39 @@ export class World {
   }
 
   private dropShield(): void { this.shield = null; this.emit({ type: 'shield', on: false }); }
+
+  /** Aliados vivos chamados por este ator. */
+  summonedBy(id: number): number { let n = 0; for (const e of this.enemies.values()) if (e.summoner === id && e.actor.state !== 'dead') n++; return n; }
+
+  private callAllies(a: Actor, e: Extract<EffectDef, { kind: 'summon' }>): void {
+    const owner = this.enemies.get(a.id);
+    if (!owner) return;
+    const def = { ...scaleEnemy(this.enemyDef(e.enemy), a.level, this.data.player), xp: 0, loot: [] }, area = { ...owner.area, id: '' };
+    for (let i = 0; i < e.count && this.summonedBy(a.id) < e.max; i++) {
+      for (let k = 0; k < 12; k++) {
+        const ang = this.rng.range(0, Math.PI * 2), r = a.radius + this.rng.range(50, 120), at = { x: a.pos.x + Math.cos(ang) * r, y: a.pos.y + Math.sin(ang) * r };
+        if (this.collision.overlaps(at, def.radius) || !this.collision.lineOfSight(a.pos, at)) continue;
+        const brain = this.spawnEnemy(def, at, area, a.id);
+        this.emit({ type: 'summon', actorId: brain.actor.id, pos: at });
+        brain.onHurt();
+        break;
+      }
+    }
+  }
+
+  /** Quem foi chamado não sobrevive a quem chamou. */
+  private dismiss(id: number): void {
+    for (const e of this.enemies.values()) if (e.summoner === id && e.actor.state !== 'dead') { setState(e.actor, 'dead'); this.emit({ type: 'death', actorId: e.actor.id, pos: { ...e.actor.pos }, angle: 0 }); }
+    for (const x of [...this.areas.values()]) if (x.ownerId === id) this.endArea(x.id);
+  }
+
+  crash(a: Actor, ms: number): void {
+    const angle = (a.action?.angle ?? a.facing) + Math.PI;
+    setState(a, 'idle');
+    this.stagger(a, ms, angle, 160, true);
+    this.enemies.get(a.id)?.staggered();
+    this.emit({ type: 'crash', actorId: a.id, pos: { ...a.pos } });
+  }
 
   private targetsOf(a: Actor): Actor[] {
     if (a.kind === 'enemy') return this.player.state === 'dead' ? [] : [this.player];
@@ -375,8 +520,12 @@ export class World {
       multiplier: e.damage * (boosted ? pd.block.counterDamage : 1) * (weapon ? this.arsenal.bonus(weapon) : 1) * (1 + (e.execute ?? 0) * (1 - t.hp / t.maxHp)),
       critChance: !mine ? 0 : sure ? 1 : mine.crit, critMultiplier: mine?.critDamage ?? 1, variance: pd.damageVariance,
     }, this.rng);
+    // Escudo de inimigo e resistências.
+    const foe = targetIsPlayer ? undefined : this.enemies.get(t.id), guarded = !!foe && !e.stunMs && foe.guards(source.pos), poise = foe?.def.poise ?? 1;
+    const spell = weapon === 'staff', soft = foe ? (1 - (spell ? foe.def.resist.magic : foe.def.resist.physical)) * (guarded ? 1 - (foe.def.guard?.reduction ?? 0) : 1) : 1;
+    blocked ||= guarded;
     const thick = targetIsPlayer && this.has('thickSkin') && t.hp > t.maxHp * UNIQUE.thickSkin.above ? 1 - UNIQUE.thickSkin.reduction : 1;
-    const amount = blocked || thick < 1 ? Math.max(1, Math.round(raw * (blocked ? 1 - pd.block.reduction : 1) * thick)) : raw;
+    const amount = blocked || thick < 1 || soft !== 1 ? Math.max(1, Math.round(raw * (blocked && targetIsPlayer ? 1 - pd.block.reduction : 1) * thick * soft)) : raw;
     const soaked = targetIsPlayer && this.shield ? Math.min(this.shield.left, amount) : 0, absorbed = soaked === amount;
     if (this.shield && soaked > 0 && (this.shield.left -= soaked) <= 0) this.dropShield();
     this.hurt(t, amount - soaked, weapon);
@@ -395,15 +544,20 @@ export class World {
     if (targetIsPlayer) {
       if (absorbed) return;
       if (blocked) this.push(t, angle, e.knockback * 0.35);
-      else { this.stagger(t, pd.hitStaggerMs, angle, e.knockback, false); t.invulnerableMs = pd.hitGraceMs; }
+      else {
+        this.stagger(t, pd.hitStaggerMs, angle, e.knockback, false); t.invulnerableMs = pd.hitGraceMs;
+        if (e.slow) t.slow = { scale: e.slow.scale, leftMs: e.slow.ms };
+        if (e.burn) this.ignite(t, source.power * e.burn.damage, e.burn.ms, null);
+      }
     } else {
-      const brain = this.enemies.get(t.id);
+      const brain = foe;
       brain?.onHurt();
-      if (e.slow) t.slow = { scale: e.slow.scale, leftMs: e.slow.ms };
+      if (guarded) { this.push(t, angle, e.knockback * 0.2); return; }
+      if (e.slow) t.slow = { scale: 1 - (1 - e.slow.scale) * poise, leftMs: e.slow.ms };
       if (e.burn) this.ignite(t, (mine?.power ?? source.power) * e.burn.damage * (weapon ? this.arsenal.bonus(weapon) : 1), e.burn.ms, weapon);
-      if (e.stunMs) { this.stagger(t, e.stunMs, angle, e.knockback, true); brain?.staggered(); }
-      else if (boosted || !brain || brain.canStagger()) { this.stagger(t, e.staggerMs, angle, e.knockback, false); brain?.staggered(); }
-      else this.push(t, angle, e.knockback * 0.3);
+      if (e.stunMs && (!brain || brain.canStun())) { this.stagger(t, e.stunMs * poise, angle, e.knockback * poise, true); brain?.staggered(); }
+      else if ((boosted && poise >= 1) || !brain || brain.canStagger()) { this.stagger(t, e.staggerMs, angle, e.knockback, false); brain?.staggered(); }
+      else this.push(t, angle, e.knockback * 0.3 * poise);
     }
   }
 
@@ -442,6 +596,7 @@ export class World {
     if (--b.ticksLeft <= 0) a.burn = null;
     const k = 50 + 10 * this.player.level, amount = Math.max(1, Math.round(b.perTick * (k / (k + a.defense))));
     this.hurt(a, amount, b.weapon);
+    if (a.kind === 'player') this.sinceHurtMs = 0;
     this.enemies.get(a.id)?.onHurt();
     this.emit({ type: 'burn', targetId: a.id, amount, pos: { ...a.pos } });
     if (a.hp === 0) this.kill(a, a.facing + Math.PI, 0);
@@ -466,7 +621,11 @@ export class World {
     if (a.kind === 'player') return;
     const brain = this.enemies.get(a.id);
     if (!brain) return;
+    this.dismiss(a.id);
+    if (brain.summoner !== null) return;
     this.kills++;
+    this.quests.onKill(brain.def);
+    if (brain.area.respawnMs >= REMEMBER_MS) this.hero.returns[`${this.map.id}/${brain.area.id}`] = Math.round(this.hero.clock + brain.area.respawnMs);
     this.spawnTimers.get(brain.area.id)?.push(brain.area.respawnMs);
     // Cada arma aprende na medida do dano que causou.
     for (const [id, share] of brain.shares()) this.arsenal.gainXp(id, brain.def.xp * share);
@@ -571,7 +730,7 @@ export class World {
       if (e.homing) this.steer(p, (e.homing * Math.PI * dt) / 180);
       const next = { x: p.pos.x + p.vel.x * dt, y: p.pos.y + p.vel.y * dt };
       const wall = this.collision.sweep(p.pos, next, p.radius * 0.5);
-      const owner = p.ownerId === this.player.id ? this.player : this.enemies.get(p.ownerId)?.actor;
+      const owner = this.ownerOf(p.ownerId);
       const hits: { t: number; target: Actor }[] = [];
       if (owner) for (const t of this.targetsOf(owner)) {
         if (p.hitIds.has(t.id)) continue;
@@ -636,7 +795,8 @@ export class World {
     const e = p.def.effect;
     if (e.kind === 'projectile' && e.blast && reason !== 'cleared') {
       this.emit({ type: 'blast', visual: p.visual, pos: { ...p.pos }, radius: e.blast });
-      this.strikeCircle(p.pos, e.blast, p.def, p.hitIds);
+      const owner = this.ownerOf(p.ownerId);
+      if (owner) this.strikeCircle(owner, p.pos, e.blast, p.def, p.hitIds);
     }
     this.emit({ type: 'projectileEnd', id: p.id, visual: p.visual, pos: { ...p.pos }, angle: Math.atan2(p.vel.y, p.vel.x), reason });
   }
@@ -644,25 +804,32 @@ export class World {
   /* ---------- Áreas no chão ---------- */
 
   /** Atinge todos no círculo. `sure`: quem já foi tocado em cheio não depende de linha de visão. */
-  private strikeCircle(at: Vec2, radius: number, def: ActionDef, sure?: Set<number>): void {
+  private strikeCircle(owner: Actor, at: Vec2, radius: number, def: ActionDef, sure?: Set<number>): void {
     const far = def.effect.kind === 'area' ? groundDist : dist;
-    for (const t of this.targetsOf(this.player)) {
+    for (const t of this.targetsOf(owner)) {
       if (far(at, t.pos) > radius + t.radius && !sure?.has(t.id)) continue;
       if (!sure?.has(t.id) && !this.collision.lineOfSight(at, t.pos)) continue;
-      this.applyHit(this.player, t, def, dist(at, t.pos) > 1 ? angleTo(at, t.pos) : 0, null);
+      this.applyHit(owner, t, def, dist(at, t.pos) > 1 ? angleTo(at, t.pos) : 0, null);
     }
   }
 
+  private ownerOf(id: number): Actor | undefined { return id === this.player.id ? this.player : this.enemies.get(id)?.actor; }
+
   private openArea(a: Actor, def: ActionDef): void {
-    const e = def.effect;
+    const e = def.effect, mine = a.kind === 'player';
     if (e.kind !== 'area') return;
-    const area: Area = {
-      id: this.nextId++, ownerId: a.id, def, visual: e.visual, pos: e.at === 'self' ? { ...a.pos } : this.controller.castPoint(e.reach), radius: e.radius,
-      ageMs: 0, ticksDone: 0, nextMs: e.delayMs, waiting: e.trapMs !== undefined, targetId: this.controller.targeting.current?.id ?? null,
-    };
-    this.areas.set(area.id, area);
-    this.emit({ type: 'areaStart', area });
-    if (e.delayMs === 0) this.tickArea(area);
+    const center = e.at === 'self' ? { ...a.pos } : mine ? this.controller.castPoint(e.reach) : { ...this.player.pos };
+    for (let i = 0; i < (e.count ?? 1); i++) {
+      // As demais caem espalhadas, em volta da primeira.
+      const ang = this.rng.range(0, Math.PI * 2), r = i ? this.rng.range(e.radius, e.scatter ?? 0) : 0;
+      const area: Area = {
+        id: this.nextId++, ownerId: a.id, def, visual: e.visual, pos: i ? { x: center.x + Math.cos(ang) * r, y: center.y + Math.sin(ang) * r } : center, radius: e.radius,
+        ageMs: 0, ticksDone: 0, nextMs: e.delayMs, waiting: e.trapMs !== undefined, targetId: mine ? (this.controller.targeting.current?.id ?? null) : null,
+      };
+      this.areas.set(area.id, area);
+      this.emit({ type: 'areaStart', area });
+      if (e.delayMs === 0) this.tickArea(area);
+    }
   }
 
   private updateAreas(): void {
@@ -689,7 +856,8 @@ export class World {
     if (e.kind !== 'area') return;
     a.nextMs += e.everyMs;
     this.emit({ type: 'areaTick', id: a.id, visual: a.visual, pos: { ...a.pos }, first: a.ticksDone === 0 });
-    this.strikeCircle(a.pos, a.radius, a.def);
+    const owner = this.ownerOf(a.ownerId);
+    if (owner) this.strikeCircle(owner, a.pos, a.radius, a.def);
     if (++a.ticksDone >= e.ticks) this.endArea(a.id);
   }
 
@@ -706,13 +874,13 @@ export class World {
     };
   }
 
-  spawnEnemy(def: EnemyDef, pos: Vec2, area = this.map.spawnAreas[0]): EnemyBrain {
+  spawnEnemy(def: EnemyDef, pos: Vec2, area = this.map.spawnAreas[0], summoner: number | null = null): EnemyBrain {
     const actor: Actor = {
       ...blankActor(pos), id: this.nextId++, kind: 'enemy', sprite: def.sprite, name: def.name, level: def.level, radius: def.radius,
       hp: def.hp, maxHp: def.hp, power: def.power, defense: def.defense, facing: this.rng.range(-Math.PI, Math.PI),
     };
     const home = area ?? { id: '', enemyId: def.id, x: pos.x, y: pos.y, radius: 100, maxAlive: 0, respawnMs: 0 };
-    const brain = new EnemyBrain(this, actor, def, home);
+    const brain = new EnemyBrain(this, actor, def, home, summoner);
     this.enemies.set(actor.id, brain);
     this.emit({ type: 'spawn', actorId: actor.id });
     return brain;

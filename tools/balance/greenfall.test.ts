@@ -1,0 +1,32 @@
+/** Relatório das lutas de Greenfall, cada inimigo no nível em que aparece. Rodar: npm run balance */
+import { writeFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { createGameData } from '../../src/data';
+import type { WeaponId } from '../../src/shared/types';
+import { duel, type Fight } from './bot';
+
+const LEVELS: Record<string, number> = { slime: 2, goblin: 5, 'goblin-captain': 7, boar: 8, wolf: 10, 'wolf-alpha': 12, 'slime-spitter': 12, bandit: 12, 'bandit-archer': 13, 'bandit-shield': 16, 'bandit-collector': 14, 'slime-mother': 15, aldric: 20 };
+/** Metas do documento de visão, em segundos. */
+const GOAL = { normal: [3, 5], elite: [15, 25], boss: [120, 240] } as const;
+const WEAPON = { sword: 'Espada', bow: 'Arco', staff: 'Cajado' } as const;
+const data = createGameData(), fmt = (n: number, d = 1) => n.toFixed(d).replace('.', ',');
+
+it('duração das lutas', () => {
+  const out = ['# Lutas de Greenfall', '', 'Gerado por `npm run balance`. Um jogador automático do mesmo nível, com peças incomuns, que desvia de 70% dos golpes avisados. Os inimigos comuns são medidos em sequências de seis, sem descanso.', '', '| Inimigo | Nível | Arma | Segundos | Vitórias | Vida perdida | Poções |', '| --- | --- | --- | --- | --- | --- | --- |'];
+  const wrong: string[] = [];
+  for (const [id, level] of Object.entries(LEVELS)) {
+    const e = data.enemies[id];
+    if (!e) throw new Error(id);
+    const runs = e.rank === 'normal' ? 10 : e.rank === 'elite' ? 12 : 6, all: Fight[] = [];
+    for (const weapon of ['sword', 'bow', 'staff'] as WeaponId[]) {
+      const f = Array.from({ length: runs }, (_, i) => duel({ enemy: id, level, weapon, react: 0.7, rounds: e.rank === 'normal' ? 6 : 1, seed: i + 1, maxSeconds: 400 })), avg = (g: (x: Fight) => number) => f.reduce((s, x) => s + g(x), 0) / runs;
+      all.push(...f);
+      out.push(`| ${e.name} | ${level} | ${WEAPON[weapon]} | ${fmt(avg((x) => x.seconds))} | ${fmt(avg((x) => +x.win) * 100, 0)}% | ${fmt(avg((x) => x.lost) * 100, 0)}% | ${fmt(avg((x) => x.potions))} |`);
+    }
+    const won = all.filter((x) => x.win), mean = won.reduce((s, x) => s + x.seconds, 0) / Math.max(1, won.length), [lo, hi] = GOAL[e.rank];
+    if (!won.length || mean < lo * 0.85 || mean > hi * 1.15) wrong.push(`${e.name}: ${mean.toFixed(1)} s, meta ${lo} a ${hi}`);
+  }
+  console.log(out.join('\n'));
+  expect(wrong).toEqual([]);
+  writeFileSync('docs/lutas-greenfall.md', `${out.join('\n')}\n`);
+});

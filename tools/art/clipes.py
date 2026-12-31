@@ -5,6 +5,7 @@ pX: pé (x, y, altura, ângulo, abertura) — ângulo + levanta o calcanhar gira
 import numpy as np
 from esqueleto import anima
 from render3d import camera, MUNDO
+from tipos import GENTE, rig
 CAM = camera('heroi')     # trocada por clipes(id) antes de montar os clipes
 
 def chao(cam, d):
@@ -244,4 +245,14 @@ def goblin():
     return C
 
 def clipes(id):
-    global CAM; CAM = camera(id); return goblin() if id == 'goblin' else heroi()
+    global CAM; CAM = camera(id)
+    if rig(id) == 'bicho':
+        import bichos
+        return bichos.CLIPES[id]()
+    if id == 'goblin': return goblin()
+    C = heroi()
+    if id not in GENTE: return C
+    if id == 'cavaleiro':      # a pancada do cajado, com a lâmina descendo até o chão à frente
+        f0 = C['staff2'].f; desce = anima([(0, dict(gR=(40, -20))), (330, dict(gR=(150, 60))), (400, dict(gR=(170, 50))), (450, dict(gR=(4, -14))), (560, dict(gR=(4, -18))), (740, dict(gR=(52, -30)))], {})
+        C['staff2'].f = lambda t, d: dict(f0(t, d), gR=desce(t)['gR'])
+    return {c: C[c] for c in GENTE[id]['clipes']}

@@ -4,7 +4,7 @@ import { NO_COMMAND, type PlayerCommand } from '../../sim/types';
 
 export type GameAction =
   | 'up' | 'down' | 'left' | 'right' | 'skill1' | 'skill2' | 'skill3' | 'skill4' | 'dodge' | 'block' | 'attack' | 'target'
-  | 'sword' | 'bow' | 'staff' | 'potionHealth' | 'potionMana' | 'skills' | 'bag' | 'hero' | 'menu' | 'tuning' | 'metrics';
+  | 'sword' | 'bow' | 'staff' | 'potionHealth' | 'potionMana' | 'skills' | 'bag' | 'hero' | 'quests' | 'map' | 'interact' | 'menu' | 'tuning' | 'metrics';
 
 /** Teclas por posição física (code), para funcionar em qualquer layout. Remapear = trocar esta tabela. */
 export const DEFAULT_BINDINGS: Record<GameAction, readonly string[]> = {
@@ -13,6 +13,7 @@ export const DEFAULT_BINDINGS: Record<GameAction, readonly string[]> = {
   dodge: ['ShiftLeft', 'ShiftRight'], block: ['Mouse2', 'Space'], attack: ['Mouse0'], target: ['Tab'],
   sword: ['Digit1', 'Numpad1'], bow: ['Digit2', 'Numpad2'], staff: ['Digit3', 'Numpad3'], potionHealth: ['Digit4', 'Numpad4'], potionMana: ['Digit5', 'Numpad5'],
   skills: ['KeyK'], bag: ['KeyI', 'KeyB'], hero: ['KeyC'],
+  quests: ['KeyJ'], map: ['KeyM'], interact: ['KeyG'],
   menu: ['Escape'], tuning: ['F1'], metrics: ['F3'],
 };
 
@@ -24,6 +25,7 @@ export class InputController {
   readonly pointer: Vec2 = { x: innerWidth / 2, y: innerHeight / 2 };
   onMenu: () => void = () => {};
   onPanel: (p: Panel) => void = () => {};
+  onInteract: () => void = () => {};
   onTuning: () => void = () => {};
   onMetrics: () => void = () => {};
   /** Com a interface por cima (pausa, morte), o jogo ignora comandos, mas segue anotando as teclas seguradas. */
@@ -45,7 +47,8 @@ export class InputController {
         return;
       }
       if (e.target instanceof HTMLInputElement) return;
-      if (a === 'skills' || a === 'bag' || a === 'hero') { if (!e.repeat) this.onPanel(a); return; }
+      if (a === 'interact') { if (!e.repeat) this.onInteract(); return; }
+      if (a === 'skills' || a === 'bag' || a === 'hero' || a === 'quests' || a === 'map') { if (!e.repeat) this.onPanel(a); return; }
       if (this.enabled) e.preventDefault();
       if (!e.repeat) this.down(e.code);
     }, opt);

@@ -16,7 +16,7 @@ export class TuningPanel {
   destroy(): void { this.root?.remove(); this.root = null; }
 
   private knobs(): Knob[] {
-    const d = this.world.data, p = d.player, [b1, b2] = d.weapons.sword.basicCombo, gob = d.enemies.goblin;
+    const d = this.world.data, p = d.player, [b1, b2] = d.weapons.sword.basicCombo, gob = d.enemies.goblin, smash = gob?.attacks[0]?.action;
     const k = (label: string, min: number, max: number, step: number, get: () => number, set: (v: number) => void): Knob => ({ label, min, max, step, get, set });
     const list = [
       k('Velocidade do jogo', 0.1, 1.5, 0.05, () => this.timeScale, (v) => { this.timeScale = v; }),
@@ -33,8 +33,8 @@ export class TuningPanel {
       k('Corte: pausa de impacto', 0, 160, 5, () => b1.effect.hitstopMs, (v) => { b1.effect.hitstopMs = b2.effect.hitstopMs = v; }),
       k('Corte: empurrão', 0, 900, 10, () => b1.effect.knockback, (v) => { b1.effect.knockback = b2.effect.knockback = v; }),
     );
-    if (gob) list.push(
-      k('Goblin: aviso do golpe', 200, 1200, 25, () => gob.attack.windupMs, (v) => { gob.attack.windupMs = v; }),
+    if (gob && smash) list.push(
+      k('Goblin: aviso do golpe', 200, 1200, 25, () => smash.windupMs, (v) => { smash.windupMs = v; }),
       k('Goblin: velocidade', 60, 300, 5, () => gob.runSpeed, (v) => { gob.runSpeed = v; }),
       k('Goblin: poder (novos)', 1, 60, 1, () => gob.power, (v) => { gob.power = v; }),
       k('Goblin: vida (novos)', 10, 400, 2, () => gob.hp, (v) => { gob.hp = v; }),

@@ -1,0 +1,37 @@
+import type { ItemKind } from '../../shared/types';
+import type { LootDef } from '../schema';
+
+const ANY: Partial<Record<ItemKind, number>> = { sword: 2, bow: 2, staff: 2, helmet: 2, chest: 2, gloves: 2, pants: 2, boots: 2, ring: 1, amulet: 0.8 };
+const coins = (id: string, chance: number, min: number, max: number): LootDef => ({ id: `${id}.coins`, chance, min, max, drop: { kind: 'coins' } });
+const gear = (id: string, chance: number, pool: Partial<Record<ItemKind, number>>): LootDef => ({ id: `${id}.gear`, chance, min: 1, max: 1, drop: { kind: 'gear', pool } });
+const stack = (id: string, item: string, chance: number, max = 1): LootDef => ({ id: `${id}.${item}`, chance, min: 1, max, drop: { kind: 'stack', item } });
+const potions = (id: string): LootDef[] => [stack(id, 'potion-health', 0.09), stack(id, 'potion-mana', 0.06)];
+
+/** Saqueador: anda com lâminas e couro roubados, e às vezes com a joia de alguém. */
+export const goblinLoot: LootDef[] = [
+  coins('goblin', 0.7, 2, 5), gear('goblin', 0.17, { sword: 3, bow: 2, staff: 2, helmet: 2, chest: 2, gloves: 2, pants: 2, boots: 2, ring: 1, amulet: 0.7 }),
+  stack('goblin', 'goblin-ear', 0.25), stack('goblin', 'leather', 0.16, 2), ...potions('goblin'),
+];
+/** Engole o que acha pelo caminho: pouca moeda, um anel de vez em quando. */
+export const slimeLoot: LootDef[] = [coins('slime', 0.45, 1, 3), gear('slime', 0.11, { ring: 3, amulet: 2, gloves: 1, boots: 1, staff: 1 }), stack('slime', 'slime-gel', 0.45, 2), ...potions('slime')];
+/** Bichos não carregam moeda; rendem pele e presa, e o que sobrou da última vítima. */
+export const wolfLoot: LootDef[] = [gear('wolf', 0.15, { gloves: 2, boots: 3, pants: 2, chest: 1, bow: 2, amulet: 1 }), stack('wolf', 'wolf-pelt', 0.5), stack('wolf', 'leather', 0.2), ...potions('wolf')];
+export const boarLoot: LootDef[] = [gear('boar', 0.16, { chest: 2, helmet: 2, pants: 2, sword: 1, staff: 1 }), stack('boar', 'boar-tusk', 0.5), stack('boar', 'leather', 0.35, 2), ...potions('boar')];
+export const banditLoot: LootDef[] = [coins('bandit', 0.8, 3, 7), gear('bandit', 0.19, ANY), stack('bandit', 'bandit-seal', 0.35), stack('bandit', 'leather', 0.12), ...potions('bandit')];
+
+/** Elite: uma peça garantida, ao menos incomum, e uma chance boa de rara. */
+export const eliteLoot = (trophy: string): LootDef[] => [
+  coins(trophy, 1, 18, 30),
+  { id: `${trophy}.sure`, chance: 1, min: 1, max: 1, drop: { kind: 'gear', pool: ANY, rarity: 'uncommon' } },
+  { id: `${trophy}.rare`, chance: 0.35, min: 1, max: 1, drop: { kind: 'gear', pool: ANY, rarity: 'rare' } },
+  stack(trophy, trophy, 1, 3), stack(trophy, 'potion-health', 0.6, 2), stack(trophy, 'potion-mana', 0.4),
+];
+
+/** Chefe: duas raras garantidas, chance alta de épica e uma pequena de lendária. */
+export const bossLoot: LootDef[] = [
+  coins('boss', 1, 60, 90),
+  { id: 'boss.rare', chance: 1, min: 2, max: 2, drop: { kind: 'gear', pool: ANY, rarity: 'rare' } },
+  { id: 'boss.epic', chance: 0.4, min: 1, max: 1, drop: { kind: 'gear', pool: ANY, rarity: 'epic' } },
+  { id: 'boss.legendary', chance: 0.06, min: 1, max: 1, drop: { kind: 'gear', pool: ANY, rarity: 'legendary' } },
+  stack('boss', 'oath-shard', 1), stack('boss', 'potion-health', 1, 3), stack('boss', 'potion-mana', 1, 2),
+];

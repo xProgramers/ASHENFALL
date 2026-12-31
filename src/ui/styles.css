@@ -309,8 +309,8 @@ kbd {
 #ui .stack { display: flex; align-items: center; gap: 0.35rem; border: 0; padding: 0.35rem 0.7rem; background: #1a2520; }
 #ui .stack:hover { background: var(--moss-lift); }
 .stack svg { width: 1.6rem; height: 1.6rem; color: #cfa57a; }
-:is(.stack, .potion).potion-health svg { color: #ee7f6c; }
-:is(.stack, .potion).potion-mana svg { color: var(--mana-light); }
+:is(.stack, .potion).potion-health svg, .good.potion-health > svg { color: #ee7f6c; }
+:is(.stack, .potion).potion-mana svg, .good.potion-mana > svg { color: var(--mana-light); }
 .bag-count { margin-left: auto !important; display: flex; align-items: center; gap: 0.4rem; font-size: 1.15rem; }
 .bag-count span { margin-right: 1rem; color: #c3ccc1; }
 .bag-count svg, .price svg { width: 1.25rem; height: 1.25rem; color: var(--ember); }
@@ -372,3 +372,96 @@ kbd {
 #ui .characters .warn { color: #ffb09c; }
 .row-actions { display: flex; align-items: center; gap: 0.4rem; }
 #ui .row-actions .action { padding: 0.45rem 0.9rem; font-size: 1rem; }
+
+/* ---------- Chefe, missões e interação no HUD ---------- */
+.boss { position: absolute; top: 0.4rem; left: 50%; translate: -50% 0; width: min(38rem, 46vw); text-align: center; }
+#ui .boss p { font: 600 1.5rem/1.2 var(--display); text-shadow: 0 0 .7rem #0f1613, 0 1px 3px #0f1613; }
+.boss small { font: 500 1rem/1 'Alegreya Sans', sans-serif; color: #d5dcd0; }
+.boss > div { position: relative; height: 1.1rem; margin-top: 0.2rem; background: #0f1613; box-shadow: 0 0 0 3px var(--plate); overflow: hidden; }
+.boss i { position: absolute; inset: 0; transform-origin: 0 50%; }
+.boss .trail { background: var(--ember); transition: transform 0.45s 0.25s ease-in; }
+.boss .fill { background: linear-gradient(#b8432f, #8e2f22); }
+.boss.elite { width: min(26rem, 40vw); }
+.boss.elite > div { height: 0.7rem; }
+.boss b { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--ash); opacity: 0.8; }
+.tracker { position: absolute; top: 2rem; right: 0; width: 17.5rem; list-style: none; display: grid; gap: 0.5rem; }
+.tracker li { display: grid; gap: 0.1rem; padding: 0.5rem 0.9rem 0.6rem; background: var(--plate); border-left: 3px solid var(--ember); }
+.tracker strong { font: 600 1.15rem/1.15 var(--display); }
+.tracker span { font-size: 1rem; line-height: 1.25; color: #d5dcd0; }
+.tracker .done { color: #a6e07c; }
+.tracker .ready { color: var(--ember); font-weight: 700; }
+#ui .focus { position: absolute; left: 50%; bottom: 6.6rem; translate: -50% 0; padding: 0.4rem 1rem 0.45rem 0.6rem; background: var(--plate); font-weight: 700; font-size: 1.15rem; white-space: nowrap; }
+.focus kbd { margin-right: 0.4rem; }
+
+/* ---------- Conversa, diário e mapa ---------- */
+#ui :is(.talk-screen, .journal-screen, .document) blockquote { margin: 0; font-size: 1.25rem; line-height: 1.45; max-width: 60ch; }
+.talk-screen { width: min(46rem, 96vw); }
+.talk-screen.shopping { width: min(72rem, 97vw); }
+.talk-head { display: flex; align-items: center; gap: 1.2rem; }
+.talk-head > div:first-child { margin-right: auto; }
+#ui .talk-head h2 { margin: 0; font-size: 2.1rem; line-height: 1.1; }
+.talk-head p { color: #c3ccc1; }
+.talk-head > [role=group] { display: flex; gap: 0.25rem; }
+.offer { display: grid; gap: 0.9rem; justify-items: start; padding: 1.1rem 1.3rem 1.3rem; background: #16201b; }
+#ui .offer h3 { color: var(--ember); }
+.reward b { display: block; color: #c3ccc1; font-weight: 500; }
+.offer .warn { color: #ffb09c; }
+#ui .quest-list { list-style: none; display: grid; gap: 0.3rem; }
+#ui .quest-row { width: 100%; display: grid; gap: 0.1rem; justify-items: start; padding: 0.5rem 0.8rem 0.6rem; border: 0; border-left: 4px solid #55675d; background: #1a2520; text-align: left; font-weight: 700; }
+#ui .quest-row:hover:not(:disabled) { background: var(--moss-lift); }
+#ui .quest-row[aria-pressed='true'] { background: var(--moss-lift); border-left-color: var(--ash); }
+#ui .quest-row:is(.open, .ready) { border-left-color: var(--ember); }
+#ui .quest-row:disabled { opacity: 0.5; cursor: default; }
+#ui .quest-row:focus-visible { outline: 3px solid var(--ember); outline-offset: -3px; }
+.quest-row small { font-weight: 400; font-size: 1rem; color: #c3ccc1; }
+#ui .goals { list-style: none; width: 100%; display: grid; gap: 0.25rem; }
+.goals li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.3rem 0; border-bottom: 1px solid #3a4c43; }
+.goals .done { color: #a6e07c; }
+.journal-screen { width: min(70rem, 97vw); grid-template-columns: 24rem 1fr; align-items: start; }
+.journal-screen .panel-head { grid-column: 1 / -1; }
+.journal-screen > section { display: grid; gap: 0.6rem; max-height: 74vh; overflow-y: auto; scrollbar-width: thin; }
+.journal-screen h3 small { font: 400 1rem/1 'Alegreya Sans', sans-serif; color: #c3ccc1; }
+.paper { padding: 1.6rem 1.8rem 1.8rem; background: #e6dcc0; color: #33271f; display: grid; gap: 0.7rem; font-size: 1.2rem; line-height: 1.5; }
+#ui .paper h3 { margin: 0; font: 600 1.6rem/1.15 var(--display); color: #33271f; }
+#ui .paper .author { margin-top: -0.5rem; color: #6d5541; font-size: 1.05rem; }
+.document { width: min(38rem, 94vw); display: grid; gap: 1rem; justify-items: center; }
+.document .paper { width: 100%; }
+.shop { display: grid; grid-template-columns: 1fr 22rem; gap: 1.4rem; align-items: start; }
+.shop > section { display: grid; gap: 0.7rem; }
+.shop > section:only-child { grid-column: 1 / -1; }
+.shop h3 { display: flex; justify-content: space-between; align-items: center; }
+.wares { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; }
+#ui .ware { display: grid; grid-template-columns: 2.2rem 1fr auto; align-items: center; gap: 0.6rem; padding: 0.45rem 0.7rem; border: 0; border-left: 4px solid var(--rarity); background: #1a2520; text-align: left; font-weight: 700; line-height: 1.15; color: var(--rarity); }
+#ui .ware:is(:hover, [aria-pressed='true']) { background: var(--moss-lift); }
+#ui .ware:focus-visible { outline: 3px solid var(--ember); outline-offset: -3px; }
+.ware > svg { width: 1.9rem; height: 1.9rem; }
+.ware small { display: block; font-weight: 400; font-size: 0.95rem; color: #c3ccc1; }
+.ware .price { color: var(--ash); }
+.ware .price.poor { color: #ff9d86; }
+.good { display: grid; grid-template-columns: 2.2rem 1fr auto auto; align-items: center; gap: 0.8rem; padding: 0.7rem 0.9rem; background: #1a2520; }
+.good > svg { width: 2rem; height: 2rem; }
+.good small { display: block; font-size: 1rem; color: #c3ccc1; }
+#ui .action.primary .price svg { color: var(--ink); }
+#ui .stack .price svg { width: 1.25rem; height: 1.25rem; color: var(--ember); }
+.sells { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.map-screen { width: min(82rem, 97vw); grid-template-columns: 17rem 1fr; align-items: start; }
+.map-screen .panel-head { grid-column: 1 / -1; }
+.map-tabs { display: grid; gap: 0.35rem; }
+#ui .legend { list-style: none; margin-top: 0.8rem; display: grid; gap: 0.3rem; }
+.legend li { display: flex; align-items: center; gap: 0.6rem; }
+.map-view { display: grid; place-items: center; background: #0f1613; padding: 0.6rem; }
+.map-view figure { position: relative; margin: 0; }
+.map-view img { display: block; width: 100%; height: 100%; }
+.pin { --c: var(--ash); display: block; width: 0.8rem; height: 0.8rem; background: var(--c); box-shadow: 0 0 0 3px #1a2621; rotate: 45deg; }
+.map-view .pin { position: absolute; margin: -0.4rem 0 0 -0.4rem; }
+.map-view .pin em { position: absolute; left: 50%; top: 50%; rotate: -45deg; translate: -50% -50%; padding-top: 2.3rem; font: 700 0.95rem/1 'Alegreya Sans', sans-serif; white-space: nowrap; text-shadow: 0 0 3px #0f1613, 0 0 3px #0f1613, 0 0 5px #0f1613; }
+.pin.place { background: none; box-shadow: none; }
+.map-view .pin.place em { font: 600 1.2rem/1 var(--display); padding: 0 0 3.6rem; }
+.map-view .pin.portal em { padding-top: 2.6rem; }
+.pin.player { --c: #7fd0ff; border-radius: 50%; }
+.map-view .pin.player { animation: here 1.1s ease-in-out infinite alternate; z-index: 2; }
+.pin.quest { --c: var(--ember); }
+.pin.npc { --c: #cfe6c4; border-radius: 50%; }
+.pin.portal { --c: #d9a7ff; }
+@keyframes here { to { box-shadow: 0 0 0 3px #1a2621, 0 0 0 7px rgb(127 208 255 / 0.5); } }
+@media (prefers-reduced-motion: reduce) { .map-view .pin.player { animation: none; } }

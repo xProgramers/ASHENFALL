@@ -5,7 +5,7 @@ import { NO_COMMAND, type PlayerCommand, type SimEvent } from '../../src/sim/typ
 import { STEP_MS, World } from '../../src/sim/world/World';
 
 export function arena(obstacles: Obstacle[] = [], over: Partial<MapDef> = {}): MapDef {
-  return { id: 'teste', name: 'Teste', width: 3000, height: 3000, playerSpawn: { x: 1000, y: 1000 }, obstacles, spawnAreas: [], ...over };
+  return { id: 'teste', name: 'Teste', width: 3000, height: 3000, playerSpawn: { x: 1000, y: 1000 }, obstacles, spawnAreas: [], ambience: 'vale', npcs: [], documents: [], portals: [], places: [], ...over };
 }
 
 const straightShot = (base: ActionDef): ActionDef => ({

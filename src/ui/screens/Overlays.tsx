@@ -69,6 +69,9 @@ function Controls({ onBack }: { onBack(): void }) {
         <Row keys={<Key>I</Key>}>Mochila e equipamento<small>O que cai dos inimigos é recolhido ao passar perto.</small></Row>
         <Row keys={<Key>C</Key>}>Atributos</Row>
         <Row keys={<Key>K</Key>}>Escolher as quatro habilidades da arma</Row>
+        <Row keys={<Key>G</Key>}>Falar com moradores e ler papéis</Row>
+        <Row keys={<Key>J</Key>}>Missões e papéis lidos</Row>
+        <Row keys={<Key>M</Key>}>Mapa</Row>
         <Row keys={<Key>Esc</Key>}>Pausar e continuar</Row>
       </dl>
       <button type="button" className="action" autoFocus onClick={onBack}>Voltar</button>

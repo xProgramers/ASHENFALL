@@ -10,11 +10,13 @@ from personagem import Personagem
 from clipes import clipes
 from esqueleto import IDX, Rx, Ry, Rz
 from armas import CLIPES, PROPRIOS, PASTA as PASTA_ARMA, empunha
+from tipos import GENTE, HEROIS, rig
 DIRS = ['S', 'SE', 'E', 'NE', 'N']
 
 def amostrador(P, C, d):
     """pose(t s) com molas para cabelo e orelhas, em cache"""
     G = np.radians(P.cam.giro[d]); cache = {}; dt = 1 / 240.
+    if P.bicho: return lambda t: P.sk.arr(P.sk.pose(C.f(t * 1000 % C.T if C.laco else min(max(t * 1000, 0), C.T), d)))
     def crua(n):
         t = n * dt * 1000
         q = dict(C.f(t % C.T if C.laco else min(max(t, 0), C.T), d)); rc = np.array(q['rcab'], float)
@@ -46,19 +48,20 @@ def simula(P, C, d):
         X.append(p.simula(am, P.sk.P0, m.get('cols_por', {}).get(p.nome, m['cols']), T, ts, C.laco, vel, C.pre, fase=i * 1.7, sob=sob)); p.puxa = solta; feito[p.nome] = p
     return [(*am(t), [x[i] for x in X]) for i, t in enumerate(ts)]
 
+GIRO_SLIME = dict(SE=28, E=52)     # bola não tem perfil: de lado, o rosto vira para a câmera
 INTEIROS = ('dodge', 'death')     # o corpo gira: não faz sentido separar as pernas
 if __name__ == '__main__':
     a = argparse.ArgumentParser(); a.add_argument('id'); a.add_argument('saida'); a.add_argument('--clipes'); a.add_argument('--dirs'); a.add_argument('--threads', type=int, default=1); a.add_argument('--parte', default='0/1'); a.add_argument('--arma', default='espada')
-    o = a.parse_args(); P = Personagem(o.id, o.threads, o.arma); Cs = clipes(o.id); PASTA = dict(corpo='body', pernas='legs', arma=PASTA_ARMA[o.arma]); i, n = map(int, o.parte.split('/')); k = 0
+    o = a.parse_args(); gente = GENTE.get(o.id); o.arma = gente['arma'] if gente else o.arma; P = Personagem(o.id, o.threads, o.arma); Cs = clipes(o.id); PASTA = dict(corpo='body', pernas='legs', arma=PASTA_ARMA.get(o.arma, 'sword')); i, n = map(int, o.parte.split('/')); k = 0
     for camada in [*PASTA.values(), 'hips']: os.makedirs(f'{o.saida}/{o.id}/{camada}', exist_ok=True)
-    for c in (o.clipes.split(',') if o.clipes else CLIPES[o.arma] if o.id != 'goblin' else Cs):
+    for c in (o.clipes.split(',') if o.clipes else CLIPES[o.arma] if o.id in HEROIS else Cs):
         for d in (o.dirs.split(',') if o.dirs else DIRS):
             k += 1
             if k % n != i: continue
-            hs = []; C = Cs[c]; f0 = C.f; C.f = lambda t, d_, f0=f0, c=c: empunha(o.arma, c, f0(t, d_)); proprio = o.id == 'goblin' or c in PROPRIOS[o.arma]
+            hs = []; C = Cs[c]; f0 = C.f; C.f = lambda t, d_, f0=f0, c=c: empunha(o.arma, c, f0(t, d_)); proprio = o.id not in HEROIS or c in PROPRIOS[o.arma]
             for f, (RR, PP, X) in enumerate(simula(P, C, d)):
                 q = C.f(C.tempos[f], d)
-                cam, h = P.quadro(RR, PP, X, P.cam.giro[d], c in INTEIROS, float(q.get('tensa', 0)), float(q.get('flecha', 0))); hs.append([round(float(v), 2) for v in h])
+                cam, h = P.quadro(RR, PP, X, GIRO_SLIME.get(d, P.cam.giro[d]) if o.id == 'slime' else P.cam.giro[d], c in INTEIROS, float(q.get('tensa', 0)), float(q.get('flecha', 0))); hs.append([round(float(v), 2) for v in h])
                 for n_, im in cam.items():
                     if proprio or n_ == 'arma': Image.fromarray(im).save(f'{o.saida}/{o.id}/{PASTA[n_]}/{c}_{d}_{f:02d}.png')
             C.f = f0

@@ -284,3 +284,89 @@ test('a lista exporta, apaga só depois de confirmar e importa de volta', async 
   await expect(page.getByText('Aldren foi trazido.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Jogar' })).toBeVisible();
 });
+
+/** Põe o jogador num ponto do mapa. */
+const goTo = (page: Page, x: number, y: number) => page.evaluate(([x, y]) => {
+  const p = (window.__game.scene.getScene('game') as GameScene).sim.player;
+  p.pos = { x: x as number, y: y as number }; p.prev = { ...p.pos };
+}, [x, y]);
+const byNpc = (page: Page, id: string) => page.evaluate((id) => {
+  const w = (window.__game.scene.getScene('game') as GameScene).sim, n = w.map.npcs.find((m) => m.id === id);
+  if (!n) throw new Error(`sem ${id}`);
+  w.player.pos = { x: n.x + 30, y: n.y + 58 }; w.player.prev = { ...w.player.pos };
+}, id);
+
+test('aceita uma missão, cumpre e recebe a recompensa', async ({ page }) => {
+  await enter(page);
+  await byNpc(page, 'maeve');
+  await expect(page.getByText('Falar com Maeve')).toBeVisible();
+  await page.keyboard.press('KeyG');
+  await page.getByRole('button', { name: 'Aceitar missão' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('list', { name: 'Missões' })).toContainText('0/6');
+  await page.evaluate(() => { const q = (window.__game.scene.getScene('game') as GameScene).sim.quests; for (let i = 0; i < 6; i++) q.onKill({ id: 'slime', family: 'slime' }); });
+  await expect(page.getByRole('list', { name: 'Missões' })).toContainText('Fale com Maeve');
+  await page.keyboard.press('KeyG');
+  await page.getByRole('button', { name: 'Receber recompensa' }).click();
+  await expect(page.getByRole('heading', { name: 'Fogueiras do outro lado' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('KeyJ');
+  await expect(page.getByRole('button', { name: /Água turva/ })).toContainText('Concluída');
+});
+
+test('compra poção e arma, vende material', async ({ page }) => {
+  await enter(page);
+  await page.evaluate(() => { const i = (window.__game.scene.getScene('game') as GameScene).sim.inventory; i.coins = 1000; i.addStack('wolf-pelt', 3); });
+  const bag = () => page.evaluate(() => { const i = (window.__game.scene.getScene('game') as GameScene).sim.inventory; return { coins: i.coins, bag: i.bag.length, potions: i.stacks['potion-health'], pelts: i.stacks['wolf-pelt'] ?? 0 }; });
+  await byNpc(page, 'ilda');
+  await expect(page.getByText('Falar com Ilda')).toBeVisible();
+  await page.keyboard.press('KeyG');
+  await page.getByRole('button', { name: 'Comprar e vender' }).click();
+  await page.getByRole('button', { name: /^5/ }).first().click();
+  await expect.poll(bag).toMatchObject({ coins: 930, potions: 8 });
+  await page.keyboard.press('Escape');
+  await byNpc(page, 'bram');
+  await expect(page.getByText('Falar com Bram')).toBeVisible();
+  await page.keyboard.press('KeyG');
+  await page.getByRole('button', { name: 'Comprar e vender' }).click();
+  await page.getByRole('button', { name: /Pele de lobo/ }).click();
+  await expect.poll(bag).toMatchObject({ coins: 951, pelts: 0 });
+  await page.getByRole('button', { name: /^Comprar \d/ }).click();
+  await expect.poll(async () => (await bag()).bag).toBe(1);
+});
+
+test('atravessa para outro mapa, o mapa mostra os dois lugares, e o jogo continua de lá', async ({ page }) => {
+  await enter(page);
+  const door = await page.evaluate(() => { const d = (window.__game.scene.getScene('game') as GameScene).sim.map.portals[0]; if (!d) throw new Error('sem passagem'); return { x: d.x + d.w / 2, y: d.y + d.h + 40 }; });
+  await goTo(page, door.x, door.y);
+  await page.keyboard.down('KeyW');
+  const map = () => page.evaluate(() => (window.__game.scene.getScene('game') as GameScene).sim.map.id);
+  await expect.poll(map, { timeout: 20_000 }).toBe('greenfall-02');
+  await page.keyboard.up('KeyW');
+  await expect(page.locator('.vitals')).toBeVisible();
+  await page.keyboard.press('KeyM');
+  await expect(page.getByRole('img', { name: 'Mapa: Campos e Mata do Norte' })).toBeVisible();
+  await page.getByRole('button', { name: /Vale de Greenfall/ }).click();
+  await expect(page.getByRole('img', { name: 'Mapa: Vale de Greenfall' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Lugar desconhecido/ })).toHaveCount(2);
+  await page.reload();
+  await page.getByRole('button', { name: /Continuar/ }).click();
+  await page.waitForFunction(() => (window.__game?.scene.getScene('game') as GameScene | undefined)?.sim, undefined, { timeout: 45_000 });
+  expect(await map()).toBe('greenfall-02');
+});
+
+test('lê um papel do chão e ele vai para o diário', async ({ page }) => {
+  await enter(page);
+  await page.evaluate(() => {
+    const w = (window.__game.scene.getScene('game') as GameScene).sim, d = w.map.documents.find((x) => x.id === 'd-marco');
+    if (!d) throw new Error('sem papel');
+    for (const id of [...w.enemies.keys()]) w.enemies.delete(id);
+    w.player.pos = { x: d.x, y: d.y + 40 }; w.player.prev = { ...w.player.pos };
+  });
+  await expect(page.getByText('Ler: Inscrição do marco')).toBeVisible();
+  await page.keyboard.press('KeyG');
+  await expect(page.getByRole('dialog', { name: 'Inscrição do marco' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('KeyJ');
+  await expect(page.getByRole('button', { name: /Inscrição do marco/ })).toBeVisible();
+});

@@ -2,11 +2,14 @@ import Phaser from 'phaser';
 import type { CharacterManifest, WeaponLook } from '../../shared/types';
 import type { Effects } from '../effects/Effects';
 import type { Actor } from '../../sim/types';
+import type { EnemyDef } from '../../data/schema';
 import { lerp } from '../../shared/math';
 import { ART_SCALE } from '../world/tmj';
 import { choosePose } from './pose';
 
 const CORPSE_FADE_FROM = 2000;
+/** Altura da barra de vida sobre os pés, por desenho. */
+const HEAD: Record<string, number> = { slime: 50, lobo: 62, javali: 60, cavaleiro: 128 };
 
 /** Desenha um ator. Só lê a simulação; nunca a altera. */
 export class ActorView {
@@ -20,6 +23,8 @@ export class ActorView {
   private readonly level: Phaser.GameObjects.Text | null;
   private idleMs = Math.random() * 2000;
   private travelled = 0;
+  private readonly size: number;
+  private readonly tint: number | null;
   private flashMs = 0;
   private flashColor = 0xffffff;
   private barShown = 0;
@@ -27,16 +32,19 @@ export class ActorView {
   x = 0;
   y = 0;
 
-  constructor(scene: Phaser.Scene, readonly actor: Actor, private readonly m: CharacterManifest, private readonly targeted: () => boolean, private readonly weaponId: () => WeaponLook, private readonly fx: Effects) {
+  constructor(scene: Phaser.Scene, readonly actor: Actor, private readonly m: CharacterManifest, private readonly targeted: () => boolean, private readonly weaponId: () => WeaponLook, private readonly fx: Effects, def: EnemyDef | null = null) {
     const { x, y } = actor.pos;
+    this.size = def?.look?.scale ?? 1; this.tint = def?.look?.tint ?? null;
+    const title = def && def.rank === 'elite' ? `${actor.level}  ${def.name}` : `${actor.level}`;
     this.shadow = scene.add.image(x, y, 'fx-shadow').setDepth(-1).setAlpha(0.42);
     this.shadow.setDisplaySize(actor.radius * 2.7, actor.radius * 1.4);
-    const layer = (name: string) => scene.add.sprite(x, y, `${m.id}-${name}`).setOrigin(m.anchor.x, m.anchor.y).setScale(ART_SCALE);
+    const layer = (name: string) => scene.add.sprite(x, y, `${m.id}-${name}`).setOrigin(m.anchor.x, m.anchor.y).setScale(ART_SCALE * this.size);
     this.legs = m.legs ? layer('legs') : null;
     this.body = layer('body');
     this.weapon = m.weapons ? layer(weaponId()) : null;
-    this.bar = actor.kind === 'enemy' ? scene.add.graphics() : null;
-    this.level = actor.kind === 'enemy' ? scene.add.text(x, y, `${actor.level}`, { fontFamily: 'Alegreya Sans, sans-serif', fontStyle: '700', fontSize: 15, color: '#f3ead2', stroke: '#1b1714', strokeThickness: 4, resolution: 2 }).setOrigin(1, 0.5).setVisible(false) : null;
+    // O chefe tem a barra no alto da tela.
+    this.bar = actor.kind === 'enemy' && def?.rank !== 'boss' ? scene.add.graphics() : null;
+    this.level = actor.kind === 'enemy' ? scene.add.text(x, y, title, { fontFamily: 'Alegreya Sans, sans-serif', fontStyle: '700', fontSize: 15, color: '#f3ead2', stroke: '#1b1714', strokeThickness: 4, resolution: 2 }).setOrigin(1, 0.5).setVisible(false) : null;
   }
 
   flash(color: number, ms = 90): void { this.flashColor = color; this.flashMs = ms; }
@@ -65,6 +73,7 @@ export class ActorView {
       s.setFrame(part.name).setVisible(true).setFlipX(part.flip).setPosition(x + shake + dx, y + dy).setDepth(depth + above).setAlpha(fade);
       if (this.flashMs <= 0 && a.slow) { s.setTint(0x16345c).setTintMode(Phaser.TintModes.ADD); continue; }
       if (this.flashMs > 0) s.setTint(this.flashColor).setTintMode(Phaser.TintModes.ADD);
+      else if (this.tint !== null) s.setTint(this.tint).setTintMode(Phaser.TintModes.MULTIPLY);
       else s.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
     }
     // Investida, salto e esquiva deixam vultos para trás.
@@ -88,7 +97,7 @@ export class ActorView {
     g.clear();
     this.level?.setVisible(this.barShown >= 0.02);
     if (this.barShown < 0.02) return;
-    const w = 46, h = 5, top = y - 82;
+    const w = 46, h = 5, top = y - (HEAD[a.sprite] ?? 82) * this.size;
     this.level?.setPosition(x - w / 2 - 4, top + 2).setDepth(90000).setAlpha(this.barShown);
     g.setDepth(90000).setAlpha(this.barShown);
     g.fillStyle(0x1b1714, 0.85).fillRect(x - w / 2 - 1.5, top - 1.5, w + 3, h + 3);

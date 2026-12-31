@@ -13,6 +13,9 @@ import { Hud } from './hud/Hud';
 import { SkillsScreen } from './screens/Skills';
 import { BagScreen } from './screens/Bag';
 import { AttributesScreen } from './screens/Attributes';
+import { DocumentScreen, JournalScreen } from './screens/Journal';
+import { MapScreen } from './screens/Map';
+import { TalkScreen } from './screens/Talk';
 import { DeathOverlay, PauseMenu } from './screens/Overlays';
 
 export function App() {
@@ -34,7 +37,7 @@ function Game() {
   return (
     <>
       <Hud />
-      {paused ? <PauseMenu /> : dead ? <DeathOverlay /> : panel === 'skills' ? <SkillsScreen /> : panel === 'bag' ? <BagScreen /> : panel === 'hero' && <AttributesScreen />}
+      {paused ? <PauseMenu /> : dead ? <DeathOverlay /> : panel === 'skills' ? <SkillsScreen /> : panel === 'bag' ? <BagScreen /> : panel === 'hero' ? <AttributesScreen /> : panel === 'quests' ? <JournalScreen /> : panel === 'map' ? <MapScreen /> : panel === 'talk' ? <TalkScreen /> : panel === 'document' && <DocumentScreen />}
     </>
   );
 }

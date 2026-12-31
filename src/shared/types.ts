@@ -42,6 +42,15 @@ export interface SpawnArea {
   levels?: { min: number; max: number };
 }
 
+/** Morador parado num ponto. `facing` em graus de tela (90 = de frente para a câmera). */
+export interface NpcSpot { id: string; x: number; y: number; facing: number }
+export interface DocumentSpot { id: string; x: number; y: number }
+/** Passagem para outro mapa. Quem chega por ela aparece em `exit`, fora do retângulo. */
+export interface Portal { id: string; x: number; y: number; w: number; h: number; to: string; door: string; exit: Vec2 }
+/** Lugar com nome: anuncia-se na primeira visita e aparece no mapa. */
+export interface Place { id: string; name: string; x: number; y: number; radius: number }
+export type Ambience = 'vale' | 'mata' | 'gruta' | 'ruinas';
+
 export interface MapDef {
   id: string;
   name: string;
@@ -49,6 +58,8 @@ export interface MapDef {
   playerSpawn: Vec2;
   obstacles: Obstacle[];
   spawnAreas: SpawnArea[];
+  ambience: Ambience;
+  npcs: NpcSpot[]; documents: DocumentSpot[]; portals: Portal[]; places: Place[];
 }
 
 /* ---------- Animação: contrato entre arte e jogo ---------- */

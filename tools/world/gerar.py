@@ -1,6 +1,9 @@
-"""Gera todo o Greenfall 01: arte, atlas e mapa do Tiled. Uso: python gerar.py"""
+"""Gera um mapa de Greenfall: chão, água, miniatura e o arquivo do Tiled. Uso: MAPA=2 python gerar.py
+
+O mapa 1 também grava o que é comum a todos: o atlas de objetos e os detalhes do chão."""
 import json
 import math
+import os
 from pathlib import Path
 
 import numpy as np
@@ -9,12 +12,14 @@ from scipy import ndimage as ndi
 
 import arvores as A
 import props as P
-from chao import ALT_SEG, QUADROS_AGUA, brilho_agua, detalhes, pintar
-from tracado import BOSQUE, CLAREIRA, COLS, H, INICIO, LADO, LINS, PONTE, RUINA, W, calcular
+import props2 as Q
+from chao import QUADROS_AGUA, brilho_agua, detalhes, pintar
+from tracado import COLS, H, INICIO, LADO, LINS, M, PONTE, W, calcular
 from util import recortar, rng, ruido
 
 SAIDA = Path(__file__).resolve().parents[2] / "public" / "assets" / "world"
 ESPELHO = 0x80000000  # bit do Tiled para espelhar na horizontal
+COMUM = os.environ.get("MAPA", "1") == "1"
 RAIO_JOGADOR = 9  # px de arte (18 unidades de mundo)
 
 
@@ -59,6 +64,15 @@ def catalogo():
     c["palicada"], c["totem"], c["cavalete"] = P.palicada(), P.totem(), P.cavalete()
     c["fogueira"], c["ossos"] = P.fogueira(), P.ossos()
     c["ponte_piso"], c["ponte_fundo"], c["ponte_frente"] = P.ponte()
+    for i in range(3):
+        c[f"trigo{i + 1}"] = A.capim(170 + i, 24, 30, 12, "betula")
+        c[f"cristal{i + 1}"] = Q.cristal(200 + i, 5 - i, 62 - i * 12)
+        c[f"estalagmite{i + 1}"] = Q.estalagmite(210 + i, 54 - i * 12, 14 - i * 2)
+        c[f"cogumelo{i + 1}"] = Q.cogumelo(220 + i, 3 - i)
+    for i, (l, a) in enumerate([(46, 34), (30, 22), (64, 44)]):
+        c[f"rocha{i + 1}"] = P.pedra(230 + i, l, a, 0, 1.0, "rocha")
+    c["escora"], c["feno"], c["espantalho"] = Q.escora(), Q.feno(), Q.espantalho()
+    c["estandarte"], c["braseiro"], c["boca_gruta"], c["papel"] = Q.estandarte(), Q.braseiro(), Q.boca_gruta(), Q.papel()
     return c
 
 
@@ -83,6 +97,28 @@ class Cena:
         x0, x1, y0, y1 = int(max(0, x - rx)), int(min(W, x + rx)), int(max(0, y - ry)), int(min(H, y + ry))
         self.ocup[y0:y1, x0:x1] = True
 
+    def ponte(self):
+        px, py = PONTE
+        self.por("ponte_piso", px, py + 38)
+        self.por("ponte_fundo", px, py - 34)
+        self.por("ponte_frente", px, py + 42)
+        self.marca(px, py, 130, 48)
+        self.por("lampiao", px - 112, py - 40)
+
+    def espalhar(self, nomes, quantos, de, ate, espaco):
+        """Sorteia objetos onde a distância até a parede está entre `de` e `ate`."""
+        r, postos = rng(31), []
+        for _ in range(quantos * 60):
+            x, y = int(r.integers(20, W - 20)), int(r.integers(20, H - 20))
+            if not (de < self.c["mata"][y, x] < ate) or self.c["cam"][y, x] < 16 or self.c["rio"][y, x] < 16 or self.ocup[y, x] or not self.c["zona"][y, x]:
+                continue
+            if any(math.hypot(x - a, (y - b) * 1.3) < espaco for a, b in postos):
+                continue
+            postos.append((x, y))
+            self.por(nomes[int(r.integers(len(nomes)))], x, y)
+            if len(postos) >= quantos:
+                return
+
     def cobre_aberto(self, nome, x, y):
         """Fração da copa que taparia chão andável."""
         p = self.cat[nome]
@@ -100,87 +136,14 @@ def povoar(cat, c):
     mata, rio, cam = c["mata"], c["rio"], c["cam"]
     dens = ruido(H, W, 150, r, 2)
 
-    # --- lugares feitos à mão
-    s.por("casa1", 226, 984)
-    s.por("casa2", 452, 968)
-    s.por("poco", 338, 1024)
-    for x, y in ((143, 996), (150, 1016)):
-        s.por("barril", x, y)
-    s.por("caixote1", 344 - 14, 966)
-    s.por("caixote2", 548, 976)
-    s.por("barril", 566, 990)
-    s.por("saco", 532, 992)
-    s.por("lampiao", 296, 1048)
-    s.por("lampiao", 516, 1006)
-    s.por("placa", 604, 868)
-    s.por("toco", 560, 1096)
-    s.por("tronco", 598, 1150)
-    # horta cercada ao sul do vilarejo
-    for i in range(3):
-        s.por("cerca1" if i != 1 else "cerca2", 172 + i * 66, 1226)
-    s.por("cerca1", 172, 1156)
-    s.por("cerca_v", 137, 1222)
-    s.por("cerca1", 640, 1034)
-    s.por("cerca2", 706, 1034)
-    s.por("carvalho2", 486, 1232)
-    s.por("betula1", 88 + 20, 1068)
-    s.por("betula2", 690, 1138)
-    # ponte
-    px, py = PONTE
-    s.por("ponte_piso", px, py + 38)
-    s.por("ponte_fundo", px, py - 34)
-    s.por("ponte_frente", px, py + 42)
-    s.marca(px, py, 130, 48)
-    s.por("lampiao", px - 112, py - 40)
-    s.por("placa", px + 122, py - 38)
-    # ruínas do Santuário
-    rx, ry = RUINA[0], RUINA[1] + 26
-    s.por("obelisco", rx, ry - 14)
-    for nome, dx, dy in (("coluna3", -118, -40), ("coluna1", 116, -48), ("coluna2", -134, 34), ("coluna1", 138, 28), ("coluna3", -52, -94), ("coluna2", 58, -92)):
-        s.por(nome, rx + dx, ry + dy)
-    s.por("muro3", rx - 128, ry - 112)
-    s.por("muro1", rx + 126, ry - 118)
-    s.por("muro2", rx - 176, ry + 92)
-    s.por("coluna_caida", rx + 108, ry + 84)
-    s.por("pedra4", rx - 84, ry + 86)
-    s.por("pedra2", rx + 176, ry - 14)
-    s.por("bordo1", rx + 196, ry - 66)
-    s.por("bordo1", rx - 196, ry - 24)
-    s.marca(rx, ry, 120, 84)
-    # acampamento goblin: tudo no arco norte/leste, miolo livre para lutar
-    cx, cy = CLAREIRA
-    s.por("tenda1", cx - 14, cy - 182)
-    s.por("tenda2", cx + 190, cy - 176)
-    s.por("tenda2", cx - 136, cy - 178)
-    s.por("fogueira", cx + 88, cy - 160)
-    s.por("tronco", cx + 2, cy - 150)
-    s.por("cavalete", cx + 262, cy - 116)
-    s.por("totem", cx - 246, cy - 92)
-    s.por("totem", cx + 282, cy + 30)
-    s.por("palicada", cx - 218, cy - 162)
-    s.por("palicada", cx + 268, cy - 172)
-    s.por("ossos", cx + 142, cy - 138)
-    s.por("caixote1", cx + 112, cy - 196)
-    s.por("caixote2", cx + 134, cy - 188)
-    s.por("barril", cx - 74, cy - 184)
-    s.por("saco", cx - 62, cy - 168)
-    s.marca(cx, cy - 170, 230, 40)
-    # bosque do sudeste: posto de lenha dos goblins
-    bx, by = BOSQUE
-    s.por("tenda1", bx + 74, by - 82)
-    s.por("tronco", bx - 104, by - 58)
-    s.por("toco", bx - 40, by - 84)
-    s.por("toco", bx + 156, by + 22)
-    s.por("totem", bx - 6, by - 112)
-    s.por("rochedo2", bx + 168, by - 48)
-    s.por("ossos", bx + 14, by - 30)
-    # pedras grandes que marcam curvas
-    s.por("rochedo1", 1130, 792)
-    s.por("rochedo2", 770, 560)
-    s.por("pedra3", 748, 900)
-    s.por("pedra5", 1120, 566)
-    s.por("pedra1", 560, 700)
-    s.por("pedra4", 1716, 716)
+    for _, x, y, _ in M.MORADORES:
+        s.marca(x, y, 26, 20)
+    for _, x, y in M.PAPEIS:
+        s.por("papel", x, y, papel=True)
+        s.marca(x, y, 30, 22)
+    M.povoar(s)
+    # dentro da gruta e do forte não cresce mata
+    mata = np.where(c["zona"], 0, mata)
 
     # --- mata: amostragem com espaçamento variável, sem tapar demais as áreas abertas
     postos = [(i["x"], i["y"], 60) for i in s.itens if i["tipo"] == "arvore"]
@@ -190,14 +153,14 @@ def povoar(cat, c):
         x, y = int(r.integers(-20, W + 20)), int(r.integers(10, H + 120))
         xi, yi = min(W - 1, max(0, x)), min(H - 1, max(0, y))
         d = mata[yi, xi] + max(0, y - H + 1)
-        if d < 15 or rio[yi, xi] < 26 or s.ocup[yi, xi]:
+        if d < 15 or rio[yi, xi] < 26 or s.ocup[yi, xi] or c["zona"][yi, xi]:
             continue
         esp = 58 + dens[yi, xi] * 26 + (16 if d > 150 else 0)
         if any((x - a) ** 2 + ((y - b) * 1.25) ** 2 < max(esp, q) ** 2 for a, b, q in postos):
             continue
         e = especie[yi, xi] + r.normal(0, 0.09)
         fam = "pin" if e < 0.40 else ("bet" if e > 0.70 else "carv")
-        if r.uniform() < 0.015:
+        if r.uniform() < M.BORDO:
             nome = "bordo1"
         else:
             nome = altas[fam][int(r.integers(len(altas[fam])))]
@@ -235,30 +198,29 @@ def povoar(cat, c):
         s.por(nome, x, y)
 
     # --- margem do riacho
-    for _ in range(9000):
-        x, y = int(r.integers(700, 1120)), int(r.integers(16, H - 4))
-        if not (-5 < rio[y, x] < 9) or s.ocup[y, x] or abs(y - PONTE[1]) < 74:
+    for _ in range(9000 if M.RIACHO else 3000 if M.LAGOS else 0):
+        x, y = int(r.integers(*((700, 1120) if M.RIACHO else (10, W - 10)))), int(r.integers(16, H - 4))
+        if not (-5 < rio[y, x] < 9) or s.ocup[y, x] or (PONTE and abs(y - PONTE[1]) < 74) or c["parede"][y, x]:
             continue
         q = r.uniform()
-        if q < 0.55:
+        if q < 0.55 and not c["zona"][y, x]:
             s.por(f"taboa{int(r.integers(1, 3))}", x, y)
         elif q < 0.8:
-            s.por(["pedra2", "pedra4"][int(r.integers(2))], x, y, enfeite=True)
+            s.por((["rocha2", "rocha2"] if c["zona"][y, x] else ["pedra2", "pedra4"])[int(r.integers(2))], x, y, enfeite=True)
         s.marca(x, y, 34 + r.integers(0, 30), 26 + r.integers(0, 24))
 
     # --- capim alto e flores nas áreas abertas, em manchas
     mancha = ruido(H, W, 95, r, 2)
     flores = ruido(H, W, 120, r, 2)
     qual = ruido(H, W, 200, r, 1)
-    miolo = np.hypot((np.arange(W)[None, :] - cx) / 235, (np.arange(H)[:, None] - cy - 20) / 150) < 1
     for _ in range(16000):
         x, y = int(r.integers(10, W - 10)), int(r.integers(20, H - 6))
-        if mata[y, x] > 12 or cam[y, x] < 9 or rio[y, x] < 12 or s.ocup[y, x]:
+        if mata[y, x] > 12 or cam[y, x] < 9 or rio[y, x] < 12 or s.ocup[y, x] or (c["zona"][y, x] and not (c["falha"][y, x] and M.ZONA[0] == "tijolo")):
             continue
         dist_ini = math.hypot(x - INICIO[0], y - INICIO[1])
         if dist_ini < 46:
             continue
-        chance = np.clip((mancha[y, x] - 0.56) * 3.6, 0.0, 0.9) * (0.22 if miolo[y, x] else 1)
+        chance = np.clip((mancha[y, x] - 0.56) * 3.6, 0.0, 0.9) * (0.22 if mata[y, x] < -95 else 1)
         chance = max(chance, 0.30 if mata[y, x] > -20 else 0)
         if r.uniform() > chance:
             continue
@@ -276,7 +238,6 @@ def colisoes(cat, c, itens):
     """Lista de formas em px de arte: (tipo, nome, x, y, a, b, bloqueia_projetil)."""
     f = []
     mata, rio = c["mata"], c["rio"]
-    px, py = PONTE
     # borda da mata: círculos tangentes ao limite, para o jogador deslizar sem enroscar
     R = 34
     faixa = (mata > R - 1.5) & (mata < R + 1.5)
@@ -315,7 +276,8 @@ def colisoes(cat, c, itens):
             usado[j:j + h, i:i + w] = True
             f.append(("ret", "mata", i * cel, j * cel, w * cel, h * cel, True))
     # riacho: círculos ao longo do eixo; bloqueia passo, não projétil
-    eixo = c["eixo_rio"]
+    px, py = PONTE or (0, 0)
+    eixo = [] if c["eixo_rio"] is None else c["eixo_rio"]
     ult = None
     for x, y in eixo:
         if y < 0 or y > H or (ult and math.hypot(x - ult[0], y - ult[1]) < 20):
@@ -335,15 +297,22 @@ def colisoes(cat, c, itens):
             continue
         f.append(("elipse", "agua", cxr, y, raio, raio, False))
         ult = (x, y)
-    for y0, y1 in ((py - 106, py - 41), (py + 43, py + 108)):
+    for y0, y1 in () if not PONTE else ((py - 106, py - 41), (py + 43, py + 108)):
         f.append(("ret", "agua", px - 49, y0, 98, y1 - y0, False))
     # guarda-corpos: um pouco além da água, para não haver fresta
-    f.append(("ret", "ponte", px - 84, py - 42, 168, 6, False))
-    f.append(("ret", "ponte", px - 84, py + 38, 168, 6, False))
+    if PONTE:
+        f.append(("ret", "ponte", px - 84, py - 42, 168, 6, False))
+        f.append(("ret", "ponte", px - 84, py + 38, 168, 6, False))
+    for cx, cy, rx, ry in M.LAGOS:  # lago: círculos ao longo do comprimento
+        for x in np.arange(cx - rx + 14, cx + rx - 13, 14):
+            col = np.where(rio[int(cy - ry - 12):int(cy + ry + 12), int(x)] < 2)[0]
+            if len(col):
+                q = (col[-1] - col[0]) / 2
+                f.append(("elipse", "agua", x, cy - ry - 12 + col[0] + q, q, q, False))
     # objetos
     for it in itens:
         p = cat[it["nome"]]
-        if it.get("enfeite") or mata[min(H - 1, max(0, it["y"])), min(W - 1, max(0, it["x"]))] > 26:
+        if it.get("enfeite") or it.get("papel") or mata[min(H - 1, max(0, it["y"])), min(W - 1, max(0, it["x"]))] > 26:
             continue
         proj = not p.get("baixo") and p["tipo"] != "arbusto"
         if "ret" in p:
@@ -463,8 +432,20 @@ def montar_atlas(cat, agua):
             (ap,), ax, ay = recortar(t)
             quadros[f"agua{i}_{q}"] = ap
             meta[f"agua{i}_{q}"] = (ax, ay, t.w, t.h, (0, 0))
+    im2, pos2 = empacotar(compostos)
+    do_mapa = {n: t for n, t in quadros.items() if n.startswith("agua")}
+    if do_mapa:
+        gravar_atlas(do_mapa, meta, f"agua-{M.ID}")
+    tam = (0, 0)
+    if COMUM:
+        tam = gravar_atlas({n: t for n, t in quadros.items() if n not in do_mapa}, meta, "props")
+        salvar_png(im2, SAIDA / "props-tiled.png")
+    return compostos, im2, pos2, tam
+
+
+def gravar_atlas(quadros, meta, arquivo):
     im, pos = empacotar(quadros)
-    salvar_png(im, SAIDA / "props.png")
+    salvar_png(im, SAIDA / f"{arquivo}.png")
     fr = {}
     for n in sorted(pos):
         x, y = pos[n]
@@ -472,11 +453,21 @@ def montar_atlas(cat, agua):
         ax, ay, w, h, anc = meta[n]
         fr[n] = {"frame": {"x": x, "y": y, "w": t.w, "h": t.h}, "rotated": False, "trimmed": True,
                  "spriteSourceSize": {"x": ax, "y": ay, "w": t.w, "h": t.h}, "sourceSize": {"w": w, "h": h}, "pivot": {"x": anc[0], "y": anc[1]}}
-    atlas = {"frames": fr, "meta": {"app": "tools/world/gerar.py", "image": "props.png", "format": "RGBA8888", "size": {"w": im.width, "h": im.height}, "scale": "1"}}
-    (SAIDA / "props.json").write_text(json.dumps(atlas, separators=(",", ":")))
-    im2, pos2 = empacotar(compostos)
-    salvar_png(im2, SAIDA / "props-tiled.png")
-    return compostos, im2, pos2, im.size
+    atlas = {"frames": fr, "meta": {"app": "tools/world/gerar.py", "image": f"{arquivo}.png", "format": "RGBA8888", "size": {"w": im.width, "h": im.height}, "scale": "1"}}
+    (SAIDA / f"{arquivo}.json").write_text(json.dumps(atlas, separators=(",", ":")))
+    return im.size
+
+
+def miniatura(chao, itens, cat, compostos):
+    """Vista de cima do mapa inteiro, para a tela de mapa."""
+    im = Image.fromarray(chao).convert("RGBA")
+    for it in sorted(itens, key=lambda i: i["y"]):
+        if it.get("papel"):
+            continue
+        p = cat[it["nome"]]
+        t = compostos[it["nome"]].imagem()
+        im.paste(t, (round(it["x"] - p["ancora"][0] * p["tam"][0]), round(it["y"] - p["ancora"][1] * p["tam"][1])), t)
+    im.convert("RGB").resize((W // 3, H // 3), Image.LANCZOS).quantize(160).save(SAIDA / f"mini-{M.ID}.png", optimize=True)
 
 
 def prop(n, t, v):
@@ -491,8 +482,10 @@ def main():
     agua = brilho_agua(c)
     compostos, im2, pos2, tam_atlas = montar_atlas(cat, agua)
     chao = pintar(c, cena.itens)
-    salvar_png(Image.fromarray(np.dstack([chao, np.full((H, W), 255, np.uint8)]), "RGBA"), SAIDA / "ground.png")
-    salvar_png(detalhes().imagem(), SAIDA / "details.png")
+    salvar_png(Image.fromarray(np.dstack([chao, np.full((H, W), 255, np.uint8)]), "RGBA"), SAIDA / f"ground-{M.ID}.png")
+    if COMUM:
+        salvar_png(detalhes().imagem(), SAIDA / "details.png")
+    miniatura(chao, cena.itens, cat, compostos)
 
     # camada de detalhes: flores em manchas, folhas na mata, seixos na trilha
     r = rng(13)
@@ -503,8 +496,11 @@ def main():
             x, y = i * LADO + 16, j * LADO + 16
             m, cam, rio = c["mata"][y, x], c["cam"][y, x], c["rio"][y, x]
             q, u = -1, r.uniform()
-            ruina = math.hypot((x - RUINA[0]) / 150, (y - RUINA[1] - 26) / 105) < 1
-            if rio < 22 or ruina:
+            lj = M.LAJES
+            ruina = lj and math.hypot((x - lj[0]) / lj[2], (y - lj[1]) / (lj[2] * 0.75)) < 1.08
+            if c["zona"][y, x]:
+                q = int(r.integers(45, 49)) if m < -16 and rio > 22 and not ruina and u < 0.05 else -1
+            elif rio < 22 or ruina:
                 pass
             elif m > 0:
                 q = int(r.integers(49, 62)) if u < 0.45 else -1
@@ -529,7 +525,7 @@ def main():
         return {"id": oid[0], "name": k.pop("name", ""), "type": k.pop("type", ""), "rotation": 0, "visible": True, "width": 0, "height": 0, **k}
 
     o_props = []
-    for it in sorted(cena.itens, key=lambda i: i["y"]):
+    for it in sorted((i for i in cena.itens if not i.get("papel")), key=lambda i: i["y"]):
         p = cat[it["nome"]]
         w, h = p["tam"]
         ax, ay = p["ancora"]
@@ -545,12 +541,14 @@ def main():
         else:
             o_col.append(obj(name=n, x=round(x, 1), y=round(y, 1), width=round(a, 1), height=round(b, 1), properties=pr))
 
-    def area(nome, x, y, raio, qtd, niveis):
-        return obj(name=nome, type="spawn", x=x, y=y, point=True, properties=[
-            prop("enemyId", "string", "goblin"), prop("maxAlive", "int", qtd), prop("respawnMs", "int", 12000), prop("radius", "float", raio),
-            prop("levelMin", "int", niveis[0]), prop("levelMax", "int", niveis[1])])
-
-    o_spawn = [area("acampamento", CLAREIRA[0] + 10, CLAREIRA[1] + 20, 130, 4, (3, 10)), area("santuario", RUINA[0] + 6, RUINA[1] + 88, 74, 1, (1, 3)), area("bosque", BOSQUE[0], BOSQUE[1] + 34, 90, 2, (1, 6))]
+    o_spawn = [obj(name=nome, type="spawn", x=x, y=y, point=True, properties=[
+        prop("enemyId", "string", quem), prop("maxAlive", "int", qtd), prop("respawnMs", "int", volta * 1000), prop("radius", "float", raio),
+        prop("levelMin", "int", niveis[0]), prop("levelMax", "int", niveis[1])]) for nome, quem, x, y, raio, qtd, niveis, volta in M.INIMIGOS]
+    o_npc = [obj(name=n, type="npc", x=x, y=y, point=True, properties=[prop("graus", "float", g)]) for n, x, y, g in M.MORADORES]
+    o_doc = [obj(name=n, type="documento", x=x, y=y, point=True) for n, x, y in M.PAPEIS]
+    o_pas = [obj(name=n, type="passagem", x=x, y=y, width=w, height=h, properties=[prop("mapa", "string", para), prop("porta", "string", porta), prop("saidaX", "float", sai[0]), prop("saidaY", "float", sai[1])])
+             for n, x, y, w, h, para, porta, sai in M.PASSAGENS]
+    o_lug = [obj(name=n, type="lugar", x=x, y=y, point=True, properties=[prop("nome", "string", titulo), prop("radius", "float", raio)]) for n, titulo, x, y, raio in M.LUGARES]
     o_jog = [obj(name="inicio", type="player", x=INICIO[0], y=INICIO[1], point=True)]
 
     # efeitos: luzes, fumaça, feixes de sol e reflexos da água
@@ -570,14 +568,17 @@ def main():
             luz("lampiao", x0 + 31, y0 + 30, 46, "#ffc870", 0.38, "vela")
         elif it["nome"] == "obelisco":
             luz("runas", it["x"] - 4, it["y"] - 82, 74, "#5fe0c4", 0.34, "runa")
+        if "brilho" in p:
+            cor, raio, forca, sobe = p["brilho"]
+            luz(it["nome"], it["x"], it["y"] - sobe, raio, cor, forca, "fogo" if p["tipo"] == "fogo" else "runa")
         for lx, ly in p.get("luzes", []):
             luz("janela", x0 + lx, y0 + ly, 34, "#ffb25a", 0.32, "vela")
         if "fumaca" in p:
             ef.append(obj(name="chamine", type="fumaca", x=round(x0 + p["fumaca"][0]), y=round(y0 + p["fumaca"][1]), point=True))
-    for x, y, esc in ((520, 300, 1.0), (640, 1000, 0.9), (1290, 520, 1.15), (1560, 640, 1.0), (1420, 1050, 1.0), (760, 640, 0.8), (250, 1110, 0.8)):
+    for x, y, esc in M.SOIS:
         ef.append(obj(name="sol", type="feixe", x=x, y=y, point=True, properties=[prop("escala", "float", esc)]))
     for i, (x, y, fr) in enumerate(agua):
-        ef.append(obj(name=f"agua{i}", type="agua", x=x, y=y, width=fr[0].w, height=ALT_SEG, properties=[prop("quadros", "int", QUADROS_AGUA)]))
+        ef.append(obj(name=f"agua{i}", type="agua", x=x, y=y, width=fr[0].w, height=fr[0].h, properties=[prop("quadros", "int", QUADROS_AGUA)]))
 
     def grupo(i, n, objs):
         return {"id": i, "name": n, "type": "objectgroup", "draworder": "topdown", "objects": objs, "opacity": 1, "visible": True, "x": 0, "y": 0}
@@ -595,17 +596,18 @@ def main():
             "properties": [prop("nome", "string", n), prop("ancoraX", "float", p["ancora"][0]), prop("ancoraY", "float", p["ancora"][1]), prop("quadros", "int", p["n"])]})
     tmj = {
         "type": "map", "version": "1.10", "tiledversion": "1.11.2", "orientation": "orthogonal", "renderorder": "right-down", "infinite": False, "compressionlevel": -1,
-        "width": COLS, "height": LINS, "tilewidth": LADO, "tileheight": LADO, "nextlayerid": 8, "nextobjectid": oid[0] + 1,
-        "properties": [prop("id", "string", "greenfall-01"), prop("nome", "string", "Vale de Greenfall")],
+        "width": COLS, "height": LINS, "tilewidth": LADO, "tileheight": LADO, "nextlayerid": 12, "nextobjectid": oid[0] + 1,
+        "properties": [prop("id", "string", M.ID), prop("nome", "string", M.NOME), prop("ambiente", "string", M.AMBIENTE)],
         "tilesets": [
-            {"firstgid": 1, "name": "ground", "image": "ground.png", "imagewidth": W, "imageheight": H, "tilewidth": LADO, "tileheight": LADO, "columns": COLS, "tilecount": COLS * LINS, "margin": 0, "spacing": 0},
+            {"firstgid": 1, "name": "ground", "image": f"ground-{M.ID}.png", "imagewidth": W, "imageheight": H, "tilewidth": LADO, "tileheight": LADO, "columns": COLS, "tilecount": COLS * LINS, "margin": 0, "spacing": 0},
             {"firstgid": fg_det, "name": "details", "image": "details.png", "imagewidth": 256, "imageheight": 256, "tilewidth": LADO, "tileheight": LADO, "columns": 8, "tilecount": 64, "margin": 0, "spacing": 0},
             ts_props],
         "layers": [
             tiles(1, "ground", list(range(1, COLS * LINS + 1))), tiles(2, "details", [0 if q < 0 else (fg_det + q) | (ESPELHO if r.uniform() < 0.5 else 0) for q in det]),
-            grupo(3, "props", o_props), grupo(4, "collision", o_col), grupo(5, "spawns", o_spawn), grupo(6, "player", o_jog), grupo(7, "effects", ef)],
+            grupo(3, "props", o_props), grupo(4, "collision", o_col), grupo(5, "spawns", o_spawn), grupo(6, "player", o_jog), grupo(7, "effects", ef),
+                   grupo(8, "npcs", o_npc), grupo(9, "documents", o_doc), grupo(10, "portals", o_pas), grupo(11, "places", o_lug)],
     }
-    (SAIDA / "greenfall-01.tmj").write_text(json.dumps(tmj, separators=(",", ":"), ensure_ascii=False, default=lambda o: o.item()))
+    (SAIDA / f"{M.ID}.tmj").write_text(json.dumps(tmj, separators=(",", ":"), ensure_ascii=False, default=lambda o: o.item()))
 
     g = grade_livre(formas)
     lab, n = ndi.label(g)

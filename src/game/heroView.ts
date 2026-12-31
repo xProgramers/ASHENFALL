@@ -2,7 +2,7 @@ import { ATTRIBUTES, SLOTS, type AttributeId, type SlotId, type WeaponId } from 
 import { ATTRIBUTE, CAPS } from '../data/balance/attributes';
 import { AFFIXES, BAG_SIZE, RARITY } from '../data/balance/items';
 import { STACKS } from '../data/items/bases';
-import type { HeroView, ItemView, StatChange } from '../ui/store';
+import type { HeroView, ItemView, StackView, StatChange } from '../ui/store';
 import { affixValue, isWeapon, itemName, kindOf, baseOf, mainOf, slotsFor, uniqueOf, worth, type Item } from '../sim/items/item';
 import type { Gear } from '../sim/items/Inventory';
 import { derive, type HeroStats } from '../sim/progression/hero';
@@ -48,8 +48,9 @@ function affixLine(i: Item, a: Item['affixes'][number]): string {
   return a.id === 'dodge' ? `−${pct(v)} na ${d.name.toLowerCase()}` : a.id === 'cooldown' ? `−${pct(v)} na recarga das habilidades` : `+${pct(v)} de ${d.name.toLowerCase()}`;
 }
 
-export function buildHeroView(w: World): HeroView {
-  const p = w.player, h = w.hero, gear = w.inventory.gear, current = w.arsenal.current, stats = w.stats;
+/** Retrato de itens para as telas, com comparação ao que está vestido. */
+export function itemViewer(w: World): (i: Item, worn: boolean) => ItemView {
+  const p = w.player, h = w.hero, gear = w.inventory.gear, current = w.arsenal.current;
   const points = Object.fromEntries(ATTRIBUTES.map((a) => [a, h.spent[a] + h.bonus[a]])) as Record<AttributeId, number>;
   const figure = (g: Gear, weapon: WeaponId) => derive(w.data.player, p.level, points, g, weapon);
 
@@ -65,7 +66,7 @@ export function buildHeroView(w: World): HeroView {
     const old = gear[slot];
     return { slot, against: old ? itemName(old) : null, changes, gain: score(then, p.level) - score(now, p.level) };
   };
-  const view = (i: Item, worn: boolean): ItemView => {
+  return (i, worn) => {
     const m = mainOf(i), b = baseOf(i);
     return {
       uid: i.uid, name: itemName(i), base: b.name, icon: b.icon, kind: b.kind, rarity: i.rarity, rarityName: RARITY[i.rarity].name, level: i.level,
@@ -73,12 +74,19 @@ export function buildHeroView(w: World): HeroView {
       locked: i.level > p.level, compare: worn ? [] : slotsFor(b.kind).map((s) => compare(i, s)),
     };
   };
+}
+
+export const stackView = (id: string, amount: number): StackView[] => { const d = STACKS[id]; return d ? [{ id, name: d.name, icon: d.icon, text: d.text, amount }] : []; };
+
+export function buildHeroView(w: World): HeroView {
+  const p = w.player, h = w.hero, gear = w.inventory.gear, current = w.arsenal.current, stats = w.stats, view = itemViewer(w);
+  const points = Object.fromEntries(ATTRIBUTES.map((a) => [a, h.spent[a] + h.bonus[a]])) as Record<AttributeId, number>;
   return {
     level: p.level, freePoints: w.freePoints, spent: ATTRIBUTES.reduce((s, a) => s + h.spent[a], 0), current, coins: w.inventory.coins, bagSize: BAG_SIZE,
     attributes: ATTRIBUTES.map((id) => { const base = ATTRIBUTE.start + points[id]; return { id, ...ATTRIBUTE_TEXT[id], total: stats.attributes[id], base, gear: stats.attributes[id] - base }; }),
     stats: STATS.map((s) => ({ label: s.label, value: s.show(s.get(stats)) })),
     gear: Object.fromEntries(SLOTS.flatMap((s) => { const i = gear[s]; return i ? [[s, view(i, true)]] : []; })),
     bag: w.inventory.bag.map((i) => view(i, false)),
-    stacks: Object.entries(w.inventory.stacks).flatMap(([id, amount]) => { const d = STACKS[id]; return d ? [{ id, name: d.name, icon: d.icon, text: d.text, amount }] : []; }),
+    stacks: Object.entries(w.inventory.stacks).flatMap(([id, amount]) => stackView(id, amount)),
   };
 }

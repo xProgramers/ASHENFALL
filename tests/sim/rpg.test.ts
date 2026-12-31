@@ -194,10 +194,10 @@ describe('lendários', () => {
   it('Vigília salva uma vez', () => {
     const r = new Rig(); wear(r, 'amulet');
     const g = r.goblin(400); g.actor.power = 99999;
-    r.world.applyHit(g.actor, r.p, g.def.attack, 0, null);
+    r.world.applyHit(g.actor, r.p, g.def.attacks[0]!.action, 0, null);
     r.step();
     expect(r.count('saved')).toBe(1); expect(r.p.hp).toBeCloseTo(r.p.maxHp * 0.3, 0);
-    r.p.invulnerableMs = 0; r.world.applyHit(g.actor, r.p, g.def.attack, 0, null);
+    r.p.invulnerableMs = 0; r.world.applyHit(g.actor, r.p, g.def.attacks[0]!.action, 0, null);
     expect(r.p.state).toBe('dead');
   });
 

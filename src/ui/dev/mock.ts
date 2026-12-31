@@ -12,7 +12,7 @@ const sampleHud = (): HudState => ({
   hp: 96, maxHp: 120, mana: 44, maxMana: 60, level: 7, xp: 1340, xpToNext: 2100, ascension: 2, coins: 1284, kills: 23,
   weapon: { id: 'sword', name: 'Espada de recruta', icon: 'sword', level: 4, xp: 60, xpToNext: 137 },
   freePoints: 3, potions: [{ id: 'potion-health', key: '4', name: 'Poção de vida', icon: 'potion-health', amount: 3, leftMs: 0, totalMs: 15000 }, { id: 'potion-mana', key: '5', name: 'Poção de mana', icon: 'potion-mana', amount: 0, leftMs: 0, totalMs: 15000 }],
-  mapName: 'Vale de Greenfall',
+  mapName: 'Vale de Greenfall', boss: null, focus: 'Falar com Maeve', tracker: [{ id: 'q', title: 'Água turva', ready: null, goals: [{ text: 'Geleias de musgo derrotadas', have: 2, need: 6, done: false }] }],
   skills: [
     skill('Q', { id: 'thrust', name: 'Estocada', description: 'Avanço curto com dano concentrado.', icon: 'thrust', manaCost: 12, cooldownMs: 5000 }),
     skill('E', { id: 'bolt', name: 'Projétil arcano', description: 'Disparo que atinge o primeiro inimigo no caminho.', icon: 'bolt', manaCost: 20, cooldownMs: 8000, cooldownLeftMs: 5200 }),

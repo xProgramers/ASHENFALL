@@ -36,7 +36,7 @@ def _musgo(t, m_topo, r, quant=0.5):
     t.campo(0, 0, borda, "musgo", 0.6)
 
 
-def pedra(semente, larg=44, alt=34, musgo=0.35, base=1.0):
+def pedra(semente, larg=44, alt=34, musgo=0.35, base=1.0, rampa="pedra"):
     r = rng(semente)
     W, H = larg + 16, alt + 16
     m, luz, ident, _ = poliedro(larg, alt, r, planos=int(13 + larg / 10))
@@ -46,26 +46,28 @@ def pedra(semente, larg=44, alt=34, musgo=0.35, base=1.0):
     t = Tela(W, H)
     gr = ruido(alt, larg, 7, r, 2)
     tons = base + 2.3 + luz * 3.6 + (gr - 0.5) * 1.3 - (yy / alt) ** 3 * 1.4
-    t.campo(8, 6, m, "pedra", tons)
+    t.campo(8, 6, m, rampa, tons)
     aresta = m & (ident != np.roll(ident, 1, 0)) & (np.roll(luz, 1, 0) - luz < 0.9)
     clar = m & (ident != np.roll(ident, -1, 1)) & (luz > np.roll(luz, -1, 1) + 0.08)
-    t.campo(8, 6, clar, "pedra", tons + 1.2)
-    t.campo(8, 6, aresta & (luz < 0.2), "pedra", tons - 0.8)
+    t.campo(8, 6, clar, rampa, tons + 1.2)
+    t.campo(8, 6, aresta & (luz < 0.2), rampa, tons - 0.8)
     for _ in range(1 + int(larg > 60)):  # fendas
         x, y = r.uniform(0.25, 0.75) * larg, r.uniform(0.25, 0.4) * alt
         queda = r.uniform(-0.7, 0.7)
         for _ in range(int(alt * 0.45)):
             if 0 <= int(y) < alt and 0 <= int(x) < larg and m[int(y), int(x)]:
-                t.ponto(8 + x, 6 + y, "pedra", 1)
-                t.ponto(9 + x, 6 + y, "pedra", 5)
+                t.ponto(8 + x, 6 + y, rampa, 1)
+                t.ponto(9 + x, 6 + y, rampa, 5)
             x += queda + r.uniform(-0.5, 0.5)
             y += r.uniform(0.5, 1)
     topo = np.zeros((H, W), bool)
     topo[6:6 + alt, 8:8 + larg] = m & (luz > 0.35) & (yy < alt * 0.62)
-    _musgo(t, topo, r, musgo)
-    t.contorno("pedra", 0, 1)
+    if musgo:
+        _musgo(t, topo, r, musgo)
+    t.contorno(rampa, 0, 1)
     pe = 6 + alt * 0.90 - 2
-    grama_no_pe(t, W / 2, pe - 1, larg * 0.40, r, 0.8)
+    if musgo:
+        grama_no_pe(t, W / 2, pe - 1, larg * 0.40, r, 0.8)
     return {"camadas": [t], "pe": pe, "cx": W / 2, "tipo": "fixo", "colisao": larg * 0.42, "sombra": (larg * 0.5, alt * 0.26)}
 
 

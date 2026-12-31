@@ -1,5 +1,7 @@
-import type { MapDef, Obstacle, SpawnArea, Vec2 } from '../../shared/types';
+import type { Ambience, MapDef, Obstacle, SpawnArea, Vec2 } from '../../shared/types';
 import { ART_SCALE, MapError, readTmj, type TmjObject } from './tmj';
+
+const AMBIENCES: readonly Ambience[] = ['vale', 'mata', 'gruta', 'ruinas'];
 
 /** Converte o mapa do Tiled (px de arte) para a definição usada pela simulação (unidades de mundo). */
 export function parseMap(tmj: unknown): MapDef {
@@ -32,7 +34,30 @@ export function parseMap(tmj: unknown): MapDef {
   if (!inside(playerSpawn)) throw new MapError('o ponto inicial do jogador está fora do mapa.');
   if (obstacles.some((o) => contains(o, playerSpawn))) throw new MapError('o ponto inicial do jogador está dentro de um obstáculo.');
 
-  return { id, name, width, height, playerSpawn, obstacles, spawnAreas };
+  const ambience = AMBIENCES.find((a) => a === map.props.get('ambiente'));
+  if (!ambience) throw new MapError(`a propriedade "ambiente" precisa ser uma destas: ${AMBIENCES.join(', ')}.`);
+  const at = (o: TmjObject) => ({ id: o.name, x: o.x * ART_SCALE, y: o.y * ART_SCALE });
+  const num = (o: TmjObject, key: string) => {
+    const v = o.props.get(key);
+    if (typeof v !== 'number' || !Number.isFinite(v)) throw new MapError(`"${o.name}" precisa do número "${key}".`);
+    return v;
+  };
+  const str = (o: TmjObject, key: string) => {
+    const v = o.props.get(key);
+    if (typeof v !== 'string' || !v) throw new MapError(`"${o.name}" precisa do texto "${key}".`);
+    return v;
+  };
+  const npcs = layer('npcs').map((o) => ({ ...at(o), facing: (num(o, 'graus') * Math.PI) / 180 }));
+  const documents = layer('documents').map(at);
+  const portals = layer('portals').map((o) => ({
+    ...at(o), w: o.width * ART_SCALE, h: o.height * ART_SCALE, to: str(o, 'mapa'), door: str(o, 'porta'), exit: { x: num(o, 'saidaX') * ART_SCALE, y: num(o, 'saidaY') * ART_SCALE },
+  }));
+  for (const p of portals) {
+    if (!inside(p.exit) || obstacles.some((o) => contains(o, p.exit))) throw new MapError(`a saída da passagem "${p.id}" está fora do mapa ou dentro de um obstáculo.`);
+    if (p.exit.x >= p.x && p.exit.x <= p.x + p.w && p.exit.y >= p.y && p.exit.y <= p.y + p.h) throw new MapError(`a saída da passagem "${p.id}" fica dentro dela mesma.`);
+  }
+  const places = layer('places').map((o) => ({ ...at(o), name: str(o, 'nome'), radius: num(o, 'radius') * ART_SCALE }));
+  return { id, name, width, height, playerSpawn, obstacles, spawnAreas, ambience, npcs, documents, portals, places };
 }
 
 function toObstacle(o: TmjObject): Obstacle {

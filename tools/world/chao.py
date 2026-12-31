@@ -4,10 +4,10 @@ import math
 import numpy as np
 from scipy import ndimage as ndi
 
-from tracado import H, INICIO, RUINA, W
+from tracado import H, INICIO, M, W
 from util import ARR, Tela, rng, ruido
 
-MATS = ["relva", "terra", "agua", "pedra", "runa", "carvalho", "outono"]
+MATS = ["relva", "terra", "agua", "pedra", "runa", "carvalho", "outono", "rocha"]
 ID = {m: i for i, m in enumerate(MATS)}
 
 
@@ -57,10 +57,87 @@ def _sorteia(r, n, prob):
     return x[ok], y[ok]
 
 
+def piso(ch, c, terra, r):
+    """Chão de dentro: rocha úmida na gruta, lajotas gastas no forte."""
+    zona = c["zona"] & ~terra
+    if not zona.any():
+        return
+    n, fina = ruido(H, W, 34, r, 3), ruido(H, W, 5, r, 2)
+    yy, xx = np.mgrid[0:H, 0:W]
+    if M.ZONA[0] == "rocha":
+        ch.mat[zona] = ID["rocha"]
+        ch.tom[zona] = np.rint(3.5 + (n - 0.5) * 2.6 + (fina - 0.5) * 1.5)[zona]
+        poca = zona & (n < 0.30)
+        ch.tom[poca] = 1.9
+        ch.tom[poca & desloca(~poca, 1, 0)] = 1.0
+        ch.tom[poca & desloca(~poca, -1, 0)] = 5
+        x, y = _sorteia(r, 60000, np.where(zona & ~poca, 0.10, 0))
+        ch.carimbar(x, y, [(0, 0, 1.2), (1, 0, 0.8), (0, 1, -1.2), (1, 1, -1.2)], zona)
+        x, y = _sorteia(r, 5000, np.where(zona & ~poca, 0.25, 0))
+        ch.carimbar(x, y, [(0, 0, -1.6), (1, 1, -1.6), (2, 1, -1.6), (3, 2, -1.6), (4, 2, -1.4), (1, 0, 0.8), (3, 1, 0.8)], zona)
+        return
+    lin = yy // 18
+    desl = r.integers(0, 28, H // 18 + 2)[lin]
+    col = (xx + desl) // 28
+    var = r.uniform(-0.8, 0.8, (H // 18 + 2, W // 28 + 3))[lin, col]
+    junta = (yy % 18 < 1) | ((xx + desl) % 28 < 1)
+    pisa = zona & ~c["falha"]
+    ch.mat[pisa] = ID["pedra"]
+    ch.tom[pisa] = (3.5 + var + (fina - 0.5) * 1.5 + (n - 0.5) * 1.6)[pisa]
+    ch.tom[pisa & ((yy % 18 == 1) | ((xx + desl) % 28 == 1))] += 0.6
+    ch.tom[pisa & junta] = 1.7
+    verde = pisa & junta & (n > 0.54)
+    ch.mat[verde] = ID["relva"]
+    ch.tom[verde] = 2.4
+
+
+ALT_PAREDE = 52
+
+
+def paredes(ch, c, r):
+    """Topo escuro e, onde há chão logo abaixo, a face da parede."""
+    p = c["parede"]
+    if not p.any():
+        return
+    mat = "rocha" if M.ZONA[0] == "rocha" else "pedra"
+    n, fina = ruido(H, W, 15, r, 3), ruido(H, W, 5, r, 2)
+    yy, xx = np.mgrid[0:H, 0:W]
+    ch.mat[p] = ID["rocha"]
+    ch.tom[p] = np.rint(1.7 - np.clip(c["mata"] / 46, 0, 1.5) + (n - 0.5) * 1.6)[p]
+    k = np.zeros((H, W), int)
+    for d in range(ALT_PAREDE, 0, -1):
+        k[p & desloca(~p, -d, 0)] = d
+    face = k > 0
+    ch.mat[face] = ID[mat]
+    sobe = k / ALT_PAREDE
+    if mat == "rocha":
+        dobra = ruido(H, W, 22, r, 1)
+        t = 2.6 + sobe * 1.5 + (n - 0.5) * 3.4 + np.sin(xx * 0.16 + dobra * 14) * 0.9 + (fina - 0.5) * 1.2
+    else:
+        fi = (k - 1) // 8
+        ux = xx + (fi % 2) * 9
+        var = r.uniform(-0.8, 0.8, (8, W // 18 + 3))[np.clip(fi, 0, 7), ux // 18]
+        t = 3.3 + sobe * 0.9 + var + (fina - 0.5) * 1.4 + (n - 0.5) * 1.0
+        t = np.where(((k - 1) % 8 == 0) | (ux % 18 == 0), 1.2, np.where((k - 1) % 8 == 7, t + 0.8, t))
+    ch.tom[face] = np.rint(t)[face]
+    ch.tom[face & (k <= 3)] -= 1.4
+    beira = p & ~face & (desloca(face, -1, 0) | desloca(face, -2, 0))
+    ch.mat[beira] = ID[mat]
+    ch.tom[beira] = 5.6 if mat == "pedra" else 5
+    lado = p & ~face & ~beira & (c["mata"] < 5)  # quina clara nas laterais e na borda de baixo
+    ch.mat[lado] = ID[mat]
+    ch.tom[lado] = 3.2
+    ch.tom[p & (c["mata"] < 1.6) & ~face] = 0.8
+    for d in range(1, 15):  # sombra ao pé da parede
+        ch.tom[~p & desloca(p, d, 0)] -= 0.12
+    ch.tom[~p & desloca(p, 1, 0)] = 0
+
+
 def lajes(ch, r):
     """Piso circular do Santuário, em perspectiva, tomado pela relva."""
-    cx, cy = RUINA[0], RUINA[1] + 26
-    R = 138
+    if not M.LAJES:
+        return
+    cx, cy, R = M.LAJES
     yy, xx = np.mgrid[0:H, 0:W]
     dx, dy = xx - cx, (yy - cy) / 0.70
     d = np.hypot(dx, dy) / R
@@ -186,6 +263,7 @@ def pintar(c, props):
                      ([(0, 0, 1), (1, 0, 0), (0, 1, -1), (1, 1, -2)], 1)):
         ch.carimbar(x[i::2], y[i::2], forma, mat="pedra", absoluto=r.uniform(4, 5.4, len(x[i::2])))
 
+    piso(ch, c, terra & (M.ZONA is None or M.ZONA[0] == "rocha" or ~c["zona"]), r)
     lajes(ch, r)
 
     # --- riacho
@@ -246,6 +324,7 @@ def pintar(c, props):
         xs, ys = xs[k], ys[k]
         ch.carimbar(xs, ys, [(0, 1, -1), (0, 0, 0), (lado, -1, 0), (lado * 2, -2, 1), (lado * 2, -3, 1)], pedra_ok, "relva", np.clip(plano[ys, xs], 1, 6))
 
+    paredes(ch, c, r)
     # --- sombras projetadas, unidas numa só máscara para não escurecer em dobro
     somb = np.zeros((H, W), np.float32)
     ruidos = ruido(H, W, 9, r, 2)
@@ -367,10 +446,34 @@ QUADROS_AGUA = 10
 ALT_SEG = 128
 
 
+def brilho_lago(c, lago, i):
+    """Água parada: cristas curtas que surgem e somem no lugar."""
+    r = rng(500 + i)
+    cx, cy, rx, ry = lago
+    x0, y0, w, h = int(cx - rx - 12), int(cy - ry - 12), int(rx * 2 + 24), int(ry * 2 + 24)
+    n = int(rx * ry / 60)
+    xs, ys, fase, comp = r.uniform(0, w, n), r.uniform(0, h, n), r.integers(0, QUADROS_AGUA, n), r.uniform(3, 9, n)
+    quadros = []
+    for q in range(QUADROS_AGUA):
+        t = Tela(w, h)
+        for k in range(n):
+            vida = math.sin(math.pi * (((q + fase[k]) % QUADROS_AGUA) + 0.5) / QUADROS_AGUA)
+            L = comp[k] * vida
+            for s in range(-int(L), int(L) + 1):
+                a, b = round(xs[k] + s), round(ys[k] + (s / max(3, L)) ** 2 * 2)
+                if vida > 0.3 and 0 <= a < w and 0 <= b < h and c["rio"][min(H - 1, b + y0), min(W - 1, a + x0)] < -7:
+                    t.ponto(a, b, "agua", 6 if vida > 0.9 and abs(s) < 2 else 4)
+        quadros.append(t)
+    return (x0, y0, quadros)
+
+
 def brilho_agua(c):
     """Quadros transparentes de reflexos que descem a correnteza, em faixas de 128 px."""
-    r = rng(321)
+    segs = [brilho_lago(c, lago, i) for i, lago in enumerate(M.LAGOS)]
     eixo = c["eixo_rio"]
+    if eixo is None:
+        return segs
+    r = rng(321)
     rio = c["rio"]
     n = 1500
     i0 = r.integers(0, len(eixo) - 40, n)
@@ -409,7 +512,6 @@ def brilho_agua(c):
                     if 0 <= a < W and 0 <= b < H and rio[b, a] < -7:
                         t.ponto(a, b, "agua", 4)
         quadros.append(t)
-    segs = []
     for y0 in range(0, H, ALT_SEG):
         a = np.any([t.a[y0:y0 + ALT_SEG] for t in quadros], axis=0)
         xs = np.where(a.any(0))[0]

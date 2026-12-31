@@ -94,7 +94,7 @@ def cabeca(c, fem, hz):
     h.pinta(phair); dist = np.linalg.norm(h.V - v(0, 2, hz + 3), axis=1); h.prende('cabeca', 'mecha', .85 * ss(17, 27, dist)); e.append(h); return e
 
 def heroi(id):
-    fem = id == 'hero-f'; c = CORES[id]; H = hexc; pc = []; K = 1 if not fem else .87
+    c = CORES[id]; fem = c.get('fem', id == 'hero-f'); H = hexc; pc = []; K = 1 if not fem else .87
     sk = Esqueleto(hipx=8.3 if not fem else 8.0, hipz=88, coxa=41, canela=38, torn=9, cinz=99, ombx=19.5 if not fem else 17.0, omby=1.0, ombz=134, bra=27, ante=25, mao=7, pescz=143)
     pc += cabeca(c, fem, 161.); encolhe(pc, (0, 1, 143), .80 if not fem else .79)
     lat = lambda V: ss(100, 119, V[:, 2])

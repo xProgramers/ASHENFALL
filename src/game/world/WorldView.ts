@@ -1,8 +1,12 @@
 import Phaser from 'phaser';
 import { Ambience } from './ambience';
+import type { Ambience as AmbienceKind } from '../../shared/types';
 import { ART_SCALE, readTmj, type TmjObject } from './tmj';
 
-const TEX = { ground: 'world-ground', details: 'world-details', props: 'world-props' } as const;
+const TEX = { details: 'world-details', props: 'world-props' } as const;
+const groundKey = (map: string) => `world-ground-${map}`, waterKey = (map: string) => `world-water-${map}`;
+/** Mapas sem água não têm este arquivo. */
+const DRY = new Set(['greenfall-04']);
 const DEPTH = { ground: -30, details: -29, water: -20, flat: -10 } as const;
 /** Folga ao redor da câmera, para nada surgir na borda da tela. */
 const CULL_MARGIN = 64;
@@ -22,6 +26,7 @@ interface Prop {
   alpha: number; shown: boolean; seed: number;
 }
 
+/** Pixels grandes nítidos e sem tremer com a câmera em posição fracionada. */
 export function crispTexture(scene: Phaser.Scene, key: string): void {
   const r = scene.renderer, t = scene.textures.get(key);
   if (r instanceof Phaser.Renderer.WebGL.WebGLRenderer && r.standardDerivativesExtension !== null) t.setSmoothPixelArt(true);
@@ -30,8 +35,11 @@ export function crispTexture(scene: Phaser.Scene, key: string): void {
 
 /** Desenha o cenário. Só lê a posição do jogador; não conhece as regras do jogo. */
 export class WorldView {
-  static preload(scene: Phaser.Scene): void {
-    scene.load.image(TEX.ground, 'assets/world/ground.png');
+  static preload(scene: Phaser.Scene, maps: readonly string[]): void {
+    for (const m of maps) {
+      scene.load.image(groundKey(m), `assets/world/ground-${m}.png`);
+      if (!DRY.has(m)) scene.load.atlas(waterKey(m), `assets/world/agua-${m}.png`, `assets/world/agua-${m}.json`);
+    }
     scene.load.image(TEX.details, 'assets/world/details.png');
     scene.load.atlas(TEX.props, 'assets/world/props.png', 'assets/world/props.json');
   }
@@ -43,11 +51,11 @@ export class WorldView {
   private culledAt: { x: number; y: number; w: number } | null = null;
   private time = 0;
 
-  constructor(private readonly scene: Phaser.Scene, tmj: unknown) {
+  constructor(private readonly scene: Phaser.Scene, tmj: unknown, private readonly mapId: string, kind: AmbienceKind) {
     const map = readTmj(tmj);
-    this.crispTextures();
+    for (const k of [TEX.details, TEX.props, groundKey(mapId), waterKey(mapId)]) if (scene.textures.exists(k)) crispTexture(scene, k);
     const first = (name: string) => map.tilesets.find((t) => t.name === name)?.firstgid ?? 1;
-    this.addTiles(map.tileLayers.get('ground'), map.cols, map.tile, TEX.ground, first('ground'), DEPTH.ground);
+    this.addTiles(map.tileLayers.get('ground'), map.cols, map.tile, groundKey(mapId), first('ground'), DEPTH.ground);
     this.addTiles(map.tileLayers.get('details'), map.cols, map.tile, TEX.details, first('details'), DEPTH.details);
 
     const set = map.tilesets.find((t) => t.name === 'props');
@@ -57,12 +65,7 @@ export class WorldView {
     }
     const effects = map.objectLayers.get('effects') ?? [];
     for (const o of effects) if (o.type === 'agua') this.addWater(o);
-    this.ambience = new Ambience(scene, effects);
-  }
-
-  /** Pixels grandes nítidos e sem tremer com a câmera em posição fracionada. */
-  private crispTextures(): void {
-    for (const k of Object.values(TEX)) crispTexture(this.scene, k);
+    this.ambience = new Ambience(scene, effects, kind);
   }
 
   private addTiles(data: readonly number[] | undefined, cols: number, size: number, key: string, firstgid: number, depth: number): void {
@@ -93,7 +96,7 @@ export class WorldView {
       return img;
     });
     this.props.push({
-      kind, x, y, images, left, right: left + w, top: bottom - h, bottom, crown: kind === 'arvore' ? images[1] ?? null : kind === 'casa' ? images[0] ?? null : null,
+      kind, x, y, images, left, right: left + w, top: bottom - h, bottom, crown: kind === 'arvore' ? images[1] ?? null : kind === 'casa' || name === 'boca_gruta' ? images[0] ?? null : null,
       frames, frame: 0, alpha: 1, shown: false, seed: (x * 0.37 + y * 0.73) % 97,
     });
   }
@@ -102,7 +105,7 @@ export class WorldView {
     const frames = Array.from({ length: Number(o.props.get('quadros') ?? 0) }, (_, i) => `${o.name}_${i}`);
     if (!frames[0]) return;
     const x = o.x * ART_SCALE, y = o.y * ART_SCALE, w = o.width * ART_SCALE, h = o.height * ART_SCALE;
-    const img = this.scene.add.image(x, y, TEX.props, frames[0]).setOrigin(0).setScale(ART_SCALE).setDepth(DEPTH.water);
+    const img = this.scene.add.image(x, y, waterKey(this.mapId), frames[0]).setOrigin(0).setScale(ART_SCALE).setDepth(DEPTH.water);
     img.removeFromDisplayList();
     this.props.push({ kind: 'agua', x, y, images: [img], left: x, right: x + w, top: y, bottom: y + h, crown: null, frames, frame: 0, alpha: 1, shown: false, seed: 0 });
   }

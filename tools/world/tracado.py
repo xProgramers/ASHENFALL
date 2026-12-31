@@ -1,29 +1,17 @@
-"""Traçado de Greenfall 01: por onde passam caminho, riacho e clareiras. Medidas em px de arte."""
+"""Traçado de um mapa: por onde passam caminho, água, clareiras e salas. Medidas em px de arte."""
+import os
+from importlib import import_module
+
 import numpy as np
 from scipy import ndimage as ndi
 from scipy.interpolate import splev, splprep
 
 from util import rng, ruido
 
-COLS, LINS, LADO = 60, 44, 32
+M = import_module(f"mapas.m{os.environ.get('MAPA', '1')}")
+COLS, LINS, LADO = M.COLS, M.LINS, 32
 W, H = COLS * LADO, LINS * LADO
-
-INICIO = (336, 1118)
-PONTE = (914, 640)
-RUINA = (480, 330)
-CLAREIRA = (1430, 590)
-BOSQUE = (1440, 1130)
-
-CAMINHOS = {
-    "principal": ([(150, 1085), (300, 1082), (430, 1060), (560, 955), (655, 800), (770, 668), (914, 641), (1060, 648), (1190, 600), (1340, 585)], 25),
-    "ruina": ([(655, 805), (612, 680), (545, 560), (488, 450), (480, 390)], 18),
-    "bosque": ([(1360, 590), (1440, 700), (1492, 840), (1470, 980), (1440, 1090)], 18),
-    "porta1": ([(222, 1000), (228, 1040), (262, 1080)], 15),
-    "porta2": ([(436, 985), (432, 1020), (420, 1062)], 13),
-}
-RIACHO = [(1015, -60), (1000, 100), (945, 270), (900, 430), (913, 560), (914, 640), (912, 730), (862, 880), (828, 1030), (870, 1180), (905, 1320), (900, 1470)]
-ABERTOS = [(300, 1085, 232, 178), (600, 1090, 200, 120), (RUINA[0], RUINA[1] + 10, 222, 172), (CLAREIRA[0], CLAREIRA[1], 350, 292),
-           (BOSQUE[0], BOSQUE[1], 235, 168), (700, 790, 120, 110)]
+INICIO, PONTE = M.INICIO, M.PONTE
 
 
 def curva(pontos, passo=2.0):
@@ -53,26 +41,41 @@ def calcular():
 
     d_cam = np.full((H, W), 1e9)
     aberto = np.full((H, W), 1e9)
-    for nome, (pts, meia) in CAMINHOS.items():
+    for nome, (pts, meia) in M.CAMINHOS.items():
         d = distancia(curva(pts))
         d_cam = np.minimum(d_cam, d - meia)
         aberto = np.minimum(aberto, d - meia - 46)
     d_cam += (n2 - 0.5) * 15 + (fino - 0.5) * 5 + (n1 - 0.5) * 9
-    for cx, cy, rx, ry in ABERTOS:
+    for cx, cy, rx, ry in M.ABERTOS:
         q = np.hypot((xx - cx) / rx, (yy - cy) / ry)
         aberto = np.minimum(aberto, (q - 1) * min(rx, ry))
     aberto = aberto + ondul
+    zona = np.zeros((H, W), bool)
+    if M.ZONA:
+        _, x0, y0, x1, y1 = M.ZONA
+        zona = (xx >= x0) & (xx < x1) & (yy >= y0) & (yy < y1)
+    if M.SALAS:
+        aberto = np.where(zona, 1e3, aberto)
+    for x0, y0, x1, y1 in M.SALAS:  # paredes retas: sem ondulação
+        aberto = np.minimum(aberto, np.maximum.reduce([x0 - xx, xx - x1, y0 - yy, yy - y1]).astype(float))
     borda = np.minimum.reduce([xx, yy, W - 1 - xx, H - 1 - yy]).astype(float)
-    aberto = np.maximum(aberto, 84 - borda)  # a mata sempre fecha as margens
+    fecha = 84 - borda  # a mata sempre fecha as margens, menos nas saídas
+    for sx, sy in M.SAIDAS:
+        fecha[(np.abs(xx - sx) < 100) & (np.abs(yy - sy) < 100)] = -1e9
+    aberto = np.maximum(aberto, fecha)
 
-    rio = curva(RIACHO)
-    d_rio = distancia(rio) - (45 + (n3 - 0.5) * 16 + (n2 - 0.5) * 5)
-    # sob a ponte o leito é regular
-    k = np.exp(-(((yy - PONTE[1]) / 60.0) ** 2))
-    d_rio = d_rio * (1 - k) + (distancia(rio) - 45) * k
+    d_rio, rio = np.full((H, W), 1e3), None
+    for cx, cy, rx, ry in M.LAGOS:
+        d_rio = np.minimum(d_rio, (np.hypot((xx - cx) / rx, (yy - cy) / ry) - 1) * min(rx, ry) + (n2 - 0.5) * 10)
+    if M.RIACHO:
+        rio = curva(M.RIACHO)
+        d_riacho = distancia(rio) - (45 + (n3 - 0.5) * 16 + (n2 - 0.5) * 5)
+        # sob a ponte o leito é regular
+        k = np.exp(-(((yy - PONTE[1]) / 60.0) ** 2))
+        d_rio = np.minimum(d_rio, d_riacho * (1 - k) + (distancia(rio) - 45) * k)
 
     andavel = aberto <= 0
     lab, _ = ndi.label(andavel | (d_rio < 20))
     andavel &= lab == lab[INICIO[1], INICIO[0]]
     d_mata = np.where(andavel, -ndi.distance_transform_edt(andavel), ndi.distance_transform_edt(~andavel))
-    return {"cam": d_cam, "rio": d_rio, "mata": d_mata, "eixo_rio": rio, "n1": n1, "n2": n2, "n3": n3, "fino": fino}
+    return {"cam": d_cam, "rio": d_rio, "mata": d_mata, "eixo_rio": rio, "n1": n1, "n2": n2, "n3": n3, "fino": fino, "zona": zona, "parede": zona & (d_mata > 0), "falha": zona & (n2 + (n1 - 0.5) * 0.6 > 0.66) & (d_mata < 0)}

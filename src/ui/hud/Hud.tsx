@@ -19,6 +19,9 @@ export function Hud() {
       {ready && (
         <>
           <MapName />
+          <Boss />
+          <Tracker />
+          <Focus />
           <Notice />
           <div className="hud-left">
             <Effects />
@@ -230,7 +233,47 @@ function MapName() {
   return name ? <p key={name} className="map-name">{name}</p> : null;
 }
 
+/** Vida do chefe no alto da tela, com um traço onde cada fase começa. */
+function Boss() {
+  const name = useUi(hud((h) => h.boss?.name ?? '', ''));
+  const level = useUi(hud((h) => h.boss?.level ?? 0, 0));
+  const elite = useUi(hud((h) => h.boss?.elite ?? false, false));
+  const share = useUi(hud((h) => (h.boss ? Math.round(ratio(h.boss.hp, h.boss.maxHp) * 500) / 500 : 0), 0));
+  const marks = useUi(hud((h) => h.boss?.marks.join(' ') ?? '', ''));
+  if (!name) return null;
+  return (
+    <div className={elite ? 'boss elite' : 'boss'} role="meter" aria-label={name} aria-valuenow={Math.round(share * 100)} aria-valuemin={0} aria-valuemax={100}>
+      <p>{name} <small>nível {level}</small></p>
+      <div><i className="trail" style={{ transform: `scaleX(${share})` }} /><i className="fill" style={{ transform: `scaleX(${share})` }} />{marks && marks.split(' ').map((m) => <b key={m} style={{ left: `${Number(m) * 100}%` }} />)}</div>
+    </div>
+  );
+}
+
+/** Missões aceitas. Só refaz quando algum número muda. */
+function Tracker() {
+  const key = useUi((s) => JSON.stringify(s.hud?.tracker ?? []));
+  const list = JSON.parse(key) as HudState['tracker'];
+  if (!list.length) return null;
+  return (
+    <ul className="tracker" aria-label="Missões">
+      {list.map((q) => (
+        <li key={q.id}>
+          <strong>{q.title}</strong>
+          {q.ready ? <span className="ready">{q.ready}</span> : q.goals.map((g) => <span key={g.text} className={g.done ? 'done' : undefined}>{g.text}{g.need > 1 && <b> {g.have}/{g.need}</b>}</span>)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Focus() {
+  const text = useUi(hud((h) => h.focus, null));
+  return text ? <p className="focus"><Key>G</Key> {text}</p> : null;
+}
+
 const HINT_MS = 16000;
+/** Personagem que já viu a lista de controles: não repete a cada mapa. */
+let hintSeenBy: string | null = null;
 
 const NOTICE_MS = 5000;
 
@@ -248,15 +291,16 @@ function Notice() {
 }
 
 function ControlsHint() {
-  const [visible, setVisible] = useState(true);
+  const hero = useUi((s) => s.session?.id ?? '');
+  const [visible, setVisible] = useState(hintSeenBy !== hero);
   const paused = useUi((s) => s.paused);
   const q = useUi((s) => s.hud?.skills.find((k) => k.key === 'Q' && k.id !== null)?.name);
   const e = useUi((s) => s.hud?.skills.find((k) => k.key === 'E' && k.id !== null)?.name);
   useEffect(() => {
     if (paused || !visible) return;
-    const timer = setTimeout(() => setVisible(false), HINT_MS);
+    const timer = setTimeout(() => { hintSeenBy = hero; setVisible(false); }, HINT_MS);
     return () => clearTimeout(timer);
-  }, [paused, visible]);
+  }, [paused, visible, hero]);
   if (!visible) return null;
   return (
     <dl className="hint">
@@ -268,6 +312,8 @@ function ControlsHint() {
       <div><dt><Key>1</Key><Key>2</Key><Key>3</Key></dt><dd>Trocar de arma</dd></div>
       <div><dt><Key>4</Key><Key>5</Key></dt><dd>Beber poção</dd></div>
       <div><dt><Key>I</Key><Key>C</Key><Key>K</Key></dt><dd>Mochila, atributos, habilidades</dd></div>
+      <div><dt><Key>G</Key></dt><dd>Falar, ler</dd></div>
+      <div><dt><Key>J</Key><Key>M</Key></dt><dd>Missões, mapa</dd></div>
       {q && <div><dt><Key>Q</Key></dt><dd>{q}</dd></div>}
       {e && <div><dt><Key>E</Key></dt><dd>{e}</dd></div>}
     </dl>

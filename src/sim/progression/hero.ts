@@ -7,6 +7,9 @@ import type { UniqueEffect } from '../../data/items/uniques';
 import type { Gear, InventoryState } from '../items/Inventory';
 import { affixValue, mainOf, uniqueOf, type Item } from '../items/item';
 import type { Loadout, Proficiency } from '../weapons/Arsenal';
+import type { QuestState } from '../quests/QuestLog';
+import type { ShopState } from '../items/shop';
+import { FIRST_MAP } from '../../data/world/maps';
 
 /** Tudo o que se salva de um personagem e a simulação precisa para recriá-lo. */
 export interface HeroState {
@@ -15,13 +18,24 @@ export interface HeroState {
   spent: Attributes;
   bonus: Attributes;
   hp: number | null; mana: number | null;
-  /** null = ponto inicial do mapa. */
+  map: string;
+  /** null = ponto inicial do mapa, ou a passagem `door` se houver. */
   pos: Vec2 | null;
+  door: string | null;
   kills: number;
   weapon: WeaponId;
   proficiency: Record<WeaponId, Proficiency>;
   loadouts: Record<WeaponId, Loadout>;
   inventory: InventoryState;
+  /** Tempo de mundo vivido por este personagem, em ms. */
+  clock: number;
+  quests: QuestState;
+  documents: string[];
+  /** Lugares já visitados, como "mapa/lugar". */
+  places: string[];
+  /** Hora do relógio em que cada chefe ou elite volta, por "mapa/área". */
+  returns: Record<string, number>;
+  shop: ShopState | null;
 }
 
 /** Números finais do personagem, já com tetos. */
@@ -87,9 +101,10 @@ export function newHero(weapon: WeaponId, classId?: ClassId): HeroState {
   const base = START_BASE[classId ?? 'warrior'], worn = (id: string, uid: number): Item => ({ uid, base: id, rarity: 'common', level: 1, main: 1, affixes: [] });
   return {
     level: 1, xp: 0, ascension: 0, spent: zeroAttributes(), bonus: { ...zeroAttributes(), ...(classId ? CLASS_ATTRIBUTES[classId] : {}) },
-    hp: null, mana: null, pos: null, kills: 0, weapon,
+    hp: null, mana: null, map: FIRST_MAP, pos: null, door: null, kills: 0, weapon,
     proficiency: { sword: { level: 1, xp: 0 }, bow: { level: 1, xp: 0 }, staff: { level: 1, xp: 0 } },
     loadouts: { sword: [null, null, null, null], bow: [null, null, null, null], staff: [null, null, null, null] },
     inventory: { gear: { sword: worn(base.sword, 1), bow: worn(base.bow, 2), staff: worn(base.staff, 3) }, bag: [], stacks: { ...STARTING_POTIONS }, coins: 0, nextUid: 4, drought: 0 },
+    clock: 0, quests: { active: {}, done: [] }, documents: [], places: [], returns: {}, shop: null,
   };
 }

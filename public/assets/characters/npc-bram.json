@@ -1,0 +1,1 @@
+{"id":"npc-bram","frameSize":96,"anchor":{"x":0.5,"y":0.69},"dirs":["S","SE","E","NE","N"],"clips":{"idle":{"frames":12,"loop":true,"fps":8.0}},"body":{"image":"npc-bram-body.png","atlas":"npc-bram-body.json"}}

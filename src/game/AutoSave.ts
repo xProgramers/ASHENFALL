@@ -1,3 +1,4 @@
+import type { HeroState } from '../sim/progression/hero';
 import type { World } from '../sim/world/World';
 import { saves, useUi, type CharacterChoice, type Session } from '../ui/store';
 
@@ -10,6 +11,8 @@ export class AutoSave {
   private sinceMs = 0;
   private playMs: number;
   private failing = false;
+  /** Já de saída para outro mapa: vale este retrato, e não o mundo que ficou para trás. */
+  private moved: HeroState | null = null;
 
   constructor(private readonly world: World, private readonly session: Session, private readonly character: CharacterChoice) { this.playMs = session.playMs; }
 
@@ -22,7 +25,14 @@ export class AutoSave {
   }
 
   private file() {
-    return { id: this.session.id, createdAt: this.session.createdAt, playMs: Math.round(this.playMs), character: this.character, hero: this.world.snapshot() };
+    return { id: this.session.id, createdAt: this.session.createdAt, playMs: Math.round(this.playMs), character: this.character, hero: this.moved ?? this.world.snapshot() };
+  }
+
+  /** Muda de mapa: salva já do outro lado e devolve a sessão para a cena seguinte. */
+  travel(hero: HeroState): Session {
+    this.moved = hero;
+    this.flush();
+    return { ...this.session, playMs: this.playMs, hero };
   }
 
   flush(): void {

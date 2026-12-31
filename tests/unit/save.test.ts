@@ -16,7 +16,7 @@ let dir = '';
 beforeEach(() => { dir = join(mkdtempSync(join(tmpdir(), 'ashenfall-teste-')), 'personagens'); });
 
 const ID = 'aaaa1111-teste';
-const file = (over: Partial<SaveFile> = {}): SaveFile => ({ app: 'ashenfall', format: 1, id: ID, createdAt: 1, savedAt: 2, playMs: 3, character: { name: 'Íris do Vale', gender: 'female', classId: 'rogue' }, hero: newHero('sword', 'rogue'), ...over });
+const file = (over: Partial<SaveFile> = {}): SaveFile => ({ app: 'ashenfall', format: FORMAT, id: ID, createdAt: 1, savedAt: 2, playMs: 3, character: { name: 'Íris do Vale', gender: 'female', classId: 'rogue' }, hero: newHero('sword', 'rogue'), ...over });
 const backend = (): SaveBackend => ({
   list: async () => files.list(dir), read: async (id) => files.read(dir, id), write: async (id, t) => files.write(dir, id, t), remove: async (id) => files.remove(dir, id), writeNow: (id, t) => files.write(dir, id, t),
 });
@@ -63,6 +63,21 @@ describe('formato', () => {
     const steps = { 1: (r: Record<string, unknown>) => ({ ...r, a: 1 }), 2: (r: Record<string, unknown>) => ({ ...r, b: (r.a as number) + 1 }) };
     expect(migrate({ app: 'ashenfall', format: 1 }, steps, 3)).toEqual({ app: 'ashenfall', format: 3, a: 1, b: 2 });
     expect(() => migrate({ app: 'ashenfall', format: 1 }, {}, 2)).toThrow('conversão');
+  });
+
+  it('personagem da versão 0.3.0 abre no vale, com tudo o que tinha', () => {
+    const now = file({ hero: { ...newHero('bow', 'rogue'), level: 7, kills: 90 } });
+    const old: Record<string, unknown> = { ...now.hero };
+    for (const k of ['map', 'door', 'clock', 'quests', 'documents', 'places', 'returns', 'shop']) delete old[k];
+    expect(parseSave(JSON.stringify({ ...now, format: 1, hero: old }))).toEqual(now);
+  });
+
+  it('guarda missões, papéis, lugares e a vitrine', () => {
+    const f = file();
+    Object.assign(f.hero, { map: 'greenfall-02', clock: 5000, quests: { active: { 'q-boars': [3] }, done: ['q-slimes', 'q-goblins'] }, documents: ['d-goblin'], places: ['greenfall-02/campos'], returns: { 'greenfall-02/alfa': 9000 } });
+    expect(parseSave(writeSave(f))).toEqual(f);
+    f.hero.map = 'lugar-nenhum' as never;
+    expect(() => parseSave(writeSave(f))).toThrow();
   });
 
   it('recusa o que não é personagem ou é mais novo', () => {

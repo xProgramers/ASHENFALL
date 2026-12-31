@@ -110,4 +110,12 @@ export type SimEvent =
   | { type: 'potion'; id: PotionId }
   | { type: 'potionDenied'; id: PotionId; reason: 'empty' | 'cooldown' | 'full' }
   | { type: 'saved'; pos: Vec2 }
+  /** O chefe mudou de fase. */
+  | { type: 'phase'; actorId: number; phase: number; say: string }
+  | { type: 'summon'; actorId: number; pos: Vec2 }
+  /** A investida terminou na parede. */
+  | { type: 'crash'; actorId: number; pos: Vec2 }
+  | { type: 'place'; id: string; name: string; first: boolean }
+  | { type: 'portal'; to: string; door: string }
+  | { type: 'quest'; id: string; change: 'accepted' | 'progress' | 'ready' | 'done' }
   | { type: 'respawn'; actorId: number };

@@ -1,7 +1,8 @@
 """Blender (bpy/Cycles): recebe vértices já posados e devolve passes por pixel, sem suavização, em alta resolução."""
 import os, tempfile, numpy as np, bpy, OpenEXR
-Q = 96; ESC = 6            # lado do quadro em pixels de arte; amostras por pixel de arte
-VQ = 256                  # lado do mesmo quadro na escala em que as poses e passadas foram escritas
+from tipos import rig
+Q = int(os.environ.get('QUADRO', 96)); ESC = 6            # lado do quadro em pixels de arte; amostras por pixel de arte
+VQ = Q * 256 / 96              # lado do mesmo quadro na escala em que as poses e passadas foram escritas
 MUNDO = 2 * Q / VQ        # um pixel de arte cobre 2 unidades do mundo (ART_SCALE do cenário)
 ANC = (0.5, 0.69)          # pés dentro do quadro
 class Camera:
@@ -10,8 +11,8 @@ class Camera:
     def __init__(s, pitch, escala, alto):
         s.pitch, s.escala, s.alto = pitch, escala, alto; r = np.radians(pitch); s.seno, s.cosseno = np.sin(r), np.cos(r); s.k = 1 / s.seno; d = np.degrees(np.arctan2(1, s.k))
         s.giro = {'S': 0.0, 'SE': d, 'E': 90.0, 'NE': 180 - d, 'N': 180.0}; s.vis = np.array([0, -s.cosseno, s.seno])
-CAMERAS = {'goblin': Camera(45.0, .83, 1.10), 'heroi': Camera(40.0, .80, 1.02)}
-def camera(id): return CAMERAS['goblin' if id == 'goblin' else 'heroi']
+CAMERAS = {'goblin': Camera(45.0, .83, 1.10), 'heroi': Camera(40.0, .80, 1.02), 'bicho': Camera(42.0, .80, 1.04), 'cavaleiro': Camera(40.0, 1.18, 1.02)}
+def camera(id): return CAMERAS.get(id) or CAMERAS[rig(id)]
 SOL = np.array([-.52, -.42, .74]); SOL /= np.linalg.norm(SOL)
 
 class Cena:

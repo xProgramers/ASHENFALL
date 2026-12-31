@@ -31,6 +31,9 @@ RAMPAS = {
     "couro": _r("33242a", "4f3733", "6f4f3f", "90694d", "ae8860", "caa97d", "e2cba0"),
     "fogo": _r("8a2f2e", "c74e2c", "ee8433", "f9b84d", "fde08a", "fff6cf"),
     "runa": _r("1d4a55", "2a7a7c", "45aea0", "85dcc0", "d4f8e2"),
+    "rocha": _r("14131f", "211f31", "302e43", "423f55", "565267", "6d687a", "8a8490", "aaa4a8"),
+    "cristal": _r("1c2a5a", "27508f", "3583b8", "58b6d6", "8fe0ea", "c8f6f4", "f4ffff"),
+    "fungo": _r("1f3a4a", "27605f", "2f8d74", "55bd84", "94e29c", "d2f7bf", "f6ffe6"),
     # flores
     "flor_branca": _r("8d8f86", "c9c7b4", "f4efdc"),
     "flor_amarela": _r("a9772f", "e0b040", "f8dd6e"),

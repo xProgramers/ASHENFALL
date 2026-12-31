@@ -28,7 +28,7 @@ const best = (i: ItemView) => Math.max(...i.compare.map((c) => c.gain), -Infinit
 const upgrade = (i: ItemView) => !i.locked && best(i) > GAIN;
 const fits = (i: ItemView, f: Filter) => f === 'all' || f === (WEAPONS.includes(i.kind) ? 'weapon' : JEWELS.includes(i.kind) ? 'jewel' : 'armor');
 const rank = (i: ItemView) => RARITIES.indexOf(i.rarity);
-const tint = (i: ItemView): CSSProperties => ({ '--rarity': RARITY_COLOR[i.rarity] });
+export const tint = (i: ItemView): CSSProperties => ({ '--rarity': RARITY_COLOR[i.rarity] });
 
 type Picked = { from: 'bag'; uid: number } | { from: 'gear'; slot: SlotId } | { from: 'stack'; id: string };
 
@@ -134,7 +134,7 @@ export function BagScreen() {
   );
 }
 
-function ItemDetail({ item, children }: { item: ItemView | undefined; children?: React.ReactNode }) {
+export function ItemDetail({ item, children }: { item: ItemView | undefined; children?: React.ReactNode }) {
   if (!item) return null;
   return (
     <article style={tint(item)}>

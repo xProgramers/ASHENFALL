@@ -47,9 +47,19 @@ export interface HeroView {
 export type HeroRequest =
   | { type: 'skill'; weapon: WeaponId; slot: 0 | 1 | 2 | 3; skillId: string }
   | { type: 'equip'; uid: number; slot?: SlotId } | { type: 'unequip'; slot: SlotId } | { type: 'dismantle'; uids: number[] }
+  | { type: 'accept' | 'finish'; quest: string } | { type: 'buyItem'; uid: number } | { type: 'buyStack'; id: string; amount: number } | { type: 'sellStack'; id: string; amount: number }
   | { type: 'spend'; attribute: AttributeId; points: number } | { type: 'resetPoints' };
 /** Telas que param o jogo e se fecham com a própria tecla. */
-export type Panel = 'skills' | 'bag' | 'hero';
+export type Panel = 'skills' | 'bag' | 'hero' | 'quests' | 'map' | 'talk' | 'document';
+
+export interface GoalView { text: string; have: number; need: number; done: boolean }
+export interface QuestView { id: string; title: string; level: number; contract: boolean; stage: 'open' | 'active' | 'ready' | 'done'; giver: string; receiver: string; where: string; text: string; goals: GoalView[]; rewards: string[] }
+export interface ShopView { kind: 'smith' | 'apothecary'; coins: number; items: (ItemView & { price: number })[]; goods: (StackView & { price: number })[]; buys: (StackView & { value: number })[]; bagFull: boolean }
+export interface TalkView { id: string; name: string; title: string; line: string; quests: QuestView[]; shop: ShopView | null; bagFull: boolean }
+export interface DocumentView { id: string; title: string; author: string; text: string[] }
+export interface JournalView { quests: QuestView[]; documents: DocumentView[]; documentsTotal: number }
+export interface MapPin { kind: 'player' | 'npc' | 'place' | 'portal' | 'quest'; name: string; /** De 0 a 1, no tamanho do mapa. */ x: number; y: number }
+export interface MapView { id: string; name: string; levels: string; known: boolean; here: boolean; ratio: number; pins: MapPin[] }
 export interface PotionSlot { id: string; key: string; name: string; icon: string; amount: number; leftMs: number; totalMs: number }
 export type Session = Pick<SaveFile, 'id' | 'createdAt' | 'playMs'> & { hero: SaveFile['hero'] | null };
 
@@ -66,6 +76,11 @@ export interface HudState {
   effects: StatusEffect[];
   kills: number;
   mapName: string;
+  /** Chefe ou elite em luta. */
+  boss: { name: string; level: number; hp: number; maxHp: number; marks: number[]; elite: boolean } | null;
+  /** O que a tecla G faz agora. */
+  focus: string | null;
+  tracker: { id: string; title: string; ready: string | null; goals: GoalView[] }[];
 }
 
 export interface Settings { volume: number; screenShake: boolean; damageNumbers: boolean }
@@ -80,6 +95,10 @@ export interface UiStore {
   /** O jogo para enquanto uma destas telas está aberta. */
   panel: Panel | null;
   heroView: HeroView | null;
+  talk: TalkView | null;
+  document: DocumentView | null;
+  journal: JournalView | null;
+  maps: MapView[];
   /** Personagem em jogo, para salvar; `hero` nulo é personagem novo. */
   session: Session | null;
   arsenal: ArsenalView | null;
@@ -125,7 +144,7 @@ function loadSettings(): Settings {
 }
 
 /** Nada de um personagem passa para o seguinte. */
-const FRESH = { character: null, session: null, loadingProgress: 0, paused: false, dead: false, hud: null, panel: null, arsenal: null, heroView: null, heroRequest: null, notice: null };
+const FRESH = { character: null, session: null, loadingProgress: 0, paused: false, dead: false, hud: null, panel: null, arsenal: null, heroView: null, talk: null, document: null, journal: null, maps: [], heroRequest: null, notice: null };
 
 export { saves };
 
@@ -138,6 +157,10 @@ export const useUi = create<UiStore>((set, get) => ({
   dead: false,
   panel: null,
   heroView: null,
+  talk: null,
+  document: null,
+  journal: null,
+  maps: [],
   session: null,
   arsenal: null,
   notice: null,

@@ -6,6 +6,8 @@ const PANELS: { id: Panel; label: string; key: string }[] = [
   { id: 'bag', label: 'Mochila', key: 'I' },
   { id: 'hero', label: 'Atributos', key: 'C' },
   { id: 'skills', label: 'Habilidades', key: 'K' },
+  { id: 'quests', label: 'Missões', key: 'J' },
+  { id: 'map', label: 'Mapa', key: 'M' },
 ];
 
 /** Cabeçalho comum: troca de tela sem voltar ao jogo. */

@@ -23,10 +23,11 @@ const CASTS: Record<string, { circle?: string; gather?: string }> = {
   execution: { circle: 'cast-gold' }, rupture: { gather: 'gather-fire' },
 };
 /** Projéteis: animação, luz em volta, faíscas do rastro e o que aparece ao acertar. */
-const BOLTS: Record<string, { light?: number; size?: number; embers?: boolean; pop: string; scale?: number }> = {
+const BOLTS: Record<string, { sprite?: string; tint?: number; light?: number; size?: number; embers?: boolean; pop: string; scale?: number }> = {
   arrow: { pop: 'hit' }, pierceArrow: { light: 0x83cdb2, size: 90, pop: 'pop-wind' }, fireArrow: { light: 0xff8a35, size: 110, embers: true, pop: 'pop-fire' },
   frostArrow: { light: 0x57b2e2, size: 100, pop: 'pop-frost' }, snipeArrow: { light: 0xffce55, size: 140, pop: 'crit' }, falconArrow: { light: 0xffce55, size: 90, pop: 'pop-gold' },
   spark: { light: 0xffb04a, size: 80, pop: 'pop-gold' }, fireball: { light: 0xff7a25, size: 170, embers: true, pop: 'pop-fire' },
+  spit: { sprite: 'spark', tint: 0x9be86a, light: 0x7fd04a, size: 90, pop: 'pop-wind' }, emberWave: { sprite: 'fireball', light: 0xff6a25, size: 130, embers: true, pop: 'pop-fire' },
   iceLance: { light: 0x57b2e2, size: 110, pop: 'pop-frost' }, lightning: { light: 0x5b9cf5, size: 130, pop: 'pop-storm' },
 };
 
@@ -119,7 +120,16 @@ export class Effects {
       ms: o.ms ?? 210, delay: o.delay ?? 0, rot: angle + (o.rot ?? 0), scale: (o.scale ?? 1) * (e.kind === 'arc' ? e.range / 92 : 1), flipY: (def.clip === 'attack2') !== (strike % 2 === 1), at: chest, sort: up + CHEST,
     });
     const line = (name: string, width: number, scale = 1) => s.play(name, a.pos.x, a.pos.y, { ms: 240, rot: angle, originX: 0, scale: ((e.kind === 'line' ? e.length : 100) / (width * ART_SCALE)) * 1.15 * scale, at: chest, sort: up + CHEST });
-    if (a.kind === 'enemy') { arc('slash-red'); return; }
+    if (a.kind === 'enemy') {
+      if (def.fx === 'quake') {
+        const r = e.kind === 'arc' ? e.range : 100;
+        for (let i = 0; i < 6; i++) s.play('crack', a.pos.x, a.pos.y, { ms: 1100, rot: angle + (i * Math.PI) / 3, originX: 0, depth: FLOOR, scale: r / 230 });
+        for (let i = 0; i < 9; i++) { const t = i * 0.7, x = a.pos.x + Math.cos(t) * r * 0.7, y = a.pos.y + Math.sin(t) * r * 0.7; s.play('rocks', x, y - 34, { ms: 560, delay: i * 14, depth: y + 10 }); this.puff(x, y, 4); }
+        this.ring(a.pos.x, a.pos.y - 10, r * 2.6, 300, 0xffb27a);
+      } else if (e.kind === 'line') line('thrust-red', 76);
+      else arc('slash-red');
+      return;
+    }
     const front = (d: number) => ({ x: a.pos.x + Math.cos(angle) * d, y: a.pos.y + Math.sin(angle) * d });
     switch (def.fx) {
       case 'quick': arc('slash'); arc('slash-cyan', { delay: 35, rot: 0.18, scale: 0.82 }); break;
@@ -209,6 +219,10 @@ export class Effects {
         }
         break;
       }
+      case 'ember':
+        s.play('blast-fire', at.x, at.y - 22, { ms: 520, depth: at.y + 60, scale: radius / 88 }); s.play('scorch', at.x, at.y, { life: 2200, fadeOut: 900, depth: FLOOR - 0.1, scale: radius / 175 });
+        this.embers.explode(16, at.x, at.y - 16);
+        break;
       case 'nova': s.play('nova', at.x, at.y - 28, { ms: 900, depth: at.y - 40, scale: radius / 150 }); this.ring(at.x, at.y - 20, radius * 2.2, 300, 0x9be0f5); break;
       case 'storm': {
         const p = first ? at : spot(0.7);
@@ -283,11 +297,11 @@ export class Effects {
   puff(x: number, y: number, count: number): void { this.dust.setDepth(y - 1); this.dust.explode(count, x, y); }
 
   boltSpawn(p: Projectile): void {
-    const b = BOLTS[p.visual], name = this.sprites.has(p.visual) ? p.visual : 'spark', { x, y } = p.pos;
+    const b = BOLTS[p.visual], name = b?.sprite ?? (this.sprites.has(p.visual) ? p.visual : 'spark'), { x, y } = p.pos;
     const glow = b?.light ? this.scene.add.image(x, y, 'fx-glow').setBlendMode(Phaser.BlendModes.ADD).setTint(b.light).setDisplaySize(b.size ?? 90, b.size ?? 90).setAlpha(0.6) : null;
     const shadow = this.scene.add.image(x, y, 'fx-shadow').setDisplaySize(30, 12).setAlpha(0.3).setDepth(-1);
     // A ponta fica no ponto que a simulação testa; a cauda vem atrás.
-    const core = this.sprites.play(name, x, y, { ms: 300, loop: true, rot: Math.atan2(p.vel.y, p.vel.x), originX: 0.74, depth: y + 1 });
+    const core = this.sprites.play(name, x, y, { ms: 300, loop: true, rot: Math.atan2(p.vel.y, p.vel.x), originX: 0.74, depth: y + 1, ...(b?.tint === undefined ? {} : { tint: b.tint }) });
     this.bolts.set(p.id, { p, glow, core, shadow, embers: b?.embers ?? false });
     if (b?.light) this.sprites.play(b.pop === 'hit' || b.pop === 'crit' ? 'pop-gold' : b.pop, x, y - CHEST, { ms: 180, scale: 0.75, depth: y + 2 });
     if (b?.embers) this.embers.explode(12, x, y - CHEST);
@@ -311,7 +325,7 @@ export class Effects {
     this.labels.push({ t, age: 0, vx: Phaser.Math.Between(-26, 26), x: at.x + Phaser.Math.Between(-8, 8), y: at.y - 92, big });
   }
 
-  update(alpha: number, dtMs: number, enemies: Iterable<{ actor: Actor }>, target: Actor | null, shielded: Actor | null): void {
+  update(alpha: number, dtMs: number, enemies: Iterable<{ actor: Actor }>, target: Actor | null, shielded: Actor | null, player: Actor): void {
     this.sprites.update(dtMs);
     if (shielded && !this.bubble) this.bubble = this.sprites.play('barrier', shielded.pos.x, shielded.pos.y, { ms: 900, loop: true, fadeIn: 120, fadeOut: 200, sort: 70, at: () => ({ x: shielded.pos.x, y: shielded.pos.y - 36 }) });
     if (!shielded && this.bubble) { this.bubble.stop(); this.bubble = null; }
@@ -344,19 +358,19 @@ export class Effects {
     }
     this.drawTelegraphs(enemies);
     this.drawMeteorFill();
-    this.syncStatus(enemies);
+    this.syncStatus(enemies, player);
     if (target) this.drawTarget(target, alpha);
   }
 
   /** Chama, gelo e estrelas em quem está queimando, lento ou atordoado. */
-  private syncStatus(enemies: Iterable<{ actor: Actor }>): void {
+  private syncStatus(enemies: Iterable<{ actor: Actor }>, player: Actor): void {
     const wanted = new Set<string>();
     const keep = (a: Actor, name: string, dy: number, sort: number, scale = 1) => {
       const key = `${a.id}:${name}`;
       wanted.add(key);
       if (!this.status.has(key)) this.status.set(key, this.sprites.play(name, a.pos.x, a.pos.y, { ms: 640, loop: true, fadeIn: 80, fadeOut: 160, originY: name === 'stun' ? 0.5 : 0.95, scale, sort: sort - dy, at: () => ({ x: a.pos.x, y: a.pos.y + dy }) }));
     };
-    for (const { actor: a } of enemies) {
+    for (const { actor: a } of [...enemies, { actor: player }]) {
       if (a.state === 'dead') continue;
       if (a.burn) keep(a, 'flame', -6, 8, 1.15);
       if (a.slow) keep(a, 'frost-feet', 6, 7);
@@ -365,10 +379,11 @@ export class Effects {
     for (const [key, f] of this.status) if (!wanted.has(key)) { f.stop(); this.status.delete(key); }
   }
 
-  /** O círculo do meteoro enche até a hora da queda. */
+  /** O círculo do que vai cair enche até a hora da queda. */
   private drawMeteorFill(): void {
     for (const { area: a } of this.areas.values()) {
-      if (a.visual !== 'meteor' || a.def.effect.kind !== 'area') continue;
+      if ((a.visual !== 'meteor' && a.visual !== 'ember') || a.def.effect.kind !== 'area' || a.ticksDone > 0) continue;
+      if (a.visual === 'ember') this.telegraph.fillStyle(0xc2432c, 0.24).fillEllipse(a.pos.x, a.pos.y, a.radius * 2, a.radius * 2 * GROUND_FLAT).lineStyle(2.5, 0xffd9b0, 0.8).strokeEllipse(a.pos.x, a.pos.y, a.radius * 2, a.radius * 2 * GROUND_FLAT);
       const d = a.radius * 2 * Math.min(1, a.ageMs / a.def.effect.delayMs);
       this.telegraph.fillStyle(0xe0603a, 0.28).fillEllipse(a.pos.x, a.pos.y, d, d * GROUND_FLAT);
     }
@@ -393,12 +408,35 @@ export class Effects {
     const g = this.telegraph.clear();
     for (const { actor: a } of enemies) {
       const act = a.action;
-      if (!act || act.phase !== 'windup' || act.def.effect.kind !== 'arc') continue;
-      const e = act.def.effect, t = act.phaseMs / act.def.windupMs, half = (e.angleDeg * Math.PI) / 360, reach = e.range + act.def.lunge;
+      if (!act || act.phase !== 'windup') continue;
+      const e = act.def.effect, t = act.phaseMs / act.def.windupMs;
+      if (e.kind === 'line') { this.strip(a.pos, act.angle, e.length + act.def.lunge, e.width + 6, t); continue; }
+      if (e.kind === 'projectile') {
+        // Um traço por disparo: mostra para onde sair.
+        const n = e.count ?? 1;
+        for (let i = 0; i < n; i++) {
+          const ang = act.angle + (n > 1 ? ((i / (n - 1) - 0.5) * (e.spreadDeg ?? 0) * Math.PI) / 180 : 0);
+          g.lineStyle(2, 0xffb08a, 0.15 + 0.4 * t).lineBetween(a.pos.x + Math.cos(ang) * 24, a.pos.y + Math.sin(ang) * 24, a.pos.x + Math.cos(ang) * Math.min(260, e.range) * (0.4 + 0.6 * t), a.pos.y + Math.sin(ang) * Math.min(260, e.range) * (0.4 + 0.6 * t));
+        }
+        continue;
+      }
+      if (e.kind !== 'arc') continue;
+      if (e.angleDeg >= 360) {
+        g.fillStyle(0xc2432c, 0.22 + 0.08 * t).fillCircle(a.pos.x, a.pos.y, e.range).lineStyle(3, 0xffd9b0, 0.55 + 0.35 * t).strokeCircle(a.pos.x, a.pos.y, e.range).fillStyle(0xe0603a, 0.2 + 0.18 * t).fillCircle(a.pos.x, a.pos.y, e.range * t);
+        continue;
+      }
+      const half = (e.angleDeg * Math.PI) / 360, reach = e.range + act.def.lunge;
       g.fillStyle(0xc2432c, 0.22 + 0.08 * t).slice(a.pos.x, a.pos.y, reach, act.angle - half, act.angle + half).fillPath();
       g.lineStyle(2.5, 0xffd9b0, 0.55 + 0.35 * t).slice(a.pos.x, a.pos.y, reach, act.angle - half, act.angle + half).strokePath();
       g.fillStyle(0xe0603a, 0.2 + 0.18 * t).slice(a.pos.x, a.pos.y, reach * t, act.angle - half, act.angle + half).fillPath();
     }
+  }
+
+  /** Corredor de uma investida, com a parte já "carregada" mais forte. */
+  private strip(from: Vec2, angle: number, length: number, width: number, t: number): void {
+    const g = this.telegraph, c = Math.cos(angle), s = Math.sin(angle), h = width / 2;
+    const box = (l: number) => [[-s * h, c * h], [c * l - s * h, s * l + c * h], [c * l + s * h, s * l - c * h], [s * h, -c * h]].map(([x = 0, y = 0]) => new Phaser.Math.Vector2(from.x + x, from.y + y));
+    g.fillStyle(0xc2432c, 0.22 + 0.08 * t).fillPoints(box(length), true).lineStyle(2.5, 0xffd9b0, 0.55 + 0.35 * t).strokePoints(box(length), true).fillStyle(0xe0603a, 0.2 + 0.18 * t).fillPoints(box(length * t), true);
   }
 
   get activeCount(): number {

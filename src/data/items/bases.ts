@@ -21,12 +21,17 @@ export const ITEM_BASES: Record<string, ItemBase> = Object.fromEntries([
 ].map((b) => [b.id, b]));
 
 /** O que empilha: poções e materiais. Os materiais servirão para fabricar, com a chegada dos artesãos. */
-export interface StackDef { id: string; name: string; icon: string; text: string; potion?: { restores: 'hp' | 'mana'; share: number; ms: number; cooldownMs: number } }
+export interface StackDef { id: string; name: string; icon: string; text: string; /** Quanto a loja paga por um. */ value: number; /** Preço na loja, para o que se vende. */ price?: number; potion?: { restores: 'hp' | 'mana'; share: number; ms: number; cooldownMs: number } }
 export const STACKS: Record<string, StackDef> = {
-  'potion-health': { id: 'potion-health', name: 'Poção de vida', icon: 'potion-health', text: 'Recupera 40% da vida em 3 segundos.', potion: { restores: 'hp', share: 0.4, ms: 3000, cooldownMs: 15000 } },
-  'potion-mana': { id: 'potion-mana', name: 'Poção de mana', icon: 'potion-mana', text: 'Recupera 60% da mana em 3 segundos.', potion: { restores: 'mana', share: 0.6, ms: 3000, cooldownMs: 15000 } },
-  'goblin-ear': { id: 'goblin-ear', name: 'Orelha de goblin', icon: 'goblin-ear', text: 'Prova de caça. Alguém na vila deve pagar por isto.' },
-  leather: { id: 'leather', name: 'Retalho de couro', icon: 'leather', text: 'Material para fabricar armaduras leves.' },
+  'potion-health': { id: 'potion-health', name: 'Poção de vida', icon: 'potion-health', text: 'Recupera 40% da vida em 3 segundos.', value: 4, price: 14, potion: { restores: 'hp', share: 0.4, ms: 3000, cooldownMs: 15000 } },
+  'potion-mana': { id: 'potion-mana', name: 'Poção de mana', icon: 'potion-mana', text: 'Recupera 60% da mana em 3 segundos.', value: 4, price: 12, potion: { restores: 'mana', share: 0.6, ms: 3000, cooldownMs: 15000 } },
+  'goblin-ear': { id: 'goblin-ear', name: 'Orelha de goblin', icon: 'goblin-ear', text: 'Prova de caça. Na vila pagam por isto.', value: 5 },
+  leather: { id: 'leather', name: 'Retalho de couro', icon: 'leather', text: 'Material para armaduras leves. Bram compra.', value: 3 },
+  'slime-gel': { id: 'slime-gel', name: 'Gelatina de musgo', icon: 'slime-gel', text: 'Base de quase todo remédio de Ilda.', value: 3 },
+  'wolf-pelt': { id: 'wolf-pelt', name: 'Pele de lobo', icon: 'leather', text: 'Grossa, cinzenta e valiosa antes do inverno.', value: 7 },
+  'boar-tusk': { id: 'boar-tusk', name: 'Presa de javali', icon: 'boar-tusk', text: 'Bram usa como cabo de faca.', value: 7 },
+  'bandit-seal': { id: 'bandit-seal', name: 'Selo de cera rubro', icon: 'bandit-seal', text: 'A mesma marca em todos os bandidos da estrada.', value: 9 },
+  'oath-shard': { id: 'oath-shard', name: 'Estilhaço do juramento', icon: 'oath-shard', text: 'Um pedaço da espada de Sir Aldric. Ainda morno.', value: 120 },
 };
 export const POTIONS = ['potion-health', 'potion-mana'] as const;
 export type PotionId = (typeof POTIONS)[number];

@@ -3,6 +3,7 @@ import numpy as np
 from escultura import *
 from esqueleto import Esqueleto
 from pano import Pano
+from tipos import GENTE, rig
 
 def troca(b): return b[:-1] + 'R' if b.endswith('L') else b
 def nzv(a): a = np.array(a, F); return a / np.linalg.norm(a)
@@ -129,5 +130,11 @@ def goblin():
 
 def constroi(id):
     if id == 'goblin': return goblin()
+    if rig(id) == 'bicho':
+        import bichos
+        return bichos.MODELOS[id]()
+    if id in GENTE:
+        import gente
+        return gente.constroi(id)
     from heroi import heroi
     return heroi(id)
