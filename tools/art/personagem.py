@@ -4,7 +4,7 @@ from escultura import ruido
 from esqueleto import IDX, Rz
 import armas, modelos, pixel
 from render3d import Cena, camera, Q, VQ, ANC
-from tipos import inteiro, rig
+from tipos import HEROIS, inteiro, rig
 
 class Malhao:
     """várias peças numa malha só"""
@@ -38,6 +38,10 @@ class Personagem:
             f = np.stack([np.full(len(p.V), vol.get(b, 1.0)) for b in p.ossos[:2]], 1); f = (f * p.w).sum(1, keepdims=True); p.V = P0[IDX[p.ossos[0]]] + (p.V - P0[IDX[p.ossos[0]]]) * f
         if arma not in ('espada', None): s.m['arma'] = armas.ARMAS[arma](s.sk, s.m.get('cores'))
         for p in (s.m['arma'] or []) if arma == 'espada' else []: c = P0[IDX['maoR']] + (0, 0, -s.sk.mao); p.V = c + (p.V - c) * (2.0, 1.12, 1.75)
+        if arma == 'espada' and id in HEROIS:     # o escudo vai na camada da espada: some quando o herói troca de arma
+            c = P0[IDX['maoL']]; es = armas.escudo(s.sk, '#3f6d86', '#c9d3dc')
+            for p in es: p.V = c + (p.V - c) * 1.3
+            s.m['arma'] = s.m['arma'] + es
         perna = [p for p in s.m['pecas'] if p.ossos[0] in PERNAS] if rig(id) == 'heroi' else []; resto = [p for p in s.m['pecas'] if not any(p is q for q in perna)]
         s.partes = dict(corpo=Malhao(resto, s.m['panos'], mats))
         if perna: s.partes['pernas'] = Malhao(perna, [], mats)

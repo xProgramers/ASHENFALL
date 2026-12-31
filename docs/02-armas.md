@@ -6,7 +6,7 @@ Oito tipos, cada um com ataque básico, animações, dez habilidades e proficiê
 
 | Arma | Como se joga | Mecânica que só ela tem |
 |---|---|---|
-| Espada | Bloquear na hora certa e responder | Contra-ataque |
+| Espada e escudo | Aguentar cercado, bloquear na hora certa e responder | Contra-ataque; o escudo corta 90% do dano |
 | Adagas | Golpes rápidos, entrar e sair, ir para as costas | Sangramento que acumula até cinco e pode ser arrancado de uma vez; dano extra pelas costas |
 | Martelo | Poucos golpes, lentos e pesados | Racha a proteção (o alvo sofre mais dano), faz o chão tremer e lança os inimigos longe |
 | Lança | Manter a distância certa | A ponta fere mais que o cabo; puxa, derruba e devolve dano a quem ataca de perto |
@@ -14,6 +14,22 @@ Oito tipos, cada um com ataque básico, animações, dez habilidades e proficiê
 | Besta | Tiros fortes e engenhocas no chão | Ricochete, rede, bomba, estrepes e torreta |
 | Cajado | Escolher o elemento para cada situação | Fogo que queima, gelo que freia, raio que salta |
 | Livro mágico | Controlar o campo e gastar vida ou mana | Puxa para um vórtice, amaldiçoa, rouba vida, para o tempo |
+
+## Defesa e esquiva por arma
+
+O bloqueio e a esquiva são do personagem (`src/data/balance/player.ts`), mas cada arma pode mudar os seus (`block` e `dodge` em `src/data/weapons`).
+
+| | Comum | Espada e escudo | Adagas |
+|---|---|---|---|
+| Dano cortado no bloqueio | 70% | 90% | 70% |
+| Cobertura | 150° à frente | 270°, só as costas abertas | 150° |
+| Andar defendendo | não | 45% da corrida | não |
+| Janela do contra-ataque | 150 ms | 220 ms | 150 ms |
+| Espera entre esquivas | 450 ms | 450 ms | 200 ms |
+| Distância da esquiva | 195 | 195 | 215 |
+
+- **Escudo:** faz parte da espada, não é um item separado; some ao trocar de arma. Só protege enquanto o jogador defende. Quanto ajuda contra três inimigos: [defesa.md](defesa.md).
+- **Adagas:** o golpe básico ficou cerca de 20% mais rápido, com 7% menos dano em cada golpe.
 
 ## Decisões
 

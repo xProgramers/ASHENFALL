@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STEP_MS } from '../../src/sim/world/World';
+import type { WeaponId } from '../../src/shared/types';
 import { Rig, arena } from './helpers';
 
 describe('movimento', () => {
@@ -65,6 +66,14 @@ describe('esquiva', () => {
     expect(r.p.invulnerableMs).toBeGreaterThan(0);
     r.run(150);
     expect(r.p.invulnerableMs).toBe(0);
+  });
+});
+
+describe('agilidade das adagas', () => {
+  it('esquiva mais vezes e mais longe, e golpeia mais rápido', () => {
+    const count = (weapon: WeaponId, type: 'dodge' | 'actionActive') => { const r = new Rig(undefined, 1, undefined, weapon); r.run(4000, type === 'dodge' ? { dodgePressed: true, move: { x: 0, y: 1 } } : { attack: true }); return r.count(type); };
+    expect(count('dagger', 'dodge')).toBeGreaterThanOrEqual(count('sword', 'dodge') * 1.3);
+    expect(count('dagger', 'actionActive')).toBeGreaterThan(count('sword', 'actionActive') * 1.6);
   });
 });
 
@@ -151,8 +160,8 @@ describe('projétil', () => {
 });
 
 describe('bloqueio e contra-ataque', () => {
-  const attacked = (blockAfterMs: number | null, aimLeft = false) => {
-    const r = new Rig();
+  const attacked = (blockAfterMs: number | null, aimLeft = false, weapon?: WeaponId) => {
+    const r = new Rig(undefined, 1, undefined, weapon);
     const g = r.goblin(60);
     const aim = { x: aimLeft ? 0 : 3000, y: 1000 };
     for (let t = 0; t < 4000 && !r.count('hit') && !r.count('counter'); t += STEP_MS) {
@@ -162,11 +171,26 @@ describe('bloqueio e contra-ataque', () => {
     }
     return { r, g, lost: r.p.maxHp - r.p.hp };
   };
-  it('reduz 70% do dano de frente e nada pelas costas', () => {
-    const open = attacked(null).lost, front = attacked(100).lost, back = attacked(100, true).lost;
+  it('sem escudo reduz 70% do dano de frente; com ele, 90%; e nada pelas costas', () => {
+    const open = attacked(null).lost;
     expect(open).toBeGreaterThan(10);
-    expect(front).toBe(Math.max(1, Math.round(open * 0.3)));
-    expect(back).toBe(open);
+    expect(attacked(100).lost).toBe(Math.max(1, Math.round(open * 0.1)));
+    expect(attacked(100, false, 'hammer').lost).toBe(Math.max(1, Math.round(open * 0.3)));
+    expect(attacked(100, true).lost).toBe(open);
+  });
+  it('o escudo segura golpes dos lados e deixa andar; sem ele, não', () => {
+    const side = (weapon?: WeaponId) => {
+      const r = new Rig(undefined, 1, undefined, weapon), g = r.goblin(0, 60), def = r.world.data.enemies.goblin?.attacks[0]?.action;
+      if (!def) throw new Error('sem golpe');
+      // De lado (90°) para quem ataca: a mira fica à direita.
+      r.run(400, { block: true, aim: { x: 3000, y: r.p.pos.y } });
+      r.p.facing = 0; r.p.hp = r.p.maxHp; r.p.invulnerableMs = 0;
+      r.world.applyHit(g.actor, r.p, def, -Math.PI / 2, g.actor);
+      return r.world.drainEvents().some((e) => e.type === 'hit' && e.blocked);
+    };
+    expect(side()).toBe(true); expect(side('hammer')).toBe(false);
+    const walk = (weapon?: WeaponId) => { const r = new Rig(undefined, 1, undefined, weapon); r.run(1000, { block: true, move: { x: 1, y: 0 } }); expect(r.p.state).toBe('blocking'); return r.p.pos.x - 1000; };
+    expect(walk()).toBeGreaterThan(90); expect(walk('hammer')).toBe(0);
   });
   it('no momento certo anula o dano, atordoa e fortalece o próximo golpe', () => {
     const { r, g, lost } = attacked(420);

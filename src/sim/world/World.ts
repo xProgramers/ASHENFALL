@@ -1,7 +1,7 @@
 import { SPELL_WEAPONS, WEAPON_IDS } from '../../shared/types';
 import type { AttributeId, DocumentSpot, MapDef, NpcSpot, Place, SlotId, SpawnArea, Vec2, WeaponId } from '../../shared/types';
 import type { GameData } from '../../data';
-import type { ActionDef, EffectDef, EnemyDef } from '../../data/schema';
+import type { ActionDef, EffectDef, EnemyDef, PlayerDef } from '../../data/schema';
 import { Rng } from '../../shared/rng';
 import { angleDiff, angleTo, dist, groundDist } from '../../shared/math';
 import type { Actor, Area, BiteKind, Drop, DropContent, PlayerCommand, Projectile, SimEvent } from '../types';
@@ -132,6 +132,9 @@ export class World {
   }
 
   get stats(): HeroStats { return this.statsBy[this.arsenal.current]; }
+  /** Defesa e esquiva do personagem com a arma que está na mão. */
+  get block(): PlayerDef['block'] { return { ...this.data.player.block, ...this.arsenal.weapon.block }; }
+  get dodge(): PlayerDef['dodge'] { return { ...this.data.player.dodge, ...this.arsenal.weapon.dodge }; }
   get maxMana(): number { return this.stats.maxMana; }
   get dodgeCooldownScale(): number { return (1 - this.stats.dodge) * (this.has('swiftDodge') ? 1 - UNIQUE.swiftDodge.cooldown : 1); }
   private has(e: UniqueEffect): boolean { return this.stats.effects.has(e); }
@@ -607,7 +610,7 @@ export class World {
   }
 
   applyHit(source: Actor, t: Actor, def: ActionDef, angle: number, melee: Actor | null, center: Vec2 = source.pos): void {
-    const e = def.effect, pd = this.data.player;
+    const e = def.effect, pd = this.data.player, guard = this.block;
     const targetIsPlayer = t.kind === 'player';
     if (t.state === 'dead') return;
     if (t.invulnerableMs > 0) { if (t.state === 'dodging') this.emit({ type: 'evade', actorId: t.id, pos: { ...t.pos } }); return; }
@@ -615,13 +618,13 @@ export class World {
     let blocked = false;
     if (targetIsPlayer && t.state === 'blocking') {
       const from = angleTo(t.pos, source.pos);
-      blocked = Math.abs(angleDiff(t.facing, from)) <= (pd.block.arcDeg * Math.PI) / 360;
+      blocked = Math.abs(angleDiff(t.facing, from)) <= (guard.arcDeg * Math.PI) / 360;
       if (blocked) this.controller.onBlocked();
       if (blocked && this.controller.canCounter()) {
         this.controller.gainCounter();
         this.emit({ type: 'counter', actorId: t.id, sourceId: source.id, pos: { ...t.pos }, angle: from });
         t.hitstopMs = Math.max(t.hitstopMs, 90);
-        if (melee) { this.stagger(melee, pd.block.counterStunMs, from, 260, true); melee.hitstopMs = 90; }
+        if (melee) { this.stagger(melee, guard.counterStunMs, from, 260, true); melee.hitstopMs = 90; }
         return;
       }
     }
@@ -636,7 +639,7 @@ export class World {
     if (mine) this.masterMs = 0;
     const { amount: raw, crit } = rollDamage({
       power: mine ? mine.power * this.uniqueDamage(mine, t) * edge : source.power * (1 - (source.weak?.damage ?? 0)), attackerLevel: source.level, defense: t.defense * (1 - (e.ignoreDefense ?? 0)),
-      multiplier: e.damage * (boosted ? pd.block.counterDamage : 1) * (weapon ? this.arsenal.bonus(weapon) : 1) * (1 + (e.execute ?? 0) * (1 - t.hp / t.maxHp)),
+      multiplier: e.damage * (boosted ? guard.counterDamage : 1) * (weapon ? this.arsenal.bonus(weapon) : 1) * (1 + (e.execute ?? 0) * (1 - t.hp / t.maxHp)),
       critChance: !mine ? 0 : sure ? 1 : mine.crit, critMultiplier: mine?.critDamage ?? 1, variance: pd.damageVariance,
     }, this.rng);
     // Escudo de inimigo e resistências.
@@ -644,7 +647,7 @@ export class World {
     const spell = weapon !== null && SPELL_WEAPONS.includes(weapon), soft = foe ? (1 - (spell ? foe.def.resist.magic : foe.def.resist.physical)) * (guarded ? 1 - (foe.def.guard?.reduction ?? 0) : 1) * (1 + (t.exposed?.damage ?? 0)) : 1 - this.boost('guard');
     blocked ||= guarded;
     const thick = targetIsPlayer && this.has('thickSkin') && t.hp > t.maxHp * UNIQUE.thickSkin.above ? 1 - UNIQUE.thickSkin.reduction : 1;
-    const amount = blocked || thick < 1 || soft !== 1 ? Math.max(1, Math.round(raw * (blocked && targetIsPlayer ? 1 - pd.block.reduction : 1) * thick * soft)) : raw;
+    const amount = blocked || thick < 1 || soft !== 1 ? Math.max(1, Math.round(raw * (blocked && targetIsPlayer ? 1 - guard.reduction : 1) * thick * soft)) : raw;
     const soaked = targetIsPlayer && this.shield ? Math.min(this.shield.left, amount) : 0, absorbed = soaked === amount;
     if (this.shield && soaked > 0 && (this.shield.left -= soaked) <= 0) this.dropShield();
     this.hurt(t, amount - soaked, weapon);

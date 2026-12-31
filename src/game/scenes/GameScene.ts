@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { CLASS_WEAPON, createGameData } from '../../data';
-import { WEAPON_IDS } from '../../shared/types';
+import { SPELL_WEAPONS, WEAPON_IDS } from '../../shared/types';
 import { proficiencyToNext } from '../../sim/progression/levels';
 import { clamp, lerp } from '../../shared/math';
 import { STEP_MS, World } from '../../sim/world/World';
@@ -19,6 +19,7 @@ import { TuningPanel } from '../dev/TuningPanel';
 import { Effects } from '../effects/Effects';
 import { Sfx } from '../effects/Sfx';
 import { coating, weaponOf } from '../effects/hitSounds';
+import { CAST, elementOf, LAND, spellOf, type Element } from '../effects/spellSounds';
 import { music } from '../effects/Music';
 import type { Fight } from '../effects/musicMix';
 import { InputController } from '../input/InputController';
@@ -59,6 +60,7 @@ export class GameScene extends Phaser.Scene {
   private leaving = false;
   private keeper: AutoSave | null = null;
   private readonly actors = new Map<number, ActorView>();
+  private readonly spells = new Map<string, { element: Element; tick: boolean }>();
   private inSight: EnemyBrain[] = [];
   private accumulator = 0;
   private sinceHud = 0;
@@ -200,6 +202,17 @@ export class GameScene extends Phaser.Scene {
     for (const [id, v] of this.actors) if (!near.has(id)) { v.destroy(); this.actors.delete(id); }
   }
 
+  /** Elemento da magia que acertou, e se ela fere em série. */
+  private spellAction(id: string): { element: Element; tick: boolean } {
+    let s = this.spells.get(id);
+    if (!s) {
+      const { staff, book } = this.sim.data.weapons, a = [staff, book].flatMap((w) => [...w.basicCombo, ...w.skills.map((k) => k.action)]).find((d) => d.id === id), k = a?.effect;
+      s = { element: k ? spellOf(k) : 'arcano', tick: (k?.kind === 'area' && k.ticks > 1) || (k?.kind === 'projectile' && k.rehitMs !== undefined) || (a?.strikes ?? 1) > 1 };
+      this.spells.set(id, s);
+    }
+    return s;
+  }
+
   private onEvent(e: SimEvent): void {
     const sim = this.sim, settings = useUi.getState().settings;
     const actor = (id: number) => (id === sim.player.id ? sim.player : sim.enemies.get(id)?.actor);
@@ -211,7 +224,9 @@ export class GameScene extends Phaser.Scene {
         this.fx.slash(a, a.action.def, e.angle, e.strike, a.kind === 'player' ? sim.controller.targeting.current : null);
         const kind = a.action.def.effect.kind;
         const weapon = a.kind === 'player' ? weaponOf(a.action.def.id) : null;
-        if (kind === 'arc' || kind === 'line') { if (weapon) this.sfx.swing(weapon); else this.sfx.play('heavySwing'); }
+        const spell = weapon && SPELL_WEAPONS.includes(weapon);
+        if (spell) { if (kind !== 'projectile') this.sfx.spell(CAST[spellOf(a.action.def.effect)], 0.55); }
+        else if (kind === 'arc' || kind === 'line') { if (weapon) this.sfx.swing(weapon); else this.sfx.play('heavySwing'); }
         if (Math.abs(a.action.def.lunge) > 60) this.fx.puff(a.pos.x, a.pos.y, 7);
         if (HEAVY.has(a.action.def.fx ?? '')) { this.shake(0.55); this.sfx.play('impact'); }
         if (a.action.def.fx === 'colossus' || a.action.def.fx === 'dragon') { this.shake(0.9); this.sfx.play('meteor'); }
@@ -225,7 +240,8 @@ export class GameScene extends Phaser.Scene {
         v?.flash(mine ? 0x7a1c12 : 0x6b6152);
         this.shake(mine ? (e.blocked ? 0.22 : 0.5) : e.crit || e.countered ? 0.38 : e.actionId === 'sword.thrust' ? 0.32 : 0.16);
         const weapon = weaponOf(e.actionId), target = sim.enemies.get(e.targetId)?.def;
-        if (!mine && weapon) this.sfx.strike(weapon, target ? coating(target) : null, e.blocked, e.crit || e.countered);
+        if (!mine && weapon && SPELL_WEAPONS.includes(weapon)) { const s = this.spellAction(e.actionId); this.sfx.spellHit(s.element, s.tick, e.crit); }
+        else if (!mine && weapon) this.sfx.strike(weapon, target ? coating(target) : null, e.blocked, e.crit || e.countered);
         else this.sfx.play(e.blocked ? 'block' : mine ? 'hurt' : e.crit || e.countered ? 'crit' : 'hit');
         if (settings.damageNumbers) this.fx.text(e.pos, e.absorbed ? 'Absorvido' : `${e.amount}${e.crit ? '!' : ''}`, mine ? '#ff9a80' : e.countered ? '#9fe3ff' : e.crit ? '#ffd75e' : '#fff6e2', e.crit || e.countered);
         break;
@@ -237,8 +253,8 @@ export class GameScene extends Phaser.Scene {
         break;
       case 'evade': this.fx.text(e.pos, 'Esquivou', '#cfe6c4'); break;
       case 'dodge': this.fx.puff(sim.player.pos.x, sim.player.pos.y, 9); this.sfx.play('dodge'); break;
-      case 'projectileSpawn': { const p = sim.projectiles.get(e.id); if (p) this.fx.boltSpawn(p); this.sfx.play(p && ARROW.test(p.visual) ? 'bow' : p?.visual === 'hammer' ? 'heavySwing' : p?.visual === 'shockwave' ? 'impact' : p?.visual === 'lightning' ? 'thunder' : 'cast'); break; }
-      case 'projectileEnd': this.fx.boltEnd(e.id, e.pos, e.reason); { const arrow = ARROW.test(e.visual); if (e.reason === 'wall') this.sfx.play(arrow ? 'thud' : 'impact'); else if (e.reason === 'hit' && !arrow) this.sfx.play('impact'); } break;
+      case 'projectileSpawn': { const p = sim.projectiles.get(e.id); if (p) this.fx.boltSpawn(p); const el = elementOf(e.visual); if (el) this.sfx.spell(CAST[el], el === 'centelha' ? 0.32 : 0.5); else this.sfx.play(ARROW.test(e.visual) ? 'bow' : e.visual === 'hammer' ? 'heavySwing' : e.visual === 'shockwave' ? 'impact' : e.visual === 'lightning' ? 'thunder' : 'cast'); break; }
+      case 'projectileEnd': this.fx.boltEnd(e.id, e.pos, e.reason); { const arrow = ARROW.test(e.visual), el = elementOf(e.visual); if (el) { if (e.reason === 'wall') this.sfx.spell(LAND[el], 0.35); } else if (e.reason === 'wall') this.sfx.play(arrow ? 'thud' : 'impact'); else if (e.reason === 'hit' && !arrow) this.sfx.play('impact'); } break;
       case 'death':
         this.fx.puff(e.pos.x, e.pos.y, 14); this.sfx.play('death');
         if (e.actorId === sim.player.id) { this.shake(0.8); this.time.delayedCall(900, () => { if (sim.player.state === 'dead') useUi.setState({ dead: true }); }); }
@@ -248,25 +264,25 @@ export class GameScene extends Phaser.Scene {
       case 'denied': this.sfx.play('denied'); break;
       case 'levelUp': this.keeper?.mark(); useUi.getState().notify(`Nível ${e.level}`, `${sim.freePoints} ${sim.freePoints === 1 ? 'ponto' : 'pontos'} de atributo para distribuir. Aperte C.`); this.fx.levelUp(sim.player); this.fx.text(sim.player.pos, `Nível ${e.level}`, '#ffd75e', true); this.sfx.play('levelUp'); break;
       case 'actionStart': { const a = actor(e.actorId); if (a?.action) this.fx.windup(a, a.action.def); break; }
-      case 'blast': this.fx.blast(e.visual, e.pos, e.radius); this.shake(0.28); this.sfx.play(e.visual === 'frostArrow' ? 'ice' : 'impact'); break;
+      case 'blast': this.fx.blast(e.visual, e.pos, e.radius); this.shake(0.28); { const el = elementOf(e.visual); if (el) this.sfx.spell(LAND[el], 0.6); else this.sfx.play('impact'); } break;
       case 'bounce': this.fx.chain(e.from, e.to); this.sfx.play('thunder'); break;
       case 'areaStart': this.fx.areaStart(e.area); break;
       case 'areaTick': {
         const { visual } = e;
         this.fx.areaTick(e.id, e.pos, e.first);
-        if (visual === 'meteor') { this.shake(1); this.sfx.play('meteor'); }
-        else if (visual === 'ember') { this.shake(0.2); this.sfx.play('impact'); }
+        if (visual === 'meteor') { this.shake(1); this.sfx.spell('meteoro', 0.9); }
+        else if (visual === 'ember') { this.shake(0.2); this.sfx.spell('fogo-acerto', 0.45); }
         else if (visual === 'tear') { this.shake(0.22); this.sfx.play('ice'); }
         else if (visual === 'boneRain') this.sfx.play('impact');
-        else if (visual === 'venomPool') { if (e.first) this.sfx.play('cast'); }
+        else if (visual === 'venomPool') { if (e.first) this.sfx.spell('sombra-acerto', 0.45); }
         else if (visual === 'nova') { this.shake(0.3); this.sfx.play('ice'); }
-        else if (visual === 'storm') { this.shake(0.14); this.sfx.play('thunder'); }
+        else if (visual === 'storm') { this.shake(0.14); this.sfx.spell('raio', 0.4); }
         else if (visual === 'arrowRain') this.sfx.play('bow');
         else if (visual === 'slam') { this.shake(0.8); this.sfx.play('meteor'); }
         else if (visual === 'bomb') { this.shake(0.6); this.sfx.play('meteor'); }
         else if (visual === 'spire' || visual === 'tremor') { this.shake(visual === 'spire' ? 0.4 : 0.25); this.sfx.play('impact'); }
         else if (visual === 'spikes') this.sfx.play('heavySwing');
-        else if (visual === 'grasp' || visual === 'curse' || visual === 'vortex') this.sfx.play('blink');
+        else if (visual === 'grasp' || visual === 'curse' || visual === 'vortex') { if (e.first) this.sfx.spell(visual === 'vortex' ? 'arcano' : 'sombra-acerto', 0.5); }
         else if (visual === 'trap') { this.shake(0.3); this.sfx.play('counter'); }
         break;
       }
@@ -277,8 +293,8 @@ export class GameScene extends Phaser.Scene {
         if (e.kind !== 'bleed') { this.fx.bite(e.kind, e.pos); this.sfx.play('hit'); }
         if (settings.damageNumbers) this.fx.text(e.pos, `${e.amount}`, e.kind === 'thorns' ? '#e9d9a8' : '#ff7a6a', e.kind === 'rend');
         break;
-      case 'beam': this.fx.beam(e.visual, e.from, e.to); this.sfx.play(e.visual === 'turret' ? 'bow' : 'cast'); break;
-      case 'buff': { const d = Object.values(sim.data.weapons).flatMap((w) => w.skills).find((s) => s.action.id === e.id)?.action.effect; this.fx.aura(e.id, d?.kind === 'buff' ? d.visual : '', e.on, sim.player); if (e.on) this.sfx.play('levelUp'); break; }
+      case 'beam': this.fx.beam(e.visual, e.from, e.to); if (e.visual === 'wisp') this.sfx.spell('arcano-acerto', 0.25); else this.sfx.play(e.visual === 'turret' ? 'bow' : 'cast'); break;
+      case 'buff': { const d = Object.values(sim.data.weapons).flatMap((w) => w.skills).find((s) => s.action.id === e.id)?.action.effect; this.fx.aura(e.id, d?.kind === 'buff' ? d.visual : '', e.on, sim.player); if (e.on && d?.kind === 'buff' && !elementOf(d.visual)) this.sfx.play('levelUp'); break; }
       case 'ascend': {
         const perk = PERKS[e.ascension - 1];
         this.keeper?.mark(); useUi.getState().setPanel(null);
@@ -432,7 +448,7 @@ export class GameScene extends Phaser.Scene {
       };
     });
     const effects: HudState['effects'] = [];
-    if (c.counterBuffMs > 0) effects.push({ id: 'counter', name: 'Contra-ataque pronto', icon: 'counter', leftMs: c.counterBuffMs, totalMs: w.data.player.block.counterBuffMs, harmful: false });
+    if (c.counterBuffMs > 0) effects.push({ id: 'counter', name: 'Contra-ataque pronto', icon: 'counter', leftMs: c.counterBuffMs, totalMs: w.block.counterBuffMs, harmful: false });
     if (w.shield) effects.push({ id: 'barrier', name: `Barreira: ${Math.ceil(w.shield.left)}`, icon: 'barrier', leftMs: w.shield.leftMs, totalMs: w.shield.totalMs, harmful: false });
     for (const [id, b] of w.buffs) effects.push({ id, name: b.def.name, icon: b.def.icon, leftMs: b.leftMs, totalMs: b.totalMs, harmful: false });
     if (w.masterMs > 0) effects.push({ id: 'master', name: 'Mestre de Armas', icon: 'cross', leftMs: w.masterMs, totalMs: WEAPON_MASTER.windowMs, harmful: false });

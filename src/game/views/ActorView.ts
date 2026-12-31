@@ -53,7 +53,7 @@ export class ActorView {
   update(alpha: number, dtMs: number): void {
     const a = this.actor;
     const x = lerp(a.prev.x, a.pos.x, alpha), y = lerp(a.prev.y, a.pos.y, alpha);
-    if (a.state === 'moving' || (a.action && a.running)) this.travelled += Math.hypot(x - this.x, y - this.y);
+    if (a.state === 'moving' || a.state === 'blocking' || (a.action && a.running)) this.travelled += Math.hypot(x - this.x, y - this.y);
     else this.travelled = 0;
     this.x = x; this.y = y;
     this.idleMs += dtMs;

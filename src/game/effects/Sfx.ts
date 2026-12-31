@@ -1,4 +1,5 @@
 import type { WeaponId } from '../../shared/types';
+import { LAND, type Element } from './spellSounds';
 import { Fatigue, IMPACT, pickOther, SWING, type HitSound } from './hitSounds';
 
 type Bank = { audio: ArrayBuffer; index: Record<HitSound, [start: number, seconds: number][]> };
@@ -17,7 +18,8 @@ const CROWD = { count: 3, seconds: 0.09 } as const;
 /** Golpes de arma vêm de `golpes.ogg`; o resto é sintetizado na hora. */
 export type SfxId = 'swing' | 'heavySwing' | 'hit' | 'crit' | 'hurt' | 'block' | 'counter' | 'dodge' | 'cast' | 'impact' | 'death' | 'alert' | 'denied' | 'levelUp' | 'bow' | 'ice' | 'thunder' | 'blink' | 'meteor' | 'coin' | 'pickup' | 'potion' | 'thud';
 
-const FROM_BANK: Partial<Record<SfxId, [HitSound, number]>> = { swing: ['ar-medio', 0.22], heavySwing: ['ar-pesado', 0.32], block: ['bloqueio', 0.7], bow: ['corda', 0.45], thud: ['objeto', 0.5] };
+const FROM_BANK: Partial<Record<SfxId, [HitSound, number]>> = { swing: ['ar-medio', 0.22], heavySwing: ['ar-pesado', 0.32], block: ['bloqueio', 0.7], bow: ['corda', 0.45], thud: ['objeto', 0.5],
+  cast: ['arcano', 0.5], blink: ['arcano', 0.55], ice: ['gelo-acerto', 0.6], thunder: ['raio', 0.55] };
 
 export class Sfx {
   private ctx: AudioContext | null = null;
@@ -30,6 +32,7 @@ export class Sfx {
   private readonly variation = new Map<HitSound, number>();
   private readonly fatigue = new Fatigue();
   private recent: number[] = [];
+  private readonly spells = new Map<HitSound, number>();
 
   constructor() { void loadBank(); }
 
@@ -117,6 +120,19 @@ export class Sfx {
     if (!this.sample(blocked ? 'bloqueio' : IMPACT[weapon], 0.85 * gain)) { this.play(blocked ? 'block' : strong ? 'crit' : 'hit'); return; }
     if (coating && !blocked) this.sample(coating, 0.42 * gain);
     if (strong) this.sample('critico', 0.8);
+  }
+
+  /** Magia do jogador que acertou. `tick`: efeito que fere sem parar, bem mais baixo para não virar batucada. */
+  spellHit(element: Element, tick: boolean, strong: boolean): void {
+    const ctx = this.wake();
+    if (ctx) this.spell(LAND[element], (tick ? 0.22 : strong ? 0.75 : 0.55) * this.fatigue.hit(ctx.currentTime));
+  }
+
+  /** Som de magia. O mesmo, várias vezes no mesmo instante, toca uma só. */
+  spell(id: HitSound, gain: number): void {
+    const ctx = this.wake();
+    if (!ctx || ctx.currentTime - (this.spells.get(id) ?? -1) < 0.07) return;
+    if (this.sample(id, gain)) this.spells.set(id, ctx.currentTime); else this.play('cast');
   }
 
   play(id: SfxId): void {

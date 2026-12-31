@@ -4,18 +4,18 @@ Gerado por `npm run balance`. Alvo parado, sem defesa, 60 s, nível 1, proficiê
 
 | Arma | Só ataque básico | Melhores quatro | Diferença da média | Três alvos | Quatro escolhidas |
 | --- | --- | --- | --- | --- | --- |
-| Espada | 35.0 | 49.1 | -10,5% | 133.6 | Lâmina Perfurante, Dança das Lâminas, Ruptura, Execução Final |
-| Adagas | 33.6 | 58.0 | +5,8% | 155.2 | Roda de Punhais, Deslize Cortante, Corte Certeiro, Dança das Sombras |
-| Martelo | 33.8 | 51.3 | -6,5% | 159.1 | Esmagar, Martelo Retornante, Quebra-armadura, Terremoto |
-| Lança | 45.6 | 58.0 | +5,8% | 169.0 | Estocada Longa, Lança Cravada, Cem Estocadas, Voo do Dragão |
-| Arco | 36.4 | 54.6 | -0,4% | 79.7 | Flecha Incendiária, Chuva de Flechas, Tiro Certeiro, Revoada do Falcão |
-| Besta | 34.3 | 53.2 | -2,9% | 99.4 | Estilhaços, Sentinela, Repetição, Tiro de Balista |
-| Cajado | 37.3 | 55.0 | +0,3% | 105.7 | Lança de Gelo, Círculo de Chamas, Tempestade, Meteoro |
-| Livro mágico | 39.9 | 59.5 | +8,5% | 89.5 | Vórtice, Orbe Guardião, Selo do Tempo, Eclipse |
+| Espada e escudo | 35.0 | 49.1 | -11,1% | 133.6 | Lâmina Perfurante, Dança das Lâminas, Ruptura, Execução Final |
+| Adagas | 34.5 | 61.0 | +10,6% | 155.0 | Presas Gêmeas, Passo Sombrio, Roda de Punhais, Dança das Sombras |
+| Martelo | 33.8 | 51.3 | -7,1% | 159.1 | Esmagar, Martelo Retornante, Quebra-armadura, Terremoto |
+| Lança | 45.6 | 58.0 | +5,0% | 169.0 | Estocada Longa, Lança Cravada, Cem Estocadas, Voo do Dragão |
+| Arco | 36.4 | 54.6 | -1,1% | 79.7 | Flecha Incendiária, Chuva de Flechas, Tiro Certeiro, Revoada do Falcão |
+| Besta | 34.3 | 53.2 | -3,6% | 99.4 | Estilhaços, Sentinela, Repetição, Tiro de Balista |
+| Cajado | 37.3 | 55.0 | -0,4% | 105.7 | Lança de Gelo, Círculo de Chamas, Tempestade, Meteoro |
+| Livro mágico | 39.9 | 59.5 | +7,7% | 89.5 | Vórtice, Orbe Guardião, Selo do Tempo, Eclipse |
 
 ## Cada habilidade sozinha, junto do ataque básico
 
-**Espada**
+**Espada e escudo**
 
 | Habilidade | Alvo único | Três alvos | Duração | Mana |
 | --- | --- | --- | --- | --- |
@@ -34,16 +34,16 @@ Gerado por `npm run balance`. Alvo parado, sem defesa, 60 s, nível 1, proficiê
 
 | Habilidade | Alvo único | Três alvos | Duração | Mana |
 | --- | --- | --- | --- | --- |
-| Presas Gêmeas | 42.3 | 126.9 | 310 ms | 6 |
-| Passo Sombrio | 38.1 | 108.8 | 270 ms | 10 |
-| Roda de Punhais | 38.3 | 108.0 | 360 ms | 11 |
-| Deslize Cortante | 36.9 | 110.7 | 350 ms | 10 |
-| Dilacerar | 32.8 | 98.3 | 320 ms | 12 |
-| Cortina de Fumaça | 34.3 | 102.8 | 260 ms | 14 |
-| Frenesi | 36.6 | 109.8 | 210 ms | 16 |
-| Corte Certeiro | 41.4 | 124.3 | 420 ms | 16 |
-| Emboscada | 33.8 | 101.3 | 510 ms | 18 |
-| Dança das Sombras | 37.8 | 108.5 | 1290 ms | 32 |
+| Presas Gêmeas | 39.3 | 118.0 | 310 ms | 6 |
+| Passo Sombrio | 38.8 | 110.8 | 270 ms | 10 |
+| Roda de Punhais | 38.8 | 109.1 | 360 ms | 11 |
+| Deslize Cortante | 35.1 | 105.4 | 350 ms | 10 |
+| Dilacerar | 35.1 | 105.3 | 320 ms | 12 |
+| Cortina de Fumaça | 35.2 | 105.6 | 260 ms | 14 |
+| Frenesi | 38.4 | 115.2 | 210 ms | 16 |
+| Corte Certeiro | 42.1 | 126.2 | 420 ms | 16 |
+| Emboscada | 38.0 | 114.1 | 510 ms | 18 |
+| Dança das Sombras | 41.1 | 113.0 | 1290 ms | 32 |
 
 **Martelo**
 

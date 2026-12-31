@@ -13,7 +13,9 @@ export const swordBasic2 = action({
 
 /** Corpo a corpo: equilíbrio entre golpes rápidos, área e resposta ao bloqueio. */
 export const sword: WeaponDef = {
-  id: 'sword', name: 'Espada', title: 'Espada de recruta', icon: 'sword',
+  id: 'sword', name: 'Espada e escudo', title: 'Espada e escudo de recruta', icon: 'sword',
+  // Cercado, o que falta é cobertura: o escudo segura quase tudo que não venha das costas e deixa andar na defesa.
+  block: { reduction: 0.9, arcDeg: 270, counterWindowMs: 220, moveScale: 0.45 },
   basicCombo: [swordBasic1, swordBasic2],
   skills: tree([
     action({

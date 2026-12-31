@@ -5,18 +5,20 @@ const cut = { knockback: 60, staggerMs: 150, hitstopMs: 25 };
 
 export const daggerBasic1 = action({
   id: 'dagger.basic1', name: 'Talho', description: 'Golpe básico de adaga.', icon: 'dagger', clip: 'dagger1',
-  windupMs: 60, activeMs: 60, recoveryMs: 120, chainAfterMs: 60, lunge: 16, moveScale: 0.95,
-  effect: { kind: 'arc', range: 74, angleDeg: 100, damage: 0.56, behind: 0.3, ...cut },
+  windupMs: 50, activeMs: 50, recoveryMs: 110, chainAfterMs: 45, lunge: 16, moveScale: 0.95,
+  effect: { kind: 'arc', range: 74, angleDeg: 100, damage: 0.52, behind: 0.3, ...cut },
 });
 export const daggerBasic2 = action({ ...daggerBasic1, id: 'dagger.basic2', name: 'Talho de volta', clip: 'dagger2' });
 export const daggerBasic3 = action({
-  ...daggerBasic1, id: 'dagger.basic3', name: 'Ponta dupla', clip: 'thrust', windupMs: 80, activeMs: 70, recoveryMs: 150, chainAfterMs: 80, lunge: 26,
-  effect: { kind: 'line', length: 86, width: 40, damage: 0.95, behind: 0.3, ...light },
+  ...daggerBasic1, id: 'dagger.basic3', name: 'Ponta dupla', clip: 'thrust', windupMs: 65, activeMs: 60, recoveryMs: 130, chainAfterMs: 60, lunge: 26,
+  effect: { kind: 'line', length: 86, width: 40, damage: 0.88, behind: 0.3, ...light },
 });
 
 /** Velocidade: golpes curtos que se encadeiam, feridas que se somam e prêmio para quem ataca pelas costas. */
 export const dagger: WeaponDef = {
   id: 'dagger', name: 'Adagas', title: 'Par de adagas', icon: 'dagger',
+  // Sem escudo, a defesa é não estar lá.
+  dodge: { cooldownMs: 200, distance: 215 },
   basicCombo: [daggerBasic1, daggerBasic2, daggerBasic3],
   skills: tree([
     action({

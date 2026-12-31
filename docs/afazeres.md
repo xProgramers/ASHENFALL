@@ -2,9 +2,8 @@
 
 Pedidos anotados, fora da ordem das etapas. Marcar quando entrar numa versão.
 
-- [ ] **Efeitos sonoros:** golpes das oito armas refeitos (ver `09-som.md`). Faltam passos, magias e interface, ainda sintetizados.
+- [ ] **Efeitos sonoros:** golpes das armas e magias refeitos (ver `09-som.md`). Faltam passos, interface e os avisos dos inimigos.
 - [ ] **Música:** a troca entre ambiente, combate (mini boss) e chefe está pronta, com ambiente e combate no jogo; falta baixar a do chefe (até lá toca a de combate).
-- [ ] **Música:** trilha no estilo dos jogos em pixel dos anos 2000 (título, vila, floresta, combate), com volume próprio nas configurações.
 - [x] **Bola de fogo** (0.2.0): chama, rastro, explosão e queimadura.
 - [x] **Animação das habilidades** (0.2.0): 30 habilidades com efeito próprio, círculos de runas no chão, explosões, raios, gelo.
 - [ ] Opção de qualidade gráfica baixa (oferecida, sem resposta).
@@ -16,5 +15,6 @@ Pedidos anotados, fora da ordem das etapas. Marcar quando entrar numa versão.
 - [x] **Greenfall completo** (0.4.0): vila, campos, gruta e forte; moradores, missões, lojas e o primeiro chefe.
 - [x] **Oito armas e ascensão** (0.5.0): martelo, lança, besta, livro e adagas com dez habilidades cada; até cinco ascensões.
 - [x] **Pântanos de Mourning** (0.6.0): segunda região, níveis 20 a 40; veneno, armas elementares e a segunda chefe.
+- [x] **Escudo do guerreiro e agilidade do Ladino** (0.8.0): ver `02-armas.md`.
 - [x] **Mapas grandes** (0.7.0): os oito mapas refeitos, um carregado por vez, marcos de viagem.
 - [ ] **Terras de Ashkar** (41 a 60), **Montanhas de Vhaldor** (61 a 80) e **Abismo de Nox** (81 a 100), uma versão para cada; depois, o instalador final.

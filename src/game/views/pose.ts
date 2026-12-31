@@ -19,13 +19,13 @@ export function choosePose(a: Actor, m: CharacterManifest, clocks: { idleMs: num
   let top = chooseFrame(a, m, clocks);
   const look = angleToDir(a.facing), still = { x: 0, y: 0 };
   if (!m.legs || m.whole?.includes(top.clip)) return { body: frameName(top, look), legs: null, shift: still };
-  const run = m.clips.run, going = Math.hypot(a.vel.x, a.vel.y) > STEPPING && (a.state === 'moving' || (a.action !== null && a.running));
+  const run = m.clips.run, going = Math.hypot(a.vel.x, a.vel.y) > STEPPING && (a.state === 'moving' || a.state === 'blocking' || (a.action !== null && a.running));
   if (!going || !run) return { body: frameName(top, look), legs: frameName(top, look), shift: still };
 
   const heading = Math.atan2(a.vel.y, a.vel.x), off = Math.abs(angleDiff(a.facing, heading)), back = off > BACKPEDAL;
   const turn = clocks.travelled / (run.strideLength ?? 120), phase = back ? 1 - (turn % 1) : turn % 1;
   const at = (clip: ClipId) => { const n = m.clips[clip]?.frames ?? 1; return { clip, index: clamp(Math.floor(phase * n), 0, n - 1) }; };
-  const low = at('run');
+  const low = at(a.state === 'blocking' && m.clips.walk ? 'walk' : 'run');
   if (a.state === 'moving') top = off > ASIDE && m.clips.walk ? at('walk') : low;
   const body = frameName(top, look), legs = frameName(low, angleToDir(back ? heading + Math.PI : heading));
   return { body, legs, shift: hipShift(m, body, legs) };

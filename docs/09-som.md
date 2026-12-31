@@ -4,10 +4,40 @@
 
 `public/assets/audio/golpes.ogg` guarda todas as variações em fila; `golpes.json` diz onde cada uma começa. Os dois saem de `python tools/audio/golpes.py`.
 
-- Cada arma tem balanço e acerto próprios. Arco e besta dividem o mesmo acerto; cajado e livro também.
+- Cada arma tem balanço e acerto próprios. Arco e besta dividem o mesmo acerto.
 - Armadura e osso entram como camada por cima do golpe. A lista está em `src/game/effects/hitSounds.ts`.
 - Para não cansar: a mesma variação nunca toca duas vezes seguidas, o tom varia 5%, golpes seguidos baixam até 35%, no máximo 3 acertos tocam juntos e o agudo é cortado.
 - As fontes de `tools/audio/fontes` foram geradas no ElevenLabs (elevenlabs.io), em conta gratuita. **Antes de vender o jogo, conferir a licença ou gerar de novo em um plano pago.**
+
+## Magias
+
+São gravações prontas, de uso livre (CC0: jogo grátis ou pago, sem obrigação de crédito). Vieram do acervo do [OpenGameArt](https://opengameart.org) guardado no GitHub por [zuujis-cc0](https://github.com/zuujis-cc0). Estão já recortadas em `tools/audio/fontes/magias`.
+
+- Cada elemento tem opções numeradas, com um som ao lançar (`a`) e outro ao acertar. A opção em uso está em `ESCOLHA`, no `golpes.py`; para trocar, mude o número e rode o script.
+- O script tira o grave e varia o tom a cada uso. Ele para com erro se uma magia passar de 25% de grave (50% no Meteoro), porque grave repetido soa como tambor.
+- Qual magia usa qual elemento está em `src/game/effects/spellSounds.ts`. As que ferem em série (Tempestade, Círculo de Chamas, Vórtice) tocam o acerto bem baixo.
+- Duas tentativas foram reprovadas: os sons sintetizados da 0.7.1 e uma segunda versão sintetizada, que não chegou a sair.
+
+| Pacote | Autor | Usado em |
+|---|---|---|
+| [150 Combat Sound Effects](https://opengameart.org/content/150-combat-sound-effects) | untamedpixels | fogo-2b, gelo-1a, gelo-1b, meteoro-1b, meteoro-2b, raio-1a, raio-1b, vento-2a |
+| [3 dark magic spells](https://opengameart.org/content/3-dark-magic-spells) | qubodup | sombra-1a, sombra-1b |
+| [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) | rubberduck | basico-2a, fogo-3a, fogo-3b |
+| [Air whoosh](https://opengameart.org/content/air-whoosh) | pyranostudios | vento-3a |
+| [Cure Magic](https://opengameart.org/content/cure-magic) | Someoneman | arcano-3a, arcano-3b |
+| [Fire Staff Sound Effects](https://opengameart.org/content/fire-staff-sound-effects) | LEGIT Audio | basico-1a, basico-1b, basico-1c, basico-1d, fogo-1a, fogo-1b, meteoro-1a |
+| [Fireball](https://opengameart.org/content/fireball-1) | diligentcircle | meteoro-2a |
+| [Freeze Spell](https://opengameart.org/content/freeze-spell-0) | artisticdude | gelo-3a |
+| [Ice breaking/shattering](https://opengameart.org/content/ice-breakingshattering) | IgnasD | gelo-3b |
+| [Ice spells](https://opengameart.org/content/ice-spells) | bart | gelo-2a, gelo-2b |
+| [Magic Spell SFX](https://opengameart.org/content/magic-spell-sfx) | JaggedStone | arcano-1a, arcano-1b, arcano-2a, arcano-2b, basico-2b |
+| [Misc SFX Pack](https://opengameart.org/content/misc-sfx-pack) | Timopy | raio-2a, raio-2b, sombra-2a, sombra-2b |
+| [RPG Sound Pack](https://opengameart.org/content/rpg-sound-pack) | artisticdude | basico-3b |
+| [Sand spell](https://opengameart.org/content/sand-spell) | qubodup | sombra-3a |
+| [Sound Effects from Monster RPG 2](https://opengameart.org/content/sound-effects-from-monster-rpg-2) | troutsneeze | basico-3a, fogo-4a, fogo-4b, sombra-3b |
+| [Spell sounds](https://opengameart.org/content/spell-sounds) | HaelDB | raio-3a, raio-3b |
+| [Synthesized Fire Sound Effect](https://opengameart.org/content/synthesized-fire-sound-effect) | Spring Spring | fogo-2a |
+| [Wind, hit, time morph](https://opengameart.org/content/wind-hit-time-morph) | qubodup | vento-1a, vento-1b |
 
 ## Música
 

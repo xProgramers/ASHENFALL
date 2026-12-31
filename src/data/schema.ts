@@ -200,6 +200,14 @@ export const enemySchema = z.object({
   phases: z.array(z.object({ below: z.number().min(0).max(1), say: z.string(), pace: z.number().min(0.5).max(2), opening: z.string().optional() })).optional(),
 });
 
+const dodgeSchema = z.object({ durationMs: ms, distance: z.number().positive(), invulnerableFromMs: ms, invulnerableToMs: ms, cooldownMs: ms });
+const blockSchema = z.object({
+  reduction: z.number().min(0).max(1), arcDeg: z.number().min(0).max(360),
+  counterWindowMs: ms, counterRearmMs: ms, counterStunMs: ms, counterBuffMs: ms, counterDamage: z.number().min(1),
+  /** Fração da corrida mantida ao andar defendendo. */
+  moveScale: z.number().min(0).max(1),
+});
+
 export const playerSchema = z.object({
   baseHp: z.number().positive(), hpPerLevel: z.number().min(0),
   /** Cura fora de combate: fração da vida por segundo, após um tempo sem sofrer dano. */
@@ -211,20 +219,17 @@ export const playerSchema = z.object({
   damageVariance: z.number().min(0).max(0.3),
   radius: z.number().positive(),
   runSpeed: z.number().positive(), acceleration: z.number().positive(),
-  blockMoveScale: z.number().min(0).max(1),
   inputBufferMs: ms,
   /** Depois de bloquear, por quanto tempo valem as habilidades de resposta. */
   afterBlockMs: ms,
   hitStaggerMs: ms, hitGraceMs: ms,
-  dodge: z.object({ durationMs: ms, distance: z.number().positive(), invulnerableFromMs: ms, invulnerableToMs: ms, cooldownMs: ms }),
-  block: z.object({
-    reduction: z.number().min(0).max(1), arcDeg: z.number().min(0).max(360),
-    counterWindowMs: ms, counterRearmMs: ms, counterStunMs: ms, counterBuffMs: ms, counterDamage: z.number().min(1),
-  }),
+  dodge: dodgeSchema, block: blockSchema,
 });
 
 export const weaponSchema = z.object({
   id: z.enum(WEAPON_IDS), name: z.string(), title: z.string(), icon: z.string(),
+  /** O que muda na defesa e na esquiva com esta arma na mão; o resto vale o do personagem. */
+  block: blockSchema.partial().optional(), dodge: dodgeSchema.partial().optional(),
   basicCombo: z.array(actionSchema).min(1),
   /** Exatamente dez, com o nível de proficiência que libera cada uma. */
   skills: z.array(z.object({ unlock: z.number().int().min(1), action: actionSchema })).length(10),

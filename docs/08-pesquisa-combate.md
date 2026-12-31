@@ -31,7 +31,7 @@ Notas de 31/12/2026. **Nada aqui foi implementado nem decidido.** É material pa
 | Aviso dos golpes | Todo golpe inimigo tem preparação, de 360 a 1150 ms | **Forte** |
 | Grupos | Só 2 inimigos comuns de perto e 3 de longe atacam ao mesmo tempo; os outros cercam | **Forte**, técnica usada em outros jogos ([Tuts+](https://code.tutsplus.com/battle-circle-ai-let-your-player-feel-like-theyre-fighting-lots-of-enemies--gamedev-13535t)) |
 | Pausa no acerto | De 25 ms (adaga) a 130 ms (martelo), mais tremor e clarão | **Bom**; o som é provisório, e o estudo o põe entre os três que mais pesam |
-| Bloqueio | Tira 70% do dano, sem custo, mas prende no lugar. Na janela de 150 ms, atordoa e fortalece a resposta | **Bom** |
+| Bloqueio | Tira 70% do dano, sem custo, mas prende no lugar. Na janela de 150 ms, atordoa e fortalece a resposta. Na 0.8.0 a espada ganhou escudo | **Bom** |
 | Esquiva | 320 ms, invulnerável em 200 deles. Não dá para atacar durante ela | **Falta** a ligação com o ataque |
 | Quebrar a guarda de chefes | Não há barra. Golpes comuns não interrompem elites e chefes, e o atordoamento dura menos neles | **Falta** |
 | Elites | Fixos e com nome, sempre com os mesmos golpes. Os Ecos (inimigos comuns mais fortes) só surgem depois da primeira ascensão e não têm poderes novos | **Falta** surpresa para o grind |

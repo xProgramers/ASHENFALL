@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ENEMIES } from '../../src/data';
+import { createGameData, ENEMIES } from '../../src/data';
 import { coating, Fatigue, IMPACT, pickOther, SWING, weaponOf } from '../../src/game/effects/hitSounds';
+import { CAST, elementOf, LAND, spellOf } from '../../src/game/effects/spellSounds';
 import { levelOf, MusicMix, TRACKS, type Fight } from '../../src/game/effects/musicMix';
 import { WEAPON_IDS } from '../../src/shared/types';
 
@@ -59,6 +60,17 @@ describe('sons de golpe', () => {
   const index = JSON.parse(readFileSync('public/assets/audio/golpes.json', 'utf8')) as Record<string, unknown[]>;
   it('toda arma tem golpe e balanço, com variações suficientes', () => {
     for (const w of WEAPON_IDS) { expect(index[IMPACT[w]]?.length, w).toBeGreaterThanOrEqual(4); expect(index[SWING[w]]?.length, w).toBeGreaterThanOrEqual(3); }
+  });
+  it('toda magia do cajado e do livro tem som do seu elemento', () => {
+    const { staff, book } = createGameData().weapons, el = (id: string) => { const a = [...staff.basicCombo, ...book.basicCombo, ...staff.skills.map((s) => s.action), ...book.skills.map((s) => s.action)].find((x) => x.id === id); return a && spellOf(a.effect); };
+    for (const w of [staff, book]) for (const a of [...w.basicCombo, ...w.skills.map((s) => s.action)]) {
+      if ('visual' in a.effect) expect(elementOf(a.effect.visual), a.id).not.toBeNull();
+      const e = spellOf(a.effect);
+      for (const id of [CAST[e], LAND[e]]) expect(index[id]?.length, `${a.id}: ${id}`).toBeGreaterThanOrEqual(3);
+    }
+    expect([el('staff.fireball'), el('staff.frost'), el('staff.chain'), el('staff.gale'), el('book.curse')]).toEqual(['fogo', 'gelo', 'raio', 'vento', 'sombra']);
+    expect(index.meteoro?.length).toBeGreaterThanOrEqual(2);
+    expect(elementOf('arrow')).toBeNull();
   });
   it('armadura e osso soam por cima do golpe', () => {
     const of = (id: string) => coating(ENEMIES.find((e) => e.id === id)!);

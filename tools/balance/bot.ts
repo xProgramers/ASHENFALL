@@ -33,9 +33,10 @@ export function typicalHero(weapon: WeaponId, level: number): HeroState {
 export interface Fight { win: boolean; seconds: number; lost: number; potions: number; left: number }
 
 /** `react`: chance de reagir a cada aviso de golpe. `skill`: quantas habilidades leva. */
-export function duel(o: { enemy: string; level: number; weapon: WeaponId; react: number; seed: number; count?: number; /** Inimigos seguidos, um por vez, sem descanso: mede a caça, não só a primeira explosão. */ rounds?: number; heroLevel?: number; skills?: number; maxSeconds?: number }): Fight {
+export function duel(o: { enemy: string; level: number; weapon: WeaponId; react: number; seed: number; count?: number; /** Em vez de esquivar, segura o bloqueio de frente para o golpe. */ guard?: boolean; /** Muda os dados antes da luta, para comparar números. */ tweak?: (d: ReturnType<typeof createGameData>) => void; /** Inimigos seguidos, um por vez, sem descanso: mede a caça, não só a primeira explosão. */ rounds?: number; heroLevel?: number; skills?: number; maxSeconds?: number }): Fight {
   const data = createGameData(), base = data.enemies[o.enemy];
   if (!base) throw new Error(`sem ${o.enemy}`);
+  o.tweak?.(data);
   const def = { ...scaleEnemy(base, o.level, data.player), loot: [] }, hero = typicalHero(o.weapon, o.heroLevel ?? o.level);
   const w = new World({ map: arena([], { playerSpawn: { x: 1500, y: 1500 } }), data, seed: o.seed, hero }), p = w.player;
   const pool = data.weapons[o.weapon].skills.slice(0, 3 + Math.floor(o.level / 4)).map((s) => s.action).filter((a) => !a.needsBlock && value(a) > 0).sort((a, b) => value(b) - value(a)).slice(0, o.skills ?? 4);
@@ -67,6 +68,7 @@ export function duel(o: { enemy: string; level: number; weapon: WeaponId; react:
       if (gap(e) > reach) continue;
       if (!decided.has(act)) decided.set(act, w.rng.next() < o.react);
       if (!decided.get(act)) continue;
+      if (o.guard) { if (act.phaseMs > act.def.windupMs - 260) { cmd.block = true; cmd.aim = { ...e.actor.pos }; } continue; }
       const around = k.kind === 'arc' && k.angleDeg >= 360;
       if (around) { cmd.move = flee(e.actor.pos.x, e.actor.pos.y); if (act.phaseMs > act.def.windupMs - 200) cmd.dodgePressed = true; }
       else if (act.phaseMs > act.def.windupMs - 170) { cmd.dodgePressed = true; cmd.move = { x: -Math.sin(act.angle), y: Math.cos(act.angle) }; }
@@ -85,7 +87,7 @@ export function duel(o: { enemy: string; level: number; weapon: WeaponId; react:
     }
     if (p.hp < p.maxHp * 0.45 && w.potionLeftMs('potion-health') === 0 && (w.inventory.stacks['potion-health'] ?? 0) > 0) { cmd.potionPressed = 'potion-health'; potions++; }
     const busyNow = cmd.move.x !== 0 || cmd.move.y !== 0;
-    if (!cmd.dodgePressed) {
+    if (!cmd.dodgePressed && !cmd.block) {
       const reach = stance.reach;
       if (d < reach) { cmd.attack = true; const s = ([0, 1, 2, 3] as const).find((i) => { const k = w.arsenal.equipped(i); return k && w.arsenal.cooldownOf(k.id) === 0 && w.mana >= k.manaCost; }); if (s !== undefined) cmd.skillPressed = s; }
       if (!busyNow && d > stance.near) cmd.move = { x: near.actor.pos.x - p.pos.x, y: near.actor.pos.y - p.pos.y };

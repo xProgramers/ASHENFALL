@@ -44,8 +44,8 @@ export class PlayerController {
     this.targeting.clear();
   }
 
-  canCounter(): boolean { return this.counterArmed && this.w.player.stateMs <= this.w.data.player.block.counterWindowMs; }
-  gainCounter(): void { this.counterBuffMs = this.w.data.player.block.counterBuffMs; this.counterArmed = false; }
+  canCounter(): boolean { return this.counterArmed && this.w.player.stateMs <= this.w.block.counterWindowMs; }
+  gainCounter(): void { this.counterBuffMs = this.w.block.counterBuffMs; this.counterArmed = false; }
   consumeCounter(): boolean { const had = this.counterBuffMs > 0; this.counterBuffMs = 0; return had; }
 
   onBlocked(): void { this.afterBlockMs = this.w.data.player.afterBlockMs; }
@@ -99,7 +99,7 @@ export class PlayerController {
       else return;
     }
     if (p.state === 'dodging') {
-      if (p.stateMs < d.dodge.durationMs) { this.driveDodge(); return; }
+      if (p.stateMs < this.w.dodge.durationMs) { this.driveDodge(); return; }
       setState(p, 'idle');
     }
     if (p.action) {
@@ -122,13 +122,13 @@ export class PlayerController {
 
     if (cmd.block) {
       if (p.state !== 'blocking') {
-        this.counterArmed = this.sinceBlockMs >= d.block.counterRearmMs;
+        this.counterArmed = this.sinceBlockMs >= this.w.block.counterRearmMs;
         setState(p, 'blocking');
         this.w.emit({ type: 'blockStart', actorId: p.id });
       }
       this.sinceBlockMs = 0;
       p.facing = watch ?? angleTo(p.pos, cmd.aim);
-      this.accelerate(move, d.runSpeed * d.blockMoveScale);
+      this.accelerate(move, d.runSpeed * this.w.block.moveScale);
       return;
     }
     const moving = move.x !== 0 || move.y !== 0;
@@ -140,14 +140,14 @@ export class PlayerController {
   }
 
   private tryStart(move: Vec2, cmd: PlayerCommand): boolean {
-    const p = this.w.player, d = this.w.data.player, want = this.buffer?.cmd;
+    const p = this.w.player, want = this.buffer?.cmd;
     if (want?.kind === 'dodge' && (this.dodgeCooldownMs <= 0 || (this.spareDodge && this.w.perk('doubleDodge'))) && canCancel(p)) {
       if (this.dodgeCooldownMs > 0) this.spareDodge = false;
       this.buffer = null;
       this.dodgeAngle = move.x || move.y ? Math.atan2(move.y, move.x) : p.facing + (this.targeting.current ? Math.PI : 0); // parado diante do alvo, recua
-      this.dodgeCooldownMs = d.dodge.durationMs + d.dodge.cooldownMs * this.w.dodgeCooldownScale;
+      this.dodgeCooldownMs = this.w.dodge.durationMs + this.w.dodge.cooldownMs * this.w.dodgeCooldownScale;
       this.comboIndex = 0;
-      setState(p, 'dodging', d.dodge.durationMs);
+      setState(p, 'dodging', this.w.dodge.durationMs);
       this.w.emit({ type: 'dodge', actorId: p.id, angle: this.dodgeAngle });
       this.driveDodge();
       return true;
@@ -203,7 +203,7 @@ export class PlayerController {
   }
 
   private driveDodge(): void {
-    const p = this.w.player, g = this.w.data.player.dodge;
+    const p = this.w.player, g = this.w.dodge;
     const t = p.stateMs / g.durationMs;
     // Rápida no começo e suave no fim; a média do perfil é 1, então a distância total é exata.
     const speed = (g.distance / (g.durationMs / 1000)) * (1.6 - 1.2 * t);

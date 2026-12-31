@@ -1,4 +1,4 @@
-"""Armas além da espada (que fica em heroi.py). Espaço da mão direita: punho em (0,0,0), ponta para -Y, antebraço vindo de +Z."""
+"""O escudo e as armas além da espada (que fica em heroi.py). Espaço da mão direita: punho em (0,0,0), ponta para -Y, antebraço vindo de +Z."""
 import numpy as np
 from escultura import *
 from esqueleto import IDX
@@ -7,6 +7,14 @@ ALTO, FRENTE, FLECHA = 50.0, 10.0, 56.0      # meia altura do arco, recuo da cor
 
 def _local(sk):
     c = np.array([-sk.ombx, sk.omby, sk.ombz - sk.bra - sk.ante - sk.mao]); return c, lambda *a: tuple(np.array(a) + c)
+
+def escudo(sk, cor, metal):
+    x, y, z = sk.ombx + 8, sk.omby, sk.ombz - sk.bra - sk.ante - 4; q = lambda p: (p - v(x, y, z)) * v(1, .92, .92)
+    f = lambda p: np.maximum(np.abs(np.linalg.norm(q(p) + v(34, 0, 0), axis=-1) - 38) - 1.6, np.hypot(q(p)[..., 1], q(p)[..., 2]) - 24)
+    e = esculpe('escudo', f, (x - 14, y - 30, z - 30), (x + 9, y + 30, z + 30), .7, hexc(cor), 'maoL', .1, 'escudo')
+    def pe(V, C):
+        a = (V - v(x, y, z)) * v(1, .92, .92); r = np.hypot(a[:, 1], a[:, 2]); C = C * (.88 + .20 * (np.floor(a[:, 1] / 7) % 2))[:, None]; C = mix(C, hexc(metal), ss(19, 20, r)); C = mix(C, hexc(metal), ss(2.6, 1.8, np.abs(a[:, 2])) * (r < 21)); return C
+    e.pinta(pe); u = esculpe('umbo', lambda p: elip(p, (x + 5, y, z), (6, 7.5, 7.5)), (x - 3, y - 9, z - 9), (x + 13, y + 9, z + 9), .55, hexc(metal), 'maoL', .75, 'umbo'); return [e, u]
 
 def arco(sk, c):
     o, P = _local(sk); H = hexc

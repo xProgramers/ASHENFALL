@@ -5,6 +5,7 @@ from esqueleto import Rx
 from pano import Pano
 from modelos import troca, encolhe
 import heroi as base
+from armas import escudo
 from tipos import GENTE
 
 H = hexc
@@ -77,14 +78,6 @@ def placas(c, sk, cor, borda, k=1.0, espinhos=False):
         if espinhos: d = une(d, cone(p, (x0 + 6, 1, z0 + 8), (x0 + 14, 1, z0 + 23), 3.6, .4), cone(p, (x0 + 12, 1, z0 + 3), (x0 + 25, 1, z0 + 11), 3.4, .4))
         return d
     w = esculpe('ombreiraL', o, (x0 - 16, -18, z0 - 16), (x0 + 30, 20, z0 + 27), .65, H(cor), 'bracoL', .72, 'couraca').grad(z0 - 12, z0 + 12, .7, 1.2); w.pinta(lambda V, C: mix(C, H(borda), ss(1.7, 1.0, np.abs(V[:, 2] - z0 + 4.2)))); w.prende('bracoL', 'peito', .4 * ss(z0 - 4, z0 + 8, w.V[:, 2])); return out + [w, w.espelha('ombreiraR', troca)]
-
-def escudo(sk, cor, metal):
-    x, y, z = sk.ombx + 8, sk.omby, sk.ombz - sk.bra - sk.ante - 4; q = lambda p: (p - v(x, y, z)) * v(1, .92, .92)
-    f = lambda p: np.maximum(np.abs(np.linalg.norm(q(p) + v(34, 0, 0), axis=-1) - 38) - 1.6, np.hypot(q(p)[..., 1], q(p)[..., 2]) - 24)
-    e = esculpe('escudo', f, (x - 14, y - 30, z - 30), (x + 9, y + 30, z + 30), .7, H(cor), 'maoL', .1, 'escudo')
-    def pe(V, C):
-        a = (V - v(x, y, z)) * v(1, .92, .92); r = np.hypot(a[:, 1], a[:, 2]); C = C * (.88 + .20 * (np.floor(a[:, 1] / 7) % 2))[:, None]; C = mix(C, H(metal), ss(19, 20, r)); C = mix(C, H(metal), ss(2.6, 1.8, np.abs(a[:, 2])) * (r < 21)); return C
-    e.pinta(pe); u = esculpe('umbo', lambda p: elip(p, (x + 5, y, z), (6, 7.5, 7.5)), (x - 3, y - 9, z - 9), (x + 13, y + 9, z + 9), .55, H(metal), 'maoL', .75, 'umbo'); return [e, u]
 
 def constroi(id):
     import mourning as m2

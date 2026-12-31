@@ -1,8 +1,9 @@
-"""Monta os sons de golpe do jogo: um arquivo só, com todas as variações em fila, e um índice.
+"""Monta os sons de golpe e de magia do jogo: um arquivo só, com todas as variações em fila, e um índice.
 
 Uso: python tools/audio/golpes.py   (precisa de numpy, scipy e ffmpeg)
 As fontes em tools/audio/fontes vieram do ElevenLabs. Cada golpe junta um corpo grave-médio,
 um estalo de couro e um pouco da fonte com o agudo cortado, para não cansar em luta longa.
+As magias usam gravações livres, escolhidas em ESCOLHA.
 """
 import json, subprocess
 from pathlib import Path
@@ -15,8 +16,8 @@ SR = 44100
 r = np.random.default_rng(7)
 
 
-def ler(nome):
-    cru = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(AQUI / f'fontes/{nome}.mp3'), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+def ler(nome, tipo='mp3'):
+    cru = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(AQUI / f'fontes/{nome}.{tipo}'), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
     x = np.frombuffer(cru, 'f4').astype(float)
     return norm(x[max(0, int(np.argmax(abs(x) > abs(x).max() * .1)) - 40):])
 
@@ -87,7 +88,6 @@ RECEITAS = {
     'lanca': (6, lambda: acerto(250, 105, 95, .85, .25, .34, 2400)),
     'martelo': (6, lambda: acerto(165, 52, 210, 1.0, .38, .14, 1600)),
     'flecha': (6, lambda: acerto(290, 120, 70, .95, .18, .22, 2200)),
-    'magia': (4, lambda: junta((grave(210 * r.uniform(.92, 1.08), 95, 150, 6), 1, 0), (ruido(140, 250, 1100, 6, 4), .5, 0))),
     'armadura': (4, lambda: filtro(pega(METAL, r.uniform(.66, .82), 160, 'band', [350, 1900]), 'low', 1700)),
     'osso': (4, lambda: junta((graos(70, 5, 700, 2100), .8, 0), (sinos([(610 * r.uniform(.9, 1.1), 1, .018), (1130, .5, .012)], 90), 1, 0))),
     'bloqueio': (4, lambda: junta((sinos([(523 * (v := r.uniform(.92, 1.08)), 1, .06), (1187 * v, .6, .045), (1763 * v, .35, .035), (2590 * v, .15, .02)], 230), .7, 0), (grave(220, 95, 90), .8, 0))),
@@ -96,17 +96,47 @@ RECEITAS = {
     'corda': (4, lambda: junta((grave(260 * r.uniform(.92, 1.08), 150, 80, 1), 1, 0), (sopro(500, 1300, 90), .4, 8))),
 }
 
+# ---- magias: gravações livres (CC0) em fontes/magias, já recortadas. Autores em docs/09-som.md.
+# Cada elemento tem kits numerados; ESCOLHA diz qual vale no jogo. `a` é o lançamento, as outras letras são acertos.
+ESCOLHA = {'basico': 1, 'fogo': 1, 'gelo': 1, 'raio': 1, 'arcano': 1, 'sombra': 1, 'vento': 1, 'meteoro': 1}
+
+
+def magia(elemento, letras):
+    """uma das gravações do kit, com tom e brilho um pouco diferentes a cada variação"""
+    kit = f'{elemento}-{ESCOLHA[elemento]}'; tem = [l for l in letras if (AQUI / f'fontes/magias/{kit}{l}.ogg').exists()] or ['a']
+    x = ler(f'magias/{kit}{r.choice(tem)}', 'ogg'); v = r.uniform(.93, 1.07)
+    return filtro(np.interp(np.arange(0, len(x) - 1, v), np.arange(len(x)), x), 'low', r.uniform(4200, 6000))
+
+
+# nome: variações, receita, volume médio do trecho mais forte
+MAGIAS = {
+    'centelha': (6, lambda: magia('basico', 'a'), .14), 'centelha-acerto': (6, lambda: magia('basico', 'bcd'), .15),
+    'fogo': (4, lambda: magia('fogo', 'a'), .17), 'fogo-acerto': (5, lambda: magia('fogo', 'b'), .20),
+    'gelo': (4, lambda: magia('gelo', 'a'), .13), 'gelo-acerto': (5, lambda: magia('gelo', 'b'), .16),
+    'raio': (5, lambda: magia('raio', 'ab'), .15),
+    'arcano': (4, lambda: magia('arcano', 'a'), .14), 'arcano-acerto': (6, lambda: magia('arcano', 'b'), .14),
+    'sombra': (4, lambda: magia('sombra', 'a'), .15), 'sombra-acerto': (5, lambda: magia('sombra', 'b'), .15),
+    'vento': (4, lambda: magia('vento', 'ab'), .18),
+    'meteoro': (2, lambda: magia('meteoro', 'b'), .26),
+}
+
 fila, indice, pos = [], {}, 0
-for nome, (n, faz) in RECEITAS.items():
+def espectro(x): p = abs(np.fft.rfft(x)) ** 2; f = np.fft.rfftfreq(len(x), 1 / SR); return lambda a, b: p[(f >= a) & (f < b)].sum() / p.sum()
+
+
+for nome, (n, faz, *forca) in {**RECEITAS, **MAGIAS}.items():
     indice[nome] = []
     for _ in range(n):
-        x = faz() ; x = x / abs(x).max() * .8
-        x[-amostras(4):] *= np.linspace(1, 0, amostras(4))
-        p = abs(np.fft.rfft(x)) ** 2; f = np.fft.rfftfreq(len(x), 1 / SR)
-        assert p[f > 4000].sum() / p.sum() < .05, f'{nome}: agudo demais'
+        x = faz()
+        if forca:
+            j = amostras(50); x = x * forca[0] / np.sqrt(np.convolve(x ** 2, np.ones(j) / j, 'same').max()); x = np.tanh(x / .9) * .9
+        else: x = x / abs(x).max() * .8
+        x[-amostras(4):] *= np.linspace(1, 0, amostras(4)); parte = espectro(x)
+        assert parte(4000, SR) < (.25 if forca else .05), f'{nome}: agudo demais'
+        assert not forca or parte(0, 200) < (.5 if nome == 'meteoro' else .25), f'{nome}: grave demais, soa como tambor'
         indice[nome].append([round(pos / SR, 4), round(len(x) / SR, 4)])
         vao = np.zeros(amostras(40)); fila += [x, vao]; pos += len(x) + len(vao)
-    print(f'{nome:10s} {n} variações, agudo acima de 3 kHz: {p[f > 3000].sum() / p.sum():.1%}')
+    print(f'{nome:16s} {n} variações, abaixo de 200 Hz: {parte(0, 200):5.1%}, acima de 3 kHz: {parte(3000, SR):5.1%}')
 SAIDA.mkdir(parents=True, exist_ok=True)
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libvorbis', '-q:a', '6', '-map_metadata', '-1', str(SAIDA / 'golpes.ogg')], input=np.concatenate(fila).astype('f4').tobytes(), check=True)
 (SAIDA / 'golpes.json').write_text(json.dumps(indice, separators=(',', ':')) + '\n')
