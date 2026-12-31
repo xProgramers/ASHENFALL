@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Peças da interface</title>
+<link rel="stylesheet" href="/docs/interface/telas.css?direct">
+<body><div id="ui"></div>
+<script type="module">
+import { barra, casa, ico, item, medalhao, miudo, monta, pino, tecla } from './telas.js';
+const fig = (x, t) => `<figure>${x}<span>${t}</span></figure>`;
+monta(`<div class="pecas-folha">
+<section class="painel"><h2>Painel</h2><p>Telas inteiras: vigas de carvalho, cantoneiras de ferro e fundo de tábuas.</p><div class="recuo" style="margin-top:.5rem">Recuo, para listas e textos longos. <span class="sub">Texto de apoio.</span> <span style="color:var(--apagado)">Texto apagado.</span></div>
+<div class="fila"><button class="botao principal">Principal</button><button class="botao">Comum</button><button class="botao" aria-pressed="true">Apertado</button><button class="botao" disabled>Desligado</button></div>
+<div class="fila"><div class="opcoes"><button class="botao" aria-pressed="true">Tudo</button><button class="botao">Armas</button><button class="botao">Joias</button></div> ${tecla('I')} ${tecla('Esc')} ${tecla('Espaço')}</div></section>
+<section class="quadro"><h2>Casas</h2><div class="fila">${fig(casa('bolt'), 'normal')}${fig(casa('bolt', { cls: 'foco' }), 'cursor')}${fig(casa('bolt', { cls: 'acesa' }), 'acesa')}${fig(casa('lock', { cls: 'apagada' }), 'bloqueada')}${fig(casa('helmet', { cls: 'vazia' }), 'vazia')}</div><div class="fila">${fig(casa('iceLance', { cls: 'recarga', extra: '<s style="--giro:130deg"></s><strong>2,4</strong><b class="custo">8</b>' }), 'recarga')}${fig(casa('meteor', { cls: 'sem-mana', extra: '<b class="custo">34</b>' }), 'sem mana')}${fig(casa('counter', { cls: 'apagada' }), 'espera')}${fig(casa('potion-mana', { cls: 'apagada', extra: '<b>0</b>' }), 'acabou')}</div></section>
+<section class="quadro"><h2>Raridade</h2><div class="fila">${[['common', 'comum'], ['uncommon', 'incomum'], ['rare', 'raro'], ['epic', 'épico'], ['legendary', 'lendário']].map(([r, n], i) => fig(item('chest', r, 10 + i), n)).join('')}</div><div class="fila">${fig(item('helmet', 'rare', 12, { seta: 'sobe' }), 'melhora')}${fig(item('helmet', 'epic', 15, { seta: 'cadeado', cls: 'presa' }), 'nível alto')}<span class="melhor">${miudo('sobe')} +5</span><span class="pior">${miudo('desce')} −30</span></div></section>
+<section class="quadro"><h2>Barras</h2><div style="display:grid;gap:.4rem;margin-top:.5rem">${barra('vida', 'Vida', .72, '248 / 344')}${barra('mana', 'Mana', .34, '31 / 92')}<div class="barra fina brasa" style="--v:.55"><i class="cheia"></i></div><div class="chefe-barra vida"><i class="cheia" style="--v:.6"></i><u style="left:50%"></u></div></div><div class="fila">${medalhao(12, 2)}${casa('staff', { cls: 'acesa', extra: '<b>14</b><u style="--v:.62"></u>' })}</div></section>
+<section class="papel" style="padding:.6rem 1rem"><h2>Pergaminho</h2><p>Só para o mapa e para o que foi escrito por alguém do mundo.</p><div class="fila" style="gap:.35rem">${['jogador', 'morador', 'passagem', 'missao', 'marco', 'marco-aceso', 'destino'].map((k) => pino(k)).join('')}</div><div class="fila" style="gap:.35rem">${['flag', 'treasure', 'danger', 'herb', 'camp', 'star'].map((k) => pino(k)).join('')}</div></section>
+<section class="dica"><h2>Ícones</h2><div class="fila" style="gap:.2rem">${['sword', 'dagger', 'hammer', 'spear', 'bow', 'crossbow', 'staff', 'book', 'helmet', 'chest', 'gloves', 'pants', 'boots', 'ring', 'amulet', 'potion-health', 'potion-mana'].map((k) => ico(k)).join('')}</div><div class="fila" style="gap:.35rem">${['sword', 'helmet', 'counter', 'poison', 'barrier', 'cross'].map((k) => ico(k, 'p')).join('')}${['sobe', 'desce', 'igual', 'moeda', 'fechar', 'mais', 'menos', 'centro', 'seguir', 'tirar', 'certo', 'missao', 'cadeado'].map((k) => miudo(k)).join('')}</div></section></div>`);
+</script>
+</body>
+</html>

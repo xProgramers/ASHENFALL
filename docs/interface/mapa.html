@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Mapa</title>
+<link rel="stylesheet" href="/docs/interface/telas.css?direct">
+<body><div id="ui"></div>
+<script type="module">
+import { abas, miudo, monta, pino, tecla } from './telas.js';
+const LUGARES = [['Vale de Greenfall', '1 a 10', 1], ['Campos e Mata do Norte', '7 a 16', 1], ['Lugar desconhecido', '10 a 18'], ['Lugar desconhecido', '14 a 22'], ['Lugar desconhecido', '20 a 30'], ['Lugar desconhecido', '25 a 35'], ['Lugar desconhecido', '28 a 38'], ['Lugar desconhecido', '34 a 40']];
+const marca = (tipo, x, y, nome, cls = '') => `<div class="marca ${cls}" style="left:${x / 12}%;top:${y / 9.6}%">${cls.includes('seguida') ? '<i class="aro"></i>' : ''}${tipo ? pino(tipo) : ''}${nome ? `<span>${nome}</span>` : ''}</div>`;
+monta(`<div class="tela mapa-tela">${abas('Mapa')}<div class="painel"><div class="colunas">
+<aside class="mapa-lado"><h3>Lugares <small>níveis</small></h3><nav class="recuo" aria-label="Lugares">${LUGARES.map(([n, l, sabe], i) => `<button class="linha lugar" aria-pressed="${i === 0}"${sabe ? '' : ' disabled'}><span>${n}</span><small>${l}</small></button>`).join('')}</nav>
+<h3>Seus pontos <small>4 de 60</small></h3><div class="recuo">${[['herb', 'Cogumelos raros', 'Seguindo'], ['treasure', 'Baú atrás da ponte', ''], ['danger', 'Javalis em bando', ''], ['camp', 'Bom lugar para lutar', '']].map(([k, n, s], i) => `<button class="linha ponto" aria-pressed="${i === 0}">${pino(k)}<span>${n}${s ? `<small>${s}</small>` : ''}</span>${i === 0 ? miudo('seguir') : ''}</button>`).join('')}</div></aside>
+<div class="mapa-corpo"><div class="papel"><div class="vista"><div id="mundo" style="position:absolute"><img src="/assets/world/mini-greenfall-01.png" style="position:absolute;inset:0;width:100%;height:100%;image-rendering:auto">
+${marca('', 165, 660, 'Vila de Greenfall', 'lugar-nome')}${marca('', 210, 505, 'Santuário Partido', 'lugar-nome')}${marca('passagem', 600, 14, 'Campos e Mata do Norte')}${marca('marco-aceso', 200, 795, 'Marco da Vila')}${marca('marco-aceso', 277, 340, 'Marco do Pomar')}${marca('marco', 550, 88, '')}${marca('marco', 947, 556, '')}${marca('marco', 516, 768, '')}
+${marca('morador', 172, 740, '')}${marca('morador', 226, 748, '')}${marca('missao', 206, 722, '')}
+${marca('treasure', 392, 215, 'Baú atrás da ponte', 'fincada')}${marca('danger', 905, 480, 'Javalis em bando', 'fincada')}${marca('camp', 985, 690, 'Bom lugar para lutar', 'fincada')}${marca('herb', 655, 455, 'Cogumelos raros', 'fincada seguida')}
+<svg viewBox="0 0 1200 960" style="position:absolute;inset:0;width:100%;height:100%"><path d="M200 744 L650 456" stroke="#14100f" stroke-width="4.500" stroke-dasharray="8 8"/><path d="M200 744 L650 456" stroke="#ffd07a" stroke-width="2.500" stroke-dasharray="8 8"/></svg>${marca('jogador', 189, 762, '')}
+<div class="marca fincada" style="left:${560 / 12}%;top:${700 / 9.6}%">${pino('flag')}</div></div>
+<section class="dica balao" id="balao" aria-label="Marcar ponto"><label>Nome do ponto<input value="Barracas dos goblins"></label><div class="sinais" role="group" aria-label="Sinal">${['flag', 'treasure', 'danger', 'herb', 'camp', 'star'].map((k, i) => `<button class="casa" aria-pressed="${i === 0}">${pino(k)}</button>`).join('')}</div><div class="faz"><button class="botao principal">Marcar</button><button class="botao">Marcar e seguir</button></div></section>
+<div class="lupa"><button class="botao">${miudo('mais')}</button><output class="dica">140%</output><button class="botao">${miudo('menos')}</button><button class="botao">${miudo('centro')}</button></div></div></div>
+<footer class="mapa-pe"><div class="filtros" role="group" aria-label="Mostrar no mapa">${[['morador', 'Moradores'], ['marco-aceso', 'Marcos'], ['passagem', 'Passagens'], ['flag', 'Seus pontos']].map(([k, n], i) => `<label>${pino(k, 'p')} ${n}</label>`).join('')}</div><p>Clique para marcar. Botão direito para ir até lá.</p></footer></div></div></div></div>`, { escuro: true });
+// Aproximação de 140% com o ponto novo dentro da vista.
+const v = document.querySelector('.vista'), m = document.getElementById('mundo'), w = Math.max(v.clientWidth, v.clientHeight * 1.25) * 1.08, h = w * .8, lx = Math.min(0, Math.max(v.clientWidth - w, 0)), ly = Math.min(0, v.clientHeight - h);
+Object.assign(m.style, { width: `${w}px`, height: `${h}px`, left: `${lx}px`, top: `${ly}px` });
+const b = document.getElementById('balao'); Object.assign(b.style, { left: `${lx + w * 560 / 1200 + 30}px`, top: `${Math.min(ly + h * 700 / 960 - 60, v.clientHeight - b.offsetHeight - 8)}px` });
+</script>
+</body>
+</html>

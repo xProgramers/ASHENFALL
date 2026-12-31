@@ -4,7 +4,7 @@ import type { CharacterSummary } from '../../services/save';
 import { saves, useUi } from '../store';
 import { classLabel } from '../classes';
 import { formatPlayTime } from '../format';
-import { Icon } from '../icons';
+import { Icon } from '../pecas';
 
 const when = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 

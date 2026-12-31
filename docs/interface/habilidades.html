@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Habilidades</title>
+<link rel="stylesheet" href="/docs/interface/telas.css?direct">
+<body><div id="ui"></div>
+<script type="module">
+import { abas, casa, ico, monta, tecla } from './telas.js';
+const W = [['sword', 'Espada e escudo', 6, .3], ['dagger', 'Adagas', 1, 0], ['hammer', 'Martelo', 3, .8], ['spear', 'Lança', 9, .4], ['bow', 'Arco', 1, .1], ['crossbow', 'Besta', 1, 0], ['staff', 'Cajado', 14, .62], ['book', 'Livro mágico', 5, .5]];
+const H = [['bolt', 'Bola de Fogo', 'Explode ao acertar e deixa os inimigos queimando.', 9, 4, 'Q'], ['iceLance', 'Lança de Gelo', 'Estilhaço que atravessa dois inimigos e os deixa lentos.', 8, 4, 'E'], ['chain', 'Raio em Cadeia', 'O raio salta de um inimigo para outro.', 12, 5, 'R'], ['nova', 'Nova Gélida', 'Um anel de gelo congela todos em volta.', 15, 9, 'F'], ['flames', 'Círculo de Chamas', 'Runas de fogo queimam o chão sob o alvo.', 16, 9], ['blink', 'Passo Arcano', 'Some e reaparece adiante. Onde você estava, a magia explode.', 13, 7], ['gale', 'Vendaval', 'Rajada que arremessa para longe todos à frente.', 13, 8], ['barrier', 'Barreira Arcana', 'Um escudo mágico absorve o dano por alguns segundos.', 20, 14], ['storm', 'Tempestade', 'Uma nuvem persegue o alvo e descarrega raios.', 24, 13, '', 16], ['meteor', 'Meteoro', 'Um círculo de runas marca o chão antes de o meteoro cair.', 34, 26, '', 20]];
+monta(`<div class="tela habilidades">${abas('Habilidades')}<div class="painel"><div class="colunas"><div class="recuo lista" role="tablist" aria-label="Armas">${W.map(([id, n, p, v]) => `<button class="linha arma-linha" role="tab" aria-selected="${id === 'staff'}">${ico(id)}<span>${n}<small>${p}</small></span><div class="barra fina brasa" style="--v:${v}"><i class="cheia"></i></div></button>`).join('')}</div>
+<div><div class="cartas">${H.map(([id, n, t, m, s, k, falta], i) => `<button class="carta${falta ? ' presa' : ''}" aria-pressed="${i === 4}"${falta ? ' disabled' : ''}>${casa(falta ? 'lock' : id, { cls: falta ? 'apagada' : k ? 'acesa' : '' })}<span><strong>${n}</strong>${k ? tecla(k) : ''}<small>${t}</small></span><span class="custo-tempo">${falta ? `Proficiência ${falta}` : `<b>${m} mana</b>${s} s`}</span></button>`).join('')}</div>
+<footer class="teclas-pe"><p style="font-size:1.12rem">Em qual tecla fica <strong>Círculo de Chamas</strong>?</p><div class="grupo">${H.slice(0, 4).map(([id, , , , , k]) => casa(id, { tag: 'button', extra: tecla(k), cls: 'alvo' })).join('')}</div></footer></div></div></div></div>`, { escuro: true });
+</script>
+</body>
+</html>

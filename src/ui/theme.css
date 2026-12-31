@@ -1,0 +1,212 @@
+/*
+ * Tema da interface: carvalho escuro, ferro com cravos e, só onde há papel, pergaminho.
+ * A brasa (laranja) marca o que está aceso: aba aberta, arma na mão, foco, ação principal, destino.
+ * Texturas: public/assets/ui, geradas por tools/ui/kit.py. Regras de uso: docs/10-interface.md.
+ *
+ * Caminhos: `/assets/ui/x.png` é um arquivo de public/. O Vite serve assim no desenvolvimento e, no build
+ * com base './', troca por um caminho relativo ao CSS, que funciona no protocolo ashenfall:// do Electron.
+ */
+@import './theme-icones.css';
+
+:root {
+  /* Um ponto da arte. O cenário usa ~1,9 px por ponto em 1080p; aqui o valor é sempre inteiro na tela. */
+  --px: 2px;
+  /* Lado de uma casa de item ou habilidade. O ícone de 24 pontos cabe com folga de 5 (ou 3) em volta. */
+  --casa: calc(var(--px) * 34);
+  /* Ponto dos sinais no minimapa e no texto corrido, onde o desenho cheio seria grande demais. */
+  --px-mini: 1px;
+
+  /* Cor. Contraste medido sobre as tábuas (#2f2220) e o recuo (#181215): todos passam de 4,5:1. */
+  --claro: #f0e6cf;         /* texto */
+  --medio: #cdbd9f;         /* texto de apoio */
+  --apagado: #a5937c;       /* vazio, desligado, ajuda */
+  --brasa: #f2ab4e;
+  --brasa-clara: #ffd07a;
+  --escuro: #24150f;        /* texto sobre brasa e sobre teclas */
+  --recuo: #181215;
+  --linha: #4d3831;         /* divisória sobre madeira */
+  --tinta: #33271f;         /* texto sobre pergaminho */
+  --tinta-media: #66492f;
+  --vida: #ad3a2a; --vida-clara: #dd6a4c; --vida-escura: #7d2526;
+  --mana: #276893; --mana-clara: #4f9fc9; --mana-escura: #1d4a72;
+  --mana-texto: #9bd3ee;
+  --melhor: #a9d86a;        /* sempre com seta para cima e sinal de + */
+  --pior: #ff9f85;          /* sempre com seta para baixo e sinal de − */
+
+  /* Letra. Títulos em Grenze; Grenze Gotisch só no nome do jogo, na chegada a um lugar e na morte. */
+  --titulo: 'Grenze', Georgia, serif;
+  --gotica: 'Grenze Gotisch', 'Grenze', serif;
+  --texto: 'Alegreya Sans', 'Segoe UI', sans-serif;
+  --t-grande: 1.9rem; --t-medio: 1.4rem; --t-normal: 1.05rem; --t-miudo: 0.95rem;
+
+  /* Espaço */
+  --e1: 0.25rem; --e2: 0.5rem; --e3: 0.8rem; --e4: 1.2rem; --e5: 1.8rem;
+
+  font-size: clamp(15px, min(1.68vh, 1.1vw), 28px);
+}
+/* Janela baixa: a casa encolhe, o ponto continua inteiro. */
+@media (max-height: 899px) { :root { --casa: calc(var(--px) * 30); } }
+@media (min-height: 1300px) and (min-width: 2200px) { :root { --px: 3px; --px-mini: 2px; } }
+@media (min-height: 2000px) and (min-width: 3400px) { :root { --px: 4px; --px-mini: 2px; } }
+/* Escala do Windows em 125% e 150%: dois pontos físicos por ponto da arte, sem borrar. */
+@media (resolution: 1.25dppx) { :root { --px: 1.6px; } }
+@media (resolution: 1.5dppx) { :root { --px: 1.33333px; } }
+@media (resolution: 1.5dppx) and (min-height: 1300px) { :root { --px: 2px; } }
+
+/* ---------- Base ---------- */
+#ui { font: 400 var(--t-normal)/1.4 var(--texto); color: var(--claro); }
+/* `!important` porque cada `font:` abreviado zera esta regra, e os números da Alegreya voltam a dançar na linha. */
+#ui, #ui * { font-variant-numeric: lining-nums tabular-nums !important; }
+#ui *, #ui *::before, #ui *::after { box-sizing: border-box; }
+#ui :is(h1, h2, h3, h4) { margin: 0; font: 600 var(--t-medio)/1.15 var(--titulo); color: inherit; }
+#ui h2 { font-size: var(--t-grande); }
+
+/* Tudo que vem do kit fica com o ponto nítido. */
+#ui :is(.painel, .quadro, .recuo, .dica, .papel, .casa, .botao, .aba, .barra, .chefe-barra, .tecla, .medalhao, .corrente, .ico, .miudo, .pino, .joia, .engaste) { image-rendering: pixelated; }
+
+/* ---------- Superfícies ---------- */
+/* Todo elemento com `fill` tem também uma cor de fundo parecida com a textura: em posição quebrada (0,5 px) o
+   Chromium deixa um fio transparente na emenda das fatias, e a cor o esconde. */
+/* Painel: tela inteira. Viga de 10 pontos; a cantoneira avança 13 para dentro, então o respiro mínimo é 6 pontos. */
+#ui .painel {
+  border: calc(var(--px) * 10) solid transparent; border-image: url('/assets/ui/painel.png') 23 / calc(var(--px) * 23) repeat;
+  background: url('/assets/ui/tabuas.png') 0 0 / calc(var(--px) * 128) padding-box;
+  padding: calc(var(--px) * 8);
+}
+/* Quadro: barra de baixo, minimapa, missões, avisos. Viga de 7 pontos. */
+#ui .quadro {
+  border: calc(var(--px) * 7) solid transparent; border-image: url('/assets/ui/quadro.png') 14 / calc(var(--px) * 14) repeat;
+  background: url('/assets/ui/tabuas.png') 0 0 / calc(var(--px) * 128) padding-box;
+  padding: calc(var(--px) * 4);
+}
+/* Recuo: rebaixo na madeira para listas e textos longos. Nunca um recuo dentro de outro. */
+#ui .recuo { border: calc(var(--px) * 2) solid transparent; border-image: url('/assets/ui/recuo.png') 4 fill / calc(var(--px) * 4) stretch; background: var(--recuo) padding-box; padding: var(--e3) var(--e4); }
+/* Dica: chapa fina de ferro que flutua sobre o resto. */
+#ui .dica { border: calc(var(--px) * 4) solid transparent; border-image: url('/assets/ui/dica.png') 5 fill / calc(var(--px) * 5) stretch; background: #1b1518 padding-box; padding: var(--e2) var(--e3) var(--e3); color: var(--claro); }
+/* Papel: mapa, documentos. Texto em --tinta. */
+#ui .papel {
+  border: calc(var(--px) * 11) solid transparent; border-image: url('/assets/ui/papel.png') 16 / calc(var(--px) * 16) repeat;
+  background: url('/assets/ui/papel-fundo.png') 0 0 / calc(var(--px) * 96) padding-box; color: var(--tinta);
+}
+/* Divisória: sulco na madeira. */
+#ui .sulco { height: calc(var(--px) * 2); border: 0; margin: 0; background: linear-gradient(#1c1315 50%, var(--linha) 50%); }
+
+/* ---------- Casas ---------- */
+/* Lugar de item, arma, habilidade ou poção. Estados: foco (cursor ou teclado), acesa, apagada, vazia, alvo. */
+#ui .casa {
+  position: relative; display: grid; place-items: center; width: var(--casa); height: var(--casa); flex: none; margin: 0; padding: 0; font: inherit; color: inherit;
+  border: calc(var(--px) * 4) solid transparent; border-image: url('/assets/ui/casa.png') 6 fill / calc(var(--px) * 6) stretch; background: #211a1d padding-box;
+}
+#ui button.casa { cursor: pointer; }
+#ui button.casa:hover, #ui .casa.foco { border-image-source: url('/assets/ui/casa-foco.png'); }
+#ui .casa.acesa, #ui .casa[aria-pressed='true'], #ui .casa:focus-visible { border-image-source: url('/assets/ui/casa-brasa.png'); outline: none; }
+#ui .casa.apagada { border-image-source: url('/assets/ui/casa-apagada.png'); }
+#ui .casa.apagada > .ico { filter: grayscale(1) brightness(0.62); }
+/* Lugar vazio: o ícone do que cabe ali, só em sombra. */
+#ui .casa.vazia > .ico { filter: grayscale(1) brightness(0.55); opacity: 0.55; }
+/* Peça arrastada pode cair aqui. */
+#ui .casa.alvo { border-image-source: url('/assets/ui/casa-brasa.png'); animation: pulsa 0.7s steps(2) infinite alternate; }
+/* Número no canto (nível, quantidade, custo). */
+#ui .casa > b { position: absolute; right: calc(var(--px) * -1); top: calc(var(--px) * -1); font: 700 var(--t-miudo)/1 var(--texto); padding: 0.1rem 0.15rem; text-shadow: 0 0 2px #14100f, 0 0 2px #14100f, 0 1px 2px #14100f, 0 0 4px #14100f; }
+#ui .casa > b.custo { right: auto; left: 0; color: var(--mana-texto); }
+/* A raridade pinta uma lâmina na base da casa e põe a joia, que muda de forma. */
+#ui .casa.item { --raridade: #d3dad0; background: linear-gradient(to top, color-mix(in srgb, var(--raridade) 60%, transparent), transparent 70%) padding-box; border-image-slice: 6; background-color: #211a1d; }
+#ui .casa.item > .joia { position: absolute; left: calc(var(--px) * 1); bottom: calc(var(--px) * 1); }
+#ui .casa.item > .miudo { position: absolute; right: calc(var(--px) * -1); bottom: calc(var(--px) * -1); }
+
+.common { --raridade: #d3dad0; } .uncommon { --raridade: #93d16c; } .rare { --raridade: #74b8f5; } .epic { --raridade: #cf95f3; } .legendary { --raridade: #f6b04c; }
+
+/* ---------- Botões ---------- */
+#ui .botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; margin: 0; cursor: pointer;
+  border: calc(var(--px) * 3) solid transparent; border-bottom-width: calc(var(--px) * 5); border-image: url('/assets/ui/botao.png') 6 fill / calc(var(--px) * 6) repeat stretch;
+  background: #664434 padding-box; padding: 0.3rem 0.95rem 0.35rem; font: 700 1.05rem/1.25 var(--texto); color: var(--claro); text-shadow: 0 1px 0 #2a1a17;
+}
+#ui .botao:hover { border-image-source: url('/assets/ui/botao-foco.png'); }
+#ui .botao:active, #ui .botao[aria-pressed='true'] { border-image-source: url('/assets/ui/botao-baixo.png'); background-color: #4a3029; border-top-width: calc(var(--px) * 5); border-bottom-width: calc(var(--px) * 3); }
+/* Uma só ação principal por tela. */
+#ui .botao.principal { border-image-source: url('/assets/ui/botao-brasa.png'); background-color: #e39c3e; color: var(--escuro); text-shadow: none; }
+#ui .botao.principal:hover { border-image-source: url('/assets/ui/botao-brasa-foco.png'); }
+#ui .botao.principal:active { border-image-source: url('/assets/ui/botao-brasa-baixo.png'); }
+#ui .botao.miudinho { padding: 0.1rem 0.55rem 0.15rem; font-size: 1rem; }
+#ui .botao.quadrado { padding: 0; min-width: 2.7rem; height: 2.7rem; }
+#ui .botao:disabled { cursor: default; border-image-source: url('/assets/ui/botao-apagado.png'); background-color: #382622; color: var(--apagado); text-shadow: none; }
+/* Foco pelo teclado: o mesmo aro de brasa em tudo que não é casa. */
+#ui :is(.botao, .aba, .linha, input):focus-visible { outline: calc(var(--px) * 1.5) solid var(--brasa-clara); outline-offset: calc(var(--px) * 1); }
+
+/* Opções lado a lado (filtro, ordem): placas encostadas; a escolhida fica apertada e com o risco de brasa. */
+#ui .opcoes { display: inline-flex; }
+#ui .opcoes .botao { padding: 0.1rem 0.7rem 0.15rem; font-size: 1rem; font-weight: 500; margin-right: calc(var(--px) * -1); }
+#ui .opcoes .botao[aria-pressed='true'] { color: var(--brasa-clara); font-weight: 700; }
+
+/* ---------- Abas ---------- */
+/* Ficam em cima do painel, encostadas na viga. */
+#ui .abas { display: flex; align-items: flex-end; gap: calc(var(--px) * 1); padding: 0 calc(var(--px) * 26); margin-bottom: calc(var(--px) * -2); }
+#ui .aba {
+  display: inline-flex; align-items: center; gap: 0.55rem; margin: 0; cursor: pointer; background: #4a3029 padding-box; color: var(--medio); text-shadow: 0 1px 0 #1c1213;
+  border: calc(var(--px) * 5) solid transparent; border-bottom-width: calc(var(--px) * 3); border-image: url('/assets/ui/aba.png') 6 6 3 6 fill / calc(var(--px) * 6) calc(var(--px) * 6) calc(var(--px) * 3) stretch;
+  padding: 0.25rem 0.75rem 0.2rem; font: 600 1.35rem/1.1 var(--titulo);
+}
+#ui .aba:hover { color: var(--claro); }
+#ui .aba[aria-current], #ui .aba[aria-selected='true'] { border-image-source: url('/assets/ui/aba-ativa.png'); color: var(--claro); padding-top: 0.45rem; }
+
+/* ---------- Linhas de lista ---------- */
+/* Escolher numa lista: missão, lugar, arma, mercadoria. A escolhida acende na esquerda. */
+#ui .linha { display: block; width: 100%; margin: 0; padding: 0.4rem 0.7rem 0.45rem 0.9rem; border: 0; background: none; color: var(--claro); font: 700 var(--t-normal)/1.25 var(--texto); text-align: left; cursor: pointer; box-shadow: inset 0 calc(var(--px) * -1) 0 #2b2022; }
+#ui .linha small { display: block; font-weight: 400; font-size: var(--t-miudo); color: var(--medio); }
+#ui .linha:hover { background: #2c2022; }
+#ui .linha:is([aria-pressed='true'], [aria-selected='true']) { background: #3a2824; box-shadow: inset calc(var(--px) * 2) 0 0 var(--brasa), inset 0 calc(var(--px) * -1) 0 #2b2022; }
+#ui .linha:disabled { color: var(--apagado); cursor: default; background: none; }
+#ui .linha:disabled small { color: var(--apagado); }
+
+/* ---------- Barras ---------- */
+/* <div class="barra vida"><i class="rastro"/><i class="cheia"/><span/><b/></div>, com --v de 0 a 1. */
+#ui .barra { position: relative; display: flex; align-items: center; justify-content: space-between; height: 1.5rem; padding: 0 0.45rem; border: calc(var(--px) * 3) solid transparent; border-image: url('/assets/ui/barra.png') 4 fill / calc(var(--px) * 4) stretch; font: 700 var(--t-miudo)/1 var(--texto); }
+#ui .barra > i { position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(var(--v, 1)); }
+#ui .barra > :is(span, b) { position: relative; text-shadow: 0 0 2px #14100f, 0 1px 2px #14100f, 0 0 3px #14100f; }
+#ui .barra > span { font-weight: 500; }
+#ui .cheia { background: linear-gradient(var(--c1) 0 calc(var(--px) * 1.5), var(--c2) 0 72%, var(--c3) 0); transition: transform 0.09s linear; }
+#ui .rastro { background: var(--brasa-clara); transition: transform 0.45s 0.25s ease-in; }
+#ui .vida { --c1: var(--vida-clara); --c2: var(--vida); --c3: var(--vida-escura); }
+#ui .mana { --c1: var(--mana-clara); --c2: var(--mana); --c3: var(--mana-escura); }
+#ui .brasa { --c1: var(--brasa-clara); --c2: #d98c34; --c3: #9c5a1f; }
+#ui .barra.fina { height: calc(var(--px) * 9); padding: 0; }
+/* Vida abaixo de 25%: além da cor, a moldura pulsa. */
+#ui .barra.pouca { animation: alerta 0.8s steps(3) infinite alternate; }
+#ui .chefe-barra { position: relative; height: calc(var(--px) * 18); border: solid transparent; border-width: calc(var(--px) * 5) calc(var(--px) * 17); border-image: url('/assets/ui/chefe.png') 5 18 fill / calc(var(--px) * 5) calc(var(--px) * 18) stretch; }
+#ui .chefe-barra > i { position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(var(--v, 1)); }
+/* Onde cada fase começa. */
+#ui .chefe-barra > u { position: absolute; top: 0; bottom: 0; width: calc(var(--px) * 1); background: var(--claro); box-shadow: 0 0 0 var(--px) #14100f; }
+
+/* ---------- Teclas, medalhão, corrente ---------- */
+#ui kbd, #ui .tecla { display: inline-block; min-width: 1.45rem; padding: 0 0.2rem; border: calc(var(--px) * 1) solid transparent; border-bottom-width: calc(var(--px) * 3); border-image: url('/assets/ui/tecla.png') 2 2 4 fill / calc(var(--px) * 2) calc(var(--px) * 2) calc(var(--px) * 4) stretch; image-rendering: pixelated; background: none; box-shadow: none; border-radius: 0; font: 700 var(--t-miudo)/1.15 var(--texto); text-align: center; color: var(--escuro); text-shadow: none; }
+/* Tecla presa na beira de baixo da casa. */
+#ui .casa > kbd { position: absolute; left: 50%; bottom: calc(var(--px) * -8); translate: -50% 0; }
+#ui .medalhao { position: relative; display: grid; place-content: center; justify-items: center; flex: none; width: calc(var(--px) * 48); height: calc(var(--px) * 48); background: url('/assets/ui/medalhao.png') 0 0 / 100% 100%; }
+#ui .corrente { width: calc(var(--px) * 6); background: url('/assets/ui/corrente.png') 0 100% / 100% auto repeat-y; }
+
+/* ---------- Desenhos ---------- */
+/* <i class="ico" data-ico="sword">: 24 pontos. Com .p, a versão de 16. Os nomes são os mesmos ids de ícone do jogo. */
+#ui .ico { --lado: 24; display: block; flex: none; width: calc(var(--px) * var(--lado)); height: calc(var(--px) * var(--lado)); background: url('/assets/ui/icones.png') calc(var(--px) * var(--lado) * -1 * var(--c, 0)) calc(var(--px) * var(--lado) * -1 * var(--l, 0)) / calc(var(--px) * var(--lado) * 12) auto no-repeat; }
+#ui .ico.p { --lado: 16; background-image: url('/assets/ui/icones-16.png'); }
+/* Desenhos miúdos de 11 pontos: setas, moeda, fechar, lupa. */
+#ui .miudo { display: inline-block; flex: none; width: calc(var(--px) * 11); height: calc(var(--px) * 11); background: url('/assets/ui/miudos.png') calc(var(--px) * -11 * var(--c, 0)) 0 / auto 100% no-repeat; vertical-align: -0.15em; }
+/* Sinais do mapa, 19 pontos. */
+#ui .pino { display: inline-block; flex: none; width: calc(var(--px) * 19); height: calc(var(--px) * 19); background: url('/assets/ui/pinos.png') calc(var(--px) * -19 * var(--c, 0)) 0 / auto 100% no-repeat; }
+#ui .pino.p { --px: var(--px-mini); }
+/* Joia da raridade: um ponto, losango vazado, losango cheio, estrela, coroa. Usa a cor de --raridade. */
+#ui .joia { display: inline-block; flex: none; width: calc(var(--px) * 9); height: calc(var(--px) * 9); background: var(--raridade); -webkit-mask: url('/assets/ui/raridades.png') calc(var(--px) * -9 * var(--c, 0)) 0 / auto 100% no-repeat; mask: url('/assets/ui/raridades.png') calc(var(--px) * -9 * var(--c, 0)) 0 / auto 100% no-repeat; filter: drop-shadow(0 0 1px #14100f) drop-shadow(0 0 1px #14100f); }
+/* Engaste de Santuário no medalhão: apagado, ou aceso depois da ascensão. */
+#ui .engaste { display: block; width: calc(var(--px) * 7); height: calc(var(--px) * 7); background: url('/assets/ui/engaste.png') 0 0 / auto 100% no-repeat; }
+#ui .engaste.aceso { background-position-x: calc(var(--px) * -7); }
+
+/* Diferença ao trocar uma peça: seta, sinal e cor dizem a mesma coisa. */
+#ui .melhor { color: var(--melhor); } #ui .pior { color: var(--pior); }
+
+/* ---------- Movimento ---------- */
+@keyframes pulsa { to { filter: brightness(1.45); } }
+@keyframes alerta { to { filter: brightness(1.5) saturate(1.3); } }
+@media (prefers-reduced-motion: reduce) {
+  #ui *, #ui *::before, #ui *::after { transition: none !important; animation: none !important; }
+  #ui .barra.pouca { outline: calc(var(--px) * 1) solid var(--brasa-clara); }
+}

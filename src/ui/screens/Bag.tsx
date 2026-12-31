@@ -5,7 +5,7 @@ import { RARITIES, WEAPON_IDS } from '../../shared/types';
 import { RARITY_COLOR } from '../../shared/rarity';
 import type { ItemView, StackView } from '../store';
 import { useUi } from '../store';
-import { Icon } from '../icons';
+import { Icon } from '../pecas';
 import { PanelHead } from '../PanelHead';
 import { formatInt } from '../format';
 import { menuKeyDown } from '../menuKeys';

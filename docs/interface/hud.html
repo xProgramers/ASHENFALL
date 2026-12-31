@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>HUD em jogo</title>
+<link rel="stylesheet" href="/docs/interface/telas.css?direct">
+<body><div id="ui"></div>
+<script type="module">
+import { cinto, ico, miudo, monta, pino, tecla } from './telas.js';
+const px = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--px')), mini = ((innerHeight < 900 ? 98 : 128) - 14) * px, k = 0.31 * px, X = 189, Y = 794, preso = (v, tam) => Math.max(mini - tam * k, Math.min(0, mini / 2 - v * k)), ox = preso(X, 1200), oy = preso(Y, 960), naMini = (x, y) => `left:${ox + x * k}px;top:${oy + y * k}px`, eu = [ox + X * k, oy + Y * k];
+const efeito = (id, nome, tempo, v, nocivo) => `<li class="dica efeito${nocivo ? ' nocivo' : ''}">${ico(id, 'p')}<b>${nome}</b><small>${tempo}</small><u style="--v:${v}"></u></li>`;
+monta(`
+<div class="chefe"><h2>Sir Aldric, o Juramentado <small>nível 14</small></h2><div class="chefe-barra vida"><i class="rastro" style="--v:.68"></i><i class="cheia" style="--v:.61"></i><u style="left:66%"></u><u style="left:33%"></u></div></div>
+<aside class="direita">
+  <div class="quadro minimapa"><div class="mini-vista"><img src="/assets/world/mini-greenfall-01.png" width="${1200 * k}" style="left:${ox}px;top:${oy}px">
+    ${[[172, 772], [181, 779], [206, 776], [226, 790]].map(([x, y]) => pino('morador', 'p').replace('style', '').replace('></i>', ` style="${naMini(x, y)}"></i>`)).join('')}
+    ${pino('missao', 'p').replace('></i>', ` style="${naMini(192, 766)}"></i>`)}${pino('marco-aceso', 'p').replace('></i>', ` style="${naMini(200, 836)}"></i>`)}
+    ${[[290, 700], [305, 722], [330, 690]].map(([x, y]) => `<i class="foe" style="${naMini(x, y)}"></i>`).join('')}<i class="foe elite" style="${naMini(345, 742)}"></i>
+    <svg style="position:absolute;inset:0;width:100%;height:100%"><path d="M${eu[0] + 9} ${eu[1] - 8} L${mini - 12} ${mini * .2}" stroke="#14100f" stroke-width="5" stroke-dasharray="7 7"/><path d="M${eu[0] + 9} ${eu[1] - 8} L${mini - 12} ${mini * .2}" stroke="#ffd07a" stroke-width="3" stroke-dasharray="7 7"/></svg>
+    ${pino('destino', 'p').replace('></i>', ` style="left:${mini - 12}px;top:${mini * .2}px"></i>`)}${pino('jogador', 'p').replace('></i>', ` style="${naMini(X, Y)};rotate:55deg"></i>`)}</div></div>
+  <div class="dica placa"><h2>Vila de Greenfall</h2><p>${miudo('seguir')} Cogumelos raros <span class="longe">240 passos</span></p></div>
+  <ul class="dica placa" aria-label="Missões"><li><span class="missao-nome">Água turva</span><p class="meta">Geleias de musgo derrotadas <b>4/6</b></p></li><li style="margin-top:.35rem"><span class="missao-nome">Fogueiras do outro lado</span><p class="pronta">Fale com Maeve</p></li></ul>
+</aside>
+<ul class="efeitos">${efeito('counter', 'Contra-ataque', '6 s', .8)}${efeito('poison', 'Veneno', '1:15', .55, true)}</ul>
+<p class="dica sobre">${tecla('G')} Falar com Maeve</p>
+${cinto()}
+<div class="canto"><p class="dica">${tecla('C')} 3 pontos de atributo</p><p class="dica">${miudo('moeda')} 1.284</p></div>`);
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Pausa</title>
+<link rel="stylesheet" href="/docs/interface/telas.css?direct">
+<body><div id="ui"></div>
+<script type="module">
+import { monta } from './telas.js';
+monta(`<div class="pausa" role="dialog" aria-label="Jogo pausado"><div class="correntes"><i class="corrente"></i><i class="corrente"></i></div><div class="painel"><h2>Jogo pausado</h2><button class="botao principal">Continuar</button><button class="botao">Configurações</button><button class="botao">Controles</button><button class="botao">Voltar ao título</button></div></div>`, { escuro: true });
+</script>
+</body>
+</html>

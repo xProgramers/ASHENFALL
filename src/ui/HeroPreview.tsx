@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CharacterManifest, ClassId, ClipId, ClipMeta, Dir8, Gender, WeaponId } from '../shared/types';
 import { DIRS } from '../shared/types';
-import { Icon } from './icons';
+import { Icon } from './pecas';
 import { useReducedMotion } from './useReducedMotion';
 
 interface Rect { x: number; y: number; w: number; h: number }

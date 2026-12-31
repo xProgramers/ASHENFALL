@@ -1,0 +1,83 @@
+/* Atributos, habilidades, missões, conversa, loja e documento. Regras em docs/10-interface.md; peças em theme.css. */
+/* ---------- Habilidades ---------- */
+.skills-screen { width: min(68rem, 94vw); max-height: 96vh; overflow-y: auto; scrollbar-width: thin; display: grid; gap: 1.1rem; }
+.skills-head { display: flex; justify-content: space-between; align-items: center; }
+.skills-head .action { display: inline-flex; align-items: center; gap: .5rem; }
+.weapon-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; }
+#ui .weapon-tabs button { position: relative; display: grid; grid-template-columns: 2.4rem 1fr auto; align-items: center; gap: 0.2rem 0.7rem; border: 0; padding: 0.6rem 1rem 0.8rem; text-align: left; font-weight: 700; font-size: 1.15rem; background: var(--moss-lift); clip-path: var(--chip-small); }
+#ui .weapon-tabs button:hover { background: #4b6056; }
+#ui .weapon-tabs button[aria-selected='true'] { background: var(--ash); color: var(--ink); }
+.weapon-tabs svg { width: 2.2rem; height: 2.2rem; }
+.weapon-tabs small { font-size: 0.98rem; font-weight: 500; }
+.weapon-tabs i { position: absolute; left: 0; bottom: 0; width: 100%; height: 4px; background: var(--ember); transform-origin: 0 50%; }
+.skill-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+#ui .skill-card { display: grid; grid-template-columns: 3rem 1fr auto; align-items: center; gap: 0 0.8rem; border: 0; padding: 0.45rem 1rem 0.5rem 0.5rem; min-height: 4.3rem; text-align: left; background: #1a2520; }
+#ui .skill-card:hover { background: var(--moss-lift); }
+.skill-card svg { width: 2.4rem; height: 2.4rem; justify-self: center; }
+.skill-card strong { font-size: 1.12rem; }
+.skill-card small { display: block; font-size: 0.98rem; line-height: 1.25; color: #c3ccc1; }
+.skill-card .cost { text-align: right; font-size: 0.95rem; line-height: 1.3; white-space: nowrap; }
+.skill-card .cost em { display: block; font-style: normal; color: var(--mana-light); font-weight: 700; }
+#ui .skill-card[aria-pressed='true'] { background: var(--moss-lift); box-shadow: inset 4px 0 0 var(--ember); }
+#ui .skill-card:disabled { cursor: default; background: #16201b; }
+.skill-card:disabled > :is(svg, span) { opacity: 0.62; }
+.skill-card kbd { margin-left: 0.5rem; background: var(--ember); box-shadow: none; }
+.slots { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.slots > div { display: flex; gap: 0.5rem; }
+#ui .slot { display: grid; grid-template-columns: auto auto; align-items: center; gap: 0.5rem; border: 0; padding: 0.4rem 0.9rem 0.4rem 0.6rem; background: var(--moss-lift); clip-path: var(--chip-small); }
+#ui .slot:hover { background: #4b6056; }
+.slot svg { width: 2rem; height: 2rem; }
+#ui :is(.skill-card, .weapon-tabs button, .slot):focus-visible { outline: 3px solid var(--ember); outline-offset: -3px; }
+.unlocked { position: absolute; top: 14vh; left: 50%; translate: -50% 0; padding: 0.8rem 2rem 0.9rem 1.4rem; background: var(--plate); border-left: 4px solid var(--ember); clip-path: var(--chip-small); animation: appear 0.35s; }
+#ui .unlocked h2 { font-size: 1.5rem; }
+
+#ui :is(.talk-screen, .journal-screen, .document) blockquote { margin: 0; font-size: 1.25rem; line-height: 1.45; max-width: 60ch; }
+.talk-screen { width: min(46rem, 96vw); }
+.talk-head { display: flex; align-items: center; gap: 1.2rem; }
+.talk-head > div:first-child { margin-right: auto; }
+#ui .talk-head h2 { margin: 0; font-size: 2.1rem; line-height: 1.1; }
+.talk-head p { color: #c3ccc1; }
+.talk-head > [role=group] { display: flex; gap: 0.25rem; }
+.offer { display: grid; gap: 0.9rem; justify-items: start; padding: 1.1rem 1.3rem 1.3rem; background: #16201b; }
+#ui .offer h3 { color: var(--ember); }
+.reward b { display: block; color: #c3ccc1; font-weight: 500; }
+.offer .warn { color: #ffb09c; }
+#ui .quest-list { list-style: none; display: grid; gap: 0.3rem; }
+#ui .quest-row { width: 100%; display: grid; gap: 0.1rem; justify-items: start; padding: 0.5rem 0.8rem 0.6rem; border: 0; border-left: 4px solid #55675d; background: #1a2520; text-align: left; font-weight: 700; }
+#ui .quest-row:hover:not(:disabled) { background: var(--moss-lift); }
+#ui .quest-row[aria-pressed='true'] { background: var(--moss-lift); border-left-color: var(--ash); }
+#ui .quest-row:is(.open, .ready) { border-left-color: var(--ember); }
+#ui .quest-row:disabled { opacity: 0.5; cursor: default; }
+#ui .quest-row:focus-visible { outline: 3px solid var(--ember); outline-offset: -3px; }
+.quest-row small { font-weight: 400; font-size: 1rem; color: #c3ccc1; }
+#ui .goals { list-style: none; width: 100%; display: grid; gap: 0.25rem; }
+.goals li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.3rem 0; border-bottom: 1px solid #3a4c43; }
+.goals .done { color: #a6e07c; }
+.journal-screen { width: min(70rem, 97vw); grid-template-columns: 24rem 1fr; align-items: start; }
+.journal-screen .panel-head { grid-column: 1 / -1; }
+.journal-screen > section { display: grid; gap: 0.6rem; max-height: 74vh; overflow-y: auto; scrollbar-width: thin; }
+.journal-screen h3 small { font: 400 1rem/1 'Alegreya Sans', sans-serif; color: #c3ccc1; }
+.paper { padding: 1.6rem 1.8rem 1.8rem; background: #e6dcc0; color: #33271f; display: grid; gap: 0.7rem; font-size: 1.2rem; line-height: 1.5; }
+#ui .paper h3 { margin: 0; font: 600 1.6rem/1.15 var(--display); color: #33271f; }
+#ui .paper .author { margin-top: -0.5rem; color: #6d5541; font-size: 1.05rem; }
+.document { width: min(38rem, 94vw); display: grid; gap: 1rem; justify-items: center; }
+.document .paper { width: 100%; }
+.shop { display: grid; grid-template-columns: 1fr 22rem; gap: 1.4rem; align-items: start; }
+.shop > section { display: grid; gap: 0.7rem; }
+.shop > section:only-child { grid-column: 1 / -1; }
+.shop h3 { display: flex; justify-content: space-between; align-items: center; }
+.wares { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; }
+#ui .ware { display: grid; grid-template-columns: 2.2rem 1fr auto; align-items: center; gap: 0.6rem; padding: 0.45rem 0.7rem; border: 0; border-left: 4px solid var(--rarity); background: #1a2520; text-align: left; font-weight: 700; line-height: 1.15; color: var(--rarity); }
+#ui .ware:is(:hover, [aria-pressed='true']) { background: var(--moss-lift); }
+#ui .ware:focus-visible { outline: 3px solid var(--ember); outline-offset: -3px; }
+.ware > svg { width: 1.9rem; height: 1.9rem; }
+.ware small { display: block; font-weight: 400; font-size: 0.95rem; color: #c3ccc1; }
+.ware .price { color: var(--ash); }
+.ware .price.poor { color: #ff9d86; }
+.good { display: grid; grid-template-columns: 2.2rem 1fr auto auto; align-items: center; gap: 0.8rem; padding: 0.7rem 0.9rem; background: #1a2520; }
+.good > svg { width: 2rem; height: 2rem; }
+.good small { display: block; font-size: 1rem; color: #c3ccc1; }
+#ui .action.primary .price svg { color: var(--ink); }
+#ui .stack .price svg { width: 1.25rem; height: 1.25rem; color: var(--ember); }
+.sells { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+/* De longe, só os nomes dos lugares e das passagens; de perto, todos. */

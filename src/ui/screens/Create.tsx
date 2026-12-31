@@ -4,7 +4,7 @@ import type { ClassId, Gender } from '../../shared/types';
 import { useUi } from '../store';
 import { Scene } from '../Scene';
 import { HeroPreview } from '../HeroPreview';
-import { Icon } from '../icons';
+import { Icon } from '../pecas';
 import { classes } from '../classes';
 import { nameError, normalizeName } from '../name';
 

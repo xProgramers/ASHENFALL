@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { SkillInfo } from '../store';
 import { useUi } from '../store';
 import type { WeaponId } from '../../shared/types';
-import { Icon } from '../icons';
+import { Icon } from '../pecas';
 import { Key } from '../controls';
 import { formatCooldown, formatInt, ratio } from '../format';
 import { PanelHead } from '../PanelHead';

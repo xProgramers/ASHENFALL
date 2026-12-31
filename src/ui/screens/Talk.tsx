@@ -3,7 +3,7 @@ import type { QuestView, ShopView, TalkView } from '../store';
 import { useUi } from '../store';
 import { Key } from '../controls';
 import { formatInt } from '../format';
-import { Icon } from '../icons';
+import { Icon } from '../pecas';
 import { menuKeyDown } from '../menuKeys';
 import { ItemDetail, tint } from './Bag';
 import { Goals } from './Journal';

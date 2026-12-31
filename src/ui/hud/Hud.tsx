@@ -1,7 +1,7 @@
 import { memo, useEffect, useState } from 'react';
 import type { HudState, PotionSlot, SkillSlot, UiStore } from '../store';
 import { useUi } from '../store';
-import { Icon } from '../icons';
+import { Icon } from '../pecas';
 import { Key, Mouse, moveKeys } from '../controls';
 import { formatCooldown, formatDuration, formatInt, formatPool, ratio } from '../format';
 

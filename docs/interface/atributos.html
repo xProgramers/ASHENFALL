@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Atributos</title>
+<link rel="stylesheet" href="/docs/interface/telas.css?direct">
+<body><div id="ui"></div>
+<script type="module">
+import { abas, miudo, monta } from './telas.js';
+const A = [['Força', 5, 0, 'Dano de espada e martelo, metade do dano da lança, um pouco de besta e arco. Também dá defesa.'], ['Destreza', 9, 2, 'Dano de arco e besta, metade do dano de adagas e lança. Também dá crítico e velocidade de ataque.'], ['Inteligência', 31, 6, 'Dano de cajado e livro, mana e regeneração de mana.'], ['Vitalidade', 14, 3, 'Vida e defesa. Um pouco do dano de martelo e livro.'], ['Agilidade', 5, 0, 'Metade do dano das adagas, velocidade de movimento, até 25%, e esquiva mais frequente.'], ['Sorte', 6, 0, 'Crítico, itens melhores e um pouco do dano do cajado.']];
+const F = [['Poder', '86,4'], ['Vida', '344'], ['Defesa', '41'], ['Mana', '92'], ['Mana por segundo', '4,2'], ['Chance de crítico', '11,3%'], ['Dano crítico', '160%'], ['Velocidade de ataque', '+4%'], ['Velocidade de movimento', '+0%'], ['Recarga das habilidades', '0%'], ['Recarga da esquiva', '0%'], ['Sorte no saque', '+2,4%'], ['Abates', '1.206']];
+const S = [['Ecos', 'Alguns inimigos comuns surgem como Ecos: mais fortes, com o triplo de experiência e uma peça garantida.'], ['Alforje', 'A mochila ganha 20 lugares.'], ['Fôlego de Veterano', 'Duas esquivas seguidas antes de precisar recarregar.'], ['Grandes Ecos', 'Elites também podem voltar como Ecos, e deixam ao menos uma peça rara a mais.'], ['Mestre de Armas', 'Ao trocar de arma, o próximo golpe causa 40% a mais de dano. Uma vez a cada 6 segundos.']];
+monta(`<div class="tela atributos">${abas('Atributos')}<div class="painel" style="display:grid;gap:.8rem"><div class="colunas">
+<section aria-label="Atributos" style="display:grid;gap:.5rem;grid-template-rows:auto 1fr"><div class="pe"><p class="pontos-livres"><strong>3</strong> pontos para distribuir</p><button class="botao miudinho">Redistribuir pontos</button></div>
+<ul class="recuo" style="padding-block:.1rem">${A.map(([n, t, g, x], i) => `<li class="atributo"><b>${t}</b><span><strong>${n}</strong>${g ? `<em>${t - g} + ${g} do equipamento</em>` : ''}<small>${x}</small></span><button class="botao quadrado${i ? '' : ''}">+1</button><button class="botao quadrado" disabled>+5</button></li>`).join('')}</ul></section>
+<section class="recuo" aria-label="Ficha"><h3>Aldren, nível 12</h3><dl class="ficha-lista">${F.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><p class="sub" style="margin-top:.6rem">Valores com a arma que está na mão. Muitos pontos num atributo só passam a render menos.</p></section></div>
+<hr class="sulco"><section aria-label="Ascensão" style="display:grid;gap:.6rem"><div class="pe"><h3>Ascensão 2 de 5</h3><p class="sub">No nível 100 você pode recomeçar do nível 1, mais forte e com uma novidade a cada vez.</p></div><ol class="santuarios">${S.map(([n, t], i) => `<li class="${i < 2 ? 'aceso' : ''}"><i class="engaste${i < 2 ? ' aceso' : ''}"></i><strong>${n}</strong><p>${t}</p></li>`).join('')}</ol></section></div></div>`, { escuro: true });
+</script>
+</body>
+</html>

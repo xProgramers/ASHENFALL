@@ -1,0 +1,149 @@
+/* Gerado por tools/ui/kit.py. Não editar. Posição de cada desenho nas tiras de public/assets/ui. */
+.ico[data-ico="sword"] { --c: 0; --l: 0; }
+.ico[data-ico="thrust"] { --c: 1; --l: 0; }
+.ico[data-ico="bolt"] { --c: 2; --l: 0; }
+.ico[data-ico="shield"] { --c: 3; --l: 0; }
+.ico[data-ico="counter"] { --c: 4; --l: 0; }
+.ico[data-ico="stun"] { --c: 5; --l: 0; }
+.ico[data-ico="lock"] { --c: 6; --l: 0; }
+.ico[data-ico="coin"] { --c: 7; --l: 0; }
+.ico[data-ico="dagger"] { --c: 8; --l: 0; }
+.ico[data-ico="bow"] { --c: 9; --l: 0; }
+.ico[data-ico="staff"] { --c: 10; --l: 0; }
+.ico[data-ico="poison"] { --c: 11; --l: 0; }
+.ico[data-ico="quick"] { --c: 0; --l: 1; }
+.ico[data-ico="cross"] { --c: 1; --l: 1; }
+.ico[data-ico="whirl"] { --c: 2; --l: 1; }
+.ico[data-ico="charge"] { --c: 3; --l: 1; }
+.ico[data-ico="pierce"] { --c: 4; --l: 1; }
+.ico[data-ico="dance"] { --c: 5; --l: 1; }
+.ico[data-ico="rupture"] { --c: 6; --l: 1; }
+.ico[data-ico="execution"] { --c: 7; --l: 1; }
+.ico[data-ico="double"] { --c: 8; --l: 1; }
+.ico[data-ico="leap"] { --c: 9; --l: 1; }
+.ico[data-ico="fan"] { --c: 10; --l: 1; }
+.ico[data-ico="fireArrow"] { --c: 11; --l: 1; }
+.ico[data-ico="frostArrow"] { --c: 0; --l: 2; }
+.ico[data-ico="trap"] { --c: 1; --l: 2; }
+.ico[data-ico="rain"] { --c: 2; --l: 2; }
+.ico[data-ico="snipe"] { --c: 3; --l: 2; }
+.ico[data-ico="falcon"] { --c: 4; --l: 2; }
+.ico[data-ico="iceLance"] { --c: 5; --l: 2; }
+.ico[data-ico="chain"] { --c: 6; --l: 2; }
+.ico[data-ico="nova"] { --c: 7; --l: 2; }
+.ico[data-ico="flames"] { --c: 8; --l: 2; }
+.ico[data-ico="blink"] { --c: 9; --l: 2; }
+.ico[data-ico="gale"] { --c: 10; --l: 2; }
+.ico[data-ico="barrier"] { --c: 11; --l: 2; }
+.ico[data-ico="storm"] { --c: 0; --l: 3; }
+.ico[data-ico="meteor"] { --c: 1; --l: 3; }
+.ico[data-ico="turnLeft"] { --c: 2; --l: 3; }
+.ico[data-ico="helmet"] { --c: 3; --l: 3; }
+.ico[data-ico="chest"] { --c: 4; --l: 3; }
+.ico[data-ico="gloves"] { --c: 5; --l: 3; }
+.ico[data-ico="pants"] { --c: 6; --l: 3; }
+.ico[data-ico="boots"] { --c: 7; --l: 3; }
+.ico[data-ico="ring"] { --c: 8; --l: 3; }
+.ico[data-ico="amulet"] { --c: 9; --l: 3; }
+.ico[data-ico="potion-health"] { --c: 10; --l: 3; }
+.ico[data-ico="potion-mana"] { --c: 11; --l: 3; }
+.ico[data-ico="goblin-ear"] { --c: 0; --l: 4; }
+.ico[data-ico="leather"] { --c: 1; --l: 4; }
+.ico[data-ico="slime-gel"] { --c: 2; --l: 4; }
+.ico[data-ico="boar-tusk"] { --c: 3; --l: 4; }
+.ico[data-ico="bandit-seal"] { --c: 4; --l: 4; }
+.ico[data-ico="oath-shard"] { --c: 5; --l: 4; }
+.ico[data-ico="toad-gland"] { --c: 6; --l: 4; }
+.ico[data-ico="spider-silk"] { --c: 7; --l: 4; }
+.ico[data-ico="drowned-coin"] { --c: 8; --l: 4; }
+.ico[data-ico="old-bone"] { --c: 9; --l: 4; }
+.ico[data-ico="witch-herb"] { --c: 10; --l: 4; }
+.ico[data-ico="mourning-tear"] { --c: 11; --l: 4; }
+.ico[data-ico="scroll"] { --c: 0; --l: 5; }
+.ico[data-ico="better"] { --c: 1; --l: 5; }
+.ico[data-ico="hammer"] { --c: 2; --l: 5; }
+.ico[data-ico="spear"] { --c: 3; --l: 5; }
+.ico[data-ico="crossbow"] { --c: 4; --l: 5; }
+.ico[data-ico="book"] { --c: 5; --l: 5; }
+.ico[data-ico="twin"] { --c: 6; --l: 5; }
+.ico[data-ico="shadowStep"] { --c: 7; --l: 5; }
+.ico[data-ico="knifeWheel"] { --c: 8; --l: 5; }
+.ico[data-ico="slide"] { --c: 9; --l: 5; }
+.ico[data-ico="rend"] { --c: 10; --l: 5; }
+.ico[data-ico="smoke"] { --c: 11; --l: 5; }
+.ico[data-ico="frenzy"] { --c: 0; --l: 6; }
+.ico[data-ico="throat"] { --c: 1; --l: 6; }
+.ico[data-ico="ambush"] { --c: 2; --l: 6; }
+.ico[data-ico="shadows"] { --c: 3; --l: 6; }
+.ico[data-ico="smash"] { --c: 4; --l: 6; }
+.ico[data-ico="shockwave"] { --c: 5; --l: 6; }
+.ico[data-ico="boomerang"] { --c: 6; --l: 6; }
+.ico[data-ico="slam"] { --c: 7; --l: 6; }
+.ico[data-ico="breaker"] { --c: 8; --l: 6; }
+.ico[data-ico="ironSpin"] { --c: 9; --l: 6; }
+.ico[data-ico="roar"] { --c: 10; --l: 6; }
+.ico[data-ico="quake"] { --c: 11; --l: 6; }
+.ico[data-ico="colossus"] { --c: 0; --l: 7; }
+.ico[data-ico="mountain"] { --c: 1; --l: 7; }
+.ico[data-ico="longThrust"] { --c: 2; --l: 7; }
+.ico[data-ico="trip"] { --c: 3; --l: 7; }
+.ico[data-ico="hook"] { --c: 4; --l: 7; }
+.ico[data-ico="vault"] { --c: 5; --l: 7; }
+.ico[data-ico="javelin"] { --c: 6; --l: 7; }
+.ico[data-ico="flurry"] { --c: 7; --l: 7; }
+.ico[data-ico="spearWheel"] { --c: 8; --l: 7; }
+.ico[data-ico="phalanx"] { --c: 9; --l: 7; }
+.ico[data-ico="spearRow"] { --c: 10; --l: 7; }
+.ico[data-ico="dragon"] { --c: 11; --l: 7; }
+.ico[data-ico="heavyBolt"] { --c: 0; --l: 8; }
+.ico[data-ico="scatter"] { --c: 1; --l: 8; }
+.ico[data-ico="butt"] { --c: 2; --l: 8; }
+.ico[data-ico="net"] { --c: 3; --l: 8; }
+.ico[data-ico="ricochet"] { --c: 4; --l: 8; }
+.ico[data-ico="bomb"] { --c: 5; --l: 8; }
+.ico[data-ico="caltrops"] { --c: 6; --l: 8; }
+.ico[data-ico="turret"] { --c: 7; --l: 8; }
+.ico[data-ico="repeater"] { --c: 8; --l: 8; }
+.ico[data-ico="ballista"] { --c: 9; --l: 8; }
+.ico[data-ico="missiles"] { --c: 10; --l: 8; }
+.ico[data-ico="grasp"] { --c: 11; --l: 8; }
+.ico[data-ico="drain"] { --c: 0; --l: 9; }
+.ico[data-ico="vortex"] { --c: 1; --l: 9; }
+.ico[data-ico="curse"] { --c: 2; --l: 9; }
+.ico[data-ico="orb"] { --c: 3; --l: 9; }
+.ico[data-ico="devour"] { --c: 4; --l: 9; }
+.ico[data-ico="forbidden"] { --c: 5; --l: 9; }
+.ico[data-ico="timeSeal"] { --c: 6; --l: 9; }
+.ico[data-ico="eclipse"] { --c: 7; --l: 9; }
+.ico[data-ico="turnRight"] { --c: 8; --l: 9; }
+.miudo.sobe { --c: 0; }
+.miudo.desce { --c: 1; }
+.miudo.igual { --c: 2; }
+.miudo.moeda { --c: 3; }
+.miudo.fechar { --c: 4; }
+.miudo.mais { --c: 5; }
+.miudo.menos { --c: 6; }
+.miudo.centro { --c: 7; }
+.miudo.seguir { --c: 8; }
+.miudo.tirar { --c: 9; }
+.miudo.certo { --c: 10; }
+.miudo.missao { --c: 11; }
+.miudo.cadeado { --c: 12; }
+.pino.jogador { --c: 0; }
+.pino.morador { --c: 1; }
+.pino.passagem { --c: 2; }
+.pino.missao { --c: 3; }
+.pino.marco { --c: 4; }
+.pino.marco-aceso { --c: 5; }
+.pino.destino { --c: 6; }
+.pino.flag { --c: 7; }
+.pino.treasure { --c: 8; }
+.pino.danger { --c: 9; }
+.pino.herb { --c: 10; }
+.pino.camp { --c: 11; }
+.pino.star { --c: 12; }
+.joia.common { --c: 0; }
+.joia.uncommon { --c: 1; }
+.joia.rare { --c: 2; }
+.joia.epic { --c: 3; }
+.joia.legendary { --c: 4; }

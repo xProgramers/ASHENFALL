@@ -1,0 +1,105 @@
+/* HUD. Regras em docs/10-interface.md; peças em theme.css. */
+/* ---------- HUD ---------- */
+.hud { --plate: rgb(24 35 30 / 0.86); position: absolute; inset: 1.3rem; }
+.hud-left { position: absolute; left: 0; bottom: 0; display: grid; gap: 0.6rem; justify-items: start; }
+#ui .hud :is(kbd, em, text) { font-variant-numeric: lining-nums tabular-nums; }
+.hud-right { position: absolute; right: 0; bottom: 0; display: grid; gap: 0.7rem; justify-items: end; }
+.vitals { display: flex; align-items: center; }
+.sigil { width: 6.4rem; height: 6.4rem; margin-right: -3.4rem; z-index: 1; }
+.sigil-face { fill: var(--moss-deep); }
+.sigil-track, .sigil-xp { fill: none; stroke-width: 4; }
+.sigil-track { stroke: #45574e; }
+.sigil-xp { stroke: var(--ash); transition: stroke-dashoffset 0.25s; }
+.sigil-mark { fill: #55675d; stroke: var(--moss-deep); stroke-width: 2; paint-order: stroke; }
+.sigil-mark.lit { fill: var(--ember); }
+.sigil text { text-anchor: middle; fill: var(--ash); }
+.sigil-label { font-size: 9.5px; fill: #c3ccc1 !important; }
+.sigil-level { font: 600 25px var(--display); }
+.bars { width: 19.5rem; padding: 0.45rem 0.8rem 0.5rem 3.8rem; background: var(--plate); clip-path: var(--chip-small); display: grid; gap: 0.3rem; }
+.hero-name { font: 600 1.15rem/1.1 var(--display); }
+.bar { position: relative; height: 1.35rem; background: #0f1613; overflow: hidden; display: flex; justify-content: space-between; align-items: center; padding: 0 0.5rem; font-size: 0.95rem; line-height: 1; }
+.bar.mana { height: 1.15rem; }
+.bar > i { position: absolute; inset: 0; transform-origin: 0 50%; }
+.bar > :is(span, b) { position: relative; text-shadow: 0 1px 2px #0f1613; }
+.bar .fill { transition: transform 0.09s linear; }
+.hp .fill { background: linear-gradient(#ab3e2d, #943224); }
+.hp .trail { background: var(--ember); transition: transform 0.45s 0.25s ease-in; }
+.mana .fill { background: linear-gradient(#2f6880, #27566c); }
+.mana .trail { display: none; }
+.bar.low { animation: smoulder 1s ease-in-out infinite alternate; }
+.xp-text { font-size: 0.95rem; line-height: 1.1; color: #c3ccc1; display: flex; justify-content: space-between; padding: 0 0.5rem !important; }
+
+.skillbar { position: absolute; left: 50%; bottom: 0; translate: -50% 0; display: flex; align-items: flex-end; gap: 0.4rem; }
+.skill, .weapon { position: relative; display: grid; place-items: center; width: 3.8rem; height: 3.8rem; background: var(--plate); }
+.skill > svg, .weapon > svg { width: 2.1rem; height: 2.1rem; }
+.weapon { width: 2.7rem; height: 2.7rem; clip-path: var(--chip-small); opacity: 0.82; }
+.weapon.held { width: 3.4rem; height: 3.4rem; opacity: 1; }
+.weapon:not(.held) + .skill, .weapon.held + .skill { margin-left: 0.5rem; }
+.weapon > svg { width: 1.6rem; height: 1.6rem; color: #c3ccc1; }
+.weapon.held > svg { width: 2rem; height: 2rem; color: var(--ash); }
+.weapon > kbd { position: absolute; left: 0.15rem; top: 0.15rem; min-width: 0; padding: 0.1rem 0.25rem; font: 700 0.9rem/1 'Alegreya Sans', sans-serif; color: var(--ash); background: none; box-shadow: none; }
+.skill::before { content: ''; position: absolute; inset: 0; background: var(--moss); clip-path: var(--chip-small); z-index: -1; }
+.skill { isolation: isolate; background: none; }
+.skill kbd { position: absolute; left: 50%; bottom: -0.45rem; translate: -50% 0; font-size: 0.95rem; line-height: 1.3; }
+.skill em { position: absolute; left: 0.3rem; top: 0.15rem; font: 700 0.9rem/1.2 'Alegreya Sans', sans-serif; color: var(--mana-light); }
+.skill .sweep { position: absolute; inset: 0; background: conic-gradient(transparent var(--turn), rgb(10 16 13 / 0.8) var(--turn)); clip-path: var(--chip-small); }
+.skill > b { position: absolute; font-size: 1.55rem; line-height: 1; text-shadow: 0 0 4px #0f1613, 0 0 4px #0f1613; }
+.skill.cooling > svg { opacity: 0.45; }
+.skill.ready > svg { animation: rekindle 0.45s ease-out; }
+.skill.poor > svg { color: #6f8f9d; opacity: 0.6; }
+.skill.poor em { color: var(--ink); background: var(--mana-light); padding: 0 0.3rem; }
+.skill.waiting > svg { opacity: 0.35; }
+.weapon > b { position: absolute; right: 0.35rem; bottom: 0.3rem; font-size: 0.95rem; line-height: 1; }
+.weapon > i { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--ember); transform-origin: 0 50%; }
+.skill.locked::before { opacity: 0.78; }
+.skill.locked > svg { width: 1.3rem; height: 1.3rem; color: #8d9a90; }
+.skill.locked kbd { background: #8d9a90; box-shadow: none; }
+
+.effects { list-style: none; min-width: 13rem; display: grid; gap: 0.3rem; }
+.effect { position: relative; display: flex; align-items: center; gap: 0.5rem; padding: 0.2rem 0.7rem 0.3rem 0.5rem; background: var(--plate); line-height: 1.2; }
+.effect svg { width: 1.25rem; height: 1.25rem; color: #b9d08a; }
+.effect b { min-width: 2.3rem; margin-left: auto; text-align: right; }
+.effect i { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #b9d08a; transform-origin: 0 50%; }
+.effect.harmful svg { color: #ff9d86; }
+.effect.harmful i { background: #ff9d86; }
+
+.purse { display: flex; gap: 1.2rem; padding: 0.35rem 0.9rem !important; background: var(--plate); clip-path: var(--chip-small); }
+.purse > div { display: flex; align-items: center; gap: 0.4rem; }
+.purse dd { font-weight: 700; font-size: 1.15rem; }
+.purse svg { display: block; width: 1.25rem; height: 1.25rem; color: var(--ember); }
+.hint { display: grid; gap: 0.4rem; padding: 0.8rem 1.1rem 0.9rem 0.9rem !important; background: var(--plate); clip-path: var(--chip-small); animation: appear 0.4s; }
+.hint > div { display: grid; grid-template-columns: 7.6rem auto; align-items: center; }
+
+#ui .map-name { position: absolute; top: 5vh; left: 0; right: 0; text-align: center; font: 600 3rem/1.1 var(--display); text-shadow: 0 0 1.2rem #0f1613, 0 1px 3px #0f1613; opacity: 0; animation: map-name 4.5s ease-in-out; }
+.fps { position: absolute; top: 0; right: 0; padding: 0.1rem 0.5rem !important; background: var(--plate); font-size: 0.95rem; }
+
+@keyframes appear { from { opacity: 0; } }
+@keyframes smoulder { to { box-shadow: 0 0 0 2px var(--ember); } }
+@keyframes rekindle { from { color: var(--ember); scale: 1.25; } }
+@keyframes map-name { 12%, 78% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  #ui *, #ui *::before { transition: none !important; }
+  #ui :is(.death, .hint, .skill svg, .bar.low) { animation: none; }
+  .bar.low { box-shadow: 0 0 0 2px var(--ember); }
+}
+
+/* ---------- Chefe, missões e interação no HUD ---------- */
+.boss { position: absolute; top: 0.4rem; left: 50%; translate: -50% 0; width: min(38rem, 46vw); text-align: center; }
+#ui .boss p { font: 600 1.5rem/1.2 var(--display); text-shadow: 0 0 .7rem #0f1613, 0 1px 3px #0f1613; }
+.boss small { font: 500 1rem/1 'Alegreya Sans', sans-serif; color: #d5dcd0; }
+.boss > div { position: relative; height: 1.1rem; margin-top: 0.2rem; background: #0f1613; box-shadow: 0 0 0 3px var(--plate); overflow: hidden; }
+.boss i { position: absolute; inset: 0; transform-origin: 0 50%; }
+.boss .trail { background: var(--ember); transition: transform 0.45s 0.25s ease-in; }
+.boss .fill { background: linear-gradient(#b8432f, #8e2f22); }
+.boss.elite { width: min(26rem, 40vw); }
+.boss.elite > div { height: 0.7rem; }
+.boss b { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--ash); opacity: 0.8; }
+.tracker { position: absolute; top: 2rem; right: 0; width: 17.5rem; list-style: none; display: grid; gap: 0.5rem; }
+.tracker li { display: grid; gap: 0.1rem; padding: 0.5rem 0.9rem 0.6rem; background: var(--plate); border-left: 3px solid var(--ember); }
+.tracker strong { font: 600 1.15rem/1.15 var(--display); }
+.tracker span { font-size: 1rem; line-height: 1.25; color: #d5dcd0; }
+.tracker .done { color: #a6e07c; }
+.tracker .ready { color: var(--ember); font-weight: 700; }
+#ui .focus { position: absolute; left: 50%; bottom: 6.6rem; translate: -50% 0; padding: 0.4rem 1rem 0.45rem 0.6rem; background: var(--plate); font-weight: 700; font-size: 1.15rem; white-space: nowrap; }
+.focus kbd { margin-right: 0.4rem; }

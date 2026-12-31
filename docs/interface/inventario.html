@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<title>Mochila</title>
+<link rel="stylesheet" href="/docs/interface/telas.css?direct">
+<body><div id="ui"></div>
+<script type="module">
+import { abas, casa, heroi, ico, item, miudo, monta, tecla } from './telas.js';
+// ?livre: a tela sem o cursor em cima de nada.
+const livre = location.search === '?livre';
+const L = [['helmet', 'rare', 11], ['amulet', 'uncommon', 9], ['chest', 'uncommon', 10], ['gloves', 'common', 7]], D = [['ring', 'epic', 12], ['ring', 'uncommon', 6], ['pants', 'common', 8], ['', '', 0]];
+const ARMAS = [['sword', 'common', 1], ['dagger', 'common', 1], ['hammer', 'common', 1], ['spear', 'uncommon', 9, 3], ['bow', 'common', 1], ['crossbow', '', 0], ['staff', 'rare', 12, 1], ['book', 'uncommon', 8, 2]];
+const BOLSA = [['helmet', 'epic', 12, 'sobe'], ['staff', 'legendary', 13, 'sobe'], ['boots', 'rare', 11, 'sobe'], ['ring', 'rare', 12, 'sobe'], ['chest', 'common', 9], ['sword', 'rare', 12, 'sobe'], ['gloves', 'uncommon', 10, 'sobe'], ['helmet', 'common', 7], ['bow', 'uncommon', 11, 'sobe'], ['amulet', 'common', 8], ['pants', 'epic', 15, 'cadeado'], ['spear', 'common', 9], ['crossbow', 'uncommon', 10, 'sobe'], ['ring', 'common', 5], ['book', 'common', 6], ['dagger', 'uncommon', 11, 'sobe'], ['hammer', 'rare', 14, 'cadeado'], ['boots', 'common', 9], ['chest', 'uncommon', 8]];
+const peca = ([id, r, n], i, a) => id ? item(id, r, n) : casa('boots', { cls: 'vazia' });
+const linha = (bom, nome, v) => `<div>${miudo(bom ? 'sobe' : 'desce')}<dt>${nome}</dt><dd class="${bom ? 'melhor' : 'pior'}">${v}</dd></div>`;
+monta(`<div class="tela mochila">${abas('Mochila')}<div class="painel"><div class="colunas">
+<section class="boneco" aria-label="Equipamento"><div class="pecas">${L.map((p, i) => i === 0 ? item(...p, { cls: livre ? '' : 'acesa' }) : peca(p)).join('')}</div>
+<div class="nicho recuo"><span class="chao"></span><canvas></canvas><h2>Aldren</h2><p class="sub">Nível 12, ascensão 2</p></div>
+<div class="pecas">${D.map(peca).join('')}</div>
+<dl class="resumo"><div><b>86,4</b>Poder</div><div><b>344</b>Vida</div><div><b>41</b>Defesa</div></dl>
+<div class="armas-fila"><h3>Armas</h3><div>${ARMAS.map(([id, r, n, k]) => r ? item(id, r, n, { extra: k ? tecla(k) : '' }) : casa(id, { cls: 'vazia' })).join('')}</div></div></section>
+<section class="bolsa" aria-label="Mochila"><div class="pe"><div class="opcoes" role="group" aria-label="Mostrar">${['Tudo', 'Armas', 'Armaduras', 'Joias'].map((t, i) => `<button class="botao" aria-pressed="${!i}">${t}</button>`).join('')}</div><span class="sub">19 de 40</span></div>
+<div class="pe"><span class="sub">Ordenar por</span><div class="opcoes" role="group" aria-label="Ordenar">${['Recentes', 'Melhores', 'Raridade', 'Nível'].map((t, i) => `<button class="botao" aria-pressed="${i === 0}">${t}</button>`).join('')}</div></div>
+<div class="casas cells">${BOLSA.map(([id, r, n, s], i) => item(id, r, n, { seta: s, cls: i === 0 && !livre ? 'foco' : s === 'cadeado' ? 'presa' : '' })).join('')}${Array.from({ length: 40 - BOLSA.length }, () => casa('')).join('')}</div>
+<div class="pe"><div class="pilhas">${[['potion-health', 3], ['potion-mana', 2], ['goblin-ear', 14], ['leather', 9], ['slime-gel', 21], ['boar-tusk', 4]].map(([id, n]) => casa(id, { tag: 'button', p: 'p', extra: `<b>${n}</b>` })).join('')}</div><span class="moedas">${miudo('moeda')} 1.284</span></div>
+<div><button class="botao">Desmontar comuns e incomuns que não melhoram (7)</button></div></section></div></div>
+<div class="dicas" id="dicas"${livre ? ' hidden' : ''}><article class="dica ficha menor rare"><header><p class="sub">Vestido agora</p><h3>Elmo de Ferro do Urso</h3><p><i class="joia rare"></i>Raro, nível 11</p></header><p class="principal-valor">14 de defesa</p><ul><li>+18 de vida</li><li>+3 de Vitalidade</li><li>+2% de sorte no saque</li></ul></article>
+<article class="dica ficha epic"><header><h3>Elmo de Cavaleiro da Coruja</h3><p><i class="joia epic"></i>Épico, nível 12</p></header><p class="principal-valor">19 de defesa</p><ul><li>+6 de Inteligência</li><li>+9 de mana</li><li>+2,4% de chance de crítico</li></ul>
+<div class="dif"><h4>Trocando pelo que você veste</h4><dl>${linha(1, 'Poder', '+4,8')}${linha(1, 'Defesa', '+5')}${linha(1, 'Mana', '+15')}${linha(1, 'Chance de crítico', '+2,4%')}${linha(0, 'Vida', '−30')}${linha(0, 'Sorte no saque', '−2%')}</dl></div>
+<div class="faz"><button class="botao principal miudinho">Vestir</button><button class="botao miudinho">Desmontar ${miudo('moeda')} 38</button></div></article></div></div>`, { escuro: true });
+heroi(document.querySelector('canvas'));
+// Regra do lugar da dica: encostada na mochila, por cima do boneco; nunca cobre as casas.
+const d = document.getElementById('dicas'), t = document.querySelector('.tela').getBoundingClientRect(), b = document.querySelector('.casas').getBoundingClientRect();
+Object.assign(d.style, { right: `${t.right - b.left + 10}px`, top: `${b.top - t.top}px` });
+</script>
+</body>
+</html>
