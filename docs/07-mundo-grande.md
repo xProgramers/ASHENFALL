@@ -2,6 +2,21 @@
 
 Pedido: mapas em que se anda bastante, com inimigos, níveis e saques diferentes no mesmo lugar, e um só mapa carregado por vez. Os oito mapas das duas primeiras regiões foram refeitos. As próximas regiões já nascem neste tamanho.
 
+## Os oito mapas
+
+| Mapa | Inimigos | Marcos | Como reconhecer |
+|---|---|---|---|
+| Vale de Greenfall | 248 | 5 | Pasto aberto cortado por um riacho com três pontes |
+| Campos e Mata do Norte | 241 | 5 | Lavouras em grade, labirinto de trigo, mata de outono e serra |
+| Gruta da Nascente | 185 | 4 | Rio subterrâneo, trilhos de mina, cristais e cogumelos acesos |
+| Forte da Ordem da Brasa | 220 | 3 | Campo de cerco embaixo, castelo por dentro em cima; portão e quatro brechas |
+| Cais do Pranto | 219 | 5 | Lagoas por toda parte; travessia de tábuas com uma ilha no meio |
+| Vila Submersa | 263 | 4 | Quarteirões de casas, canal com cinco pontes, porto e cemitério |
+| Ninho da Viúva | 260 | 5 | Mata fechada cujas trilhas desenham uma teia |
+| Cripta do Segundo Santuário | 142 | 3 | Catedral enterrada: nave, alas laterais e altar redondo |
+
+Correndo sem parar e sem lutar, o ponto mais distante de cada entrada fica de 40 a 50 segundos.
+
 ## Um mapa por vez
 
 - Atravessar uma passagem abre a tela de carregamento, com o nome, os níveis e uma frase do lugar. O mapa anterior sai da memória antes de o novo entrar.
@@ -53,7 +68,7 @@ Eles deixam peças com chance 35% maior e o resto com chance 20% maior. As metas
 
 ## Como os mapas são conferidos
 
-`tools/world/verifica.py` e `tests/unit/map.test.ts` reprovam um mapa que tenha bolso sem saída, área de inimigo, marco, papel ou passagem fora de alcance, ou inimigo colado a um marco. Como desenhar um mapa novo: [GUIA.md](../tools/world/mapas/GUIA.md).
+`tests/sim/caminhada.test.ts` percorre cada mapa a pé, com a física do jogo, por todos os lugares, papéis, moradores e passagens; enroscar em qualquer canto reprova. `tools/world/verifica.py` e `tests/unit/map.test.ts` reprovam um mapa que tenha bolso sem saída, área de inimigo, marco, papel ou passagem fora de alcance, ou inimigo colado a um marco. Como desenhar um mapa novo: [GUIA.md](../tools/world/mapas/GUIA.md).
 
 ## Salvamento
 

@@ -141,7 +141,7 @@ class Cena:
         self.por("ponte_fundo", px, py - 34)
         self.por("ponte_frente", px, py + 42)
         self.marca(px, py, 130, 48)
-        self.por("lampiao", px - 112, py - 40)
+        self.por("lampiao", px - 100, py - 40)  # colado no guarda-corpo: sem fresta onde o jogador se enfie
 
     def espalhar(self, nomes, quantos, de, ate, espaco):
         """Sorteia objetos onde a distância até a parede está entre `de` e `ate`."""
