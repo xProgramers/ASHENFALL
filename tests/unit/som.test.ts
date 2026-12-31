@@ -66,11 +66,10 @@ describe('sons de golpe', () => {
     for (const w of [staff, book]) for (const a of [...w.basicCombo, ...w.skills.map((s) => s.action)]) {
       if ('visual' in a.effect) expect(elementOf(a.effect.visual), a.id).not.toBeNull();
       const e = spellOf(a.effect);
-      for (const id of [CAST[e], LAND[e]]) if (id) expect(index[id]?.length, `${a.id}: ${id}`).toBeGreaterThanOrEqual(3);
+      for (const id of [CAST[e], LAND[e]]) if (id) expect(index[id]?.length, `${a.id}: ${id}`).toBeGreaterThanOrEqual(e === 'meteoro' ? 2 : 3);
     }
     expect([el('staff.fireball'), el('staff.frost'), el('staff.chain'), el('staff.gale'), el('book.curse')]).toEqual(['fogo', 'gelo', 'raio', 'vento', 'sombra']);
-    // Só o ataque básico acerta em silêncio.
-    expect(Object.entries(LAND).filter(([, id]) => !id).map(([e]) => e)).toEqual(['centelha']);
+    expect(Object.entries(LAND).filter(([, id]) => !id).map(([e]) => e)).toEqual(['centelha', 'arcano', 'sombra', 'vento', 'meteoro']);
     expect(index.meteoro?.length).toBeGreaterThanOrEqual(2);
     expect(elementOf('arrow')).toBeNull();
   });

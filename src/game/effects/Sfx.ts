@@ -128,10 +128,10 @@ export class Sfx {
     if (ctx) this.spell(LAND[element], (tick ? 0.25 : strong ? 0.9 : 0.7) * this.fatigue.hit(ctx.currentTime));
   }
 
-  /** Som de magia. O mesmo, várias vezes no mesmo instante, toca uma só; nulo é silêncio de propósito. */
-  spell(id: HitSound | null, gain: number): void {
+  /** Som de magia. O mesmo, várias vezes no mesmo instante, toca uma só; nulo é silêncio de propósito. `apart`: segundos até poder repetir. */
+  spell(id: HitSound | null, gain: number, apart = 0.07): void {
     const ctx = this.wake();
-    if (!id || !ctx || ctx.currentTime - (this.spells.get(id) ?? -1) < 0.07) return;
+    if (!id || !ctx || ctx.currentTime - (this.spells.get(id) ?? -1) < apart) return;
     if (this.sample(id, gain)) this.spells.set(id, ctx.currentTime); else this.play('cast');
   }
 

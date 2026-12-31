@@ -11,21 +11,33 @@
 
 ## Magias
 
-São gravações prontas, de uso livre (CC0: jogo grátis ou pago, sem obrigação de crédito). Vieram do acervo do [OpenGameArt](https://opengameart.org) guardado no GitHub por [zuujis-cc0](https://github.com/zuujis-cc0). Estão já recortadas em `tools/audio/fontes/magias`.
+Fogo, gelo e raio são gravações de uso livre (CC0: jogo grátis ou pago, sem obrigação de crédito). Vieram do acervo do [OpenGameArt](https://opengameart.org) guardado no GitHub por [zuujis-cc0](https://github.com/zuujis-cc0). Estão já recortadas em `tools/audio/fontes/magias`.
 
 - Cada elemento tem opções numeradas, com um som ao lançar (`a`) e outro ao acertar. A opção em uso está em `ESCOLHA`, no `golpes.py`; para trocar, mude o número e rode o script.
-- O script tira o grave e varia o tom a cada uso. Ele para com erro se uma magia passar de 35% de grave (50% no Meteoro), porque grave repetido soa como tambor.
+- O script tira o grave e varia o tom a cada uso. Ele para com erro se uma magia passar de 35% de grave (80% nos sopros aprovados de ouvido), porque grave repetido soa como tambor.
 - Qual magia usa qual elemento está em `src/game/effects/spellSounds.ts`. As que ferem em série (Tempestade, Círculo de Chamas, Vórtice) tocam o acerto bem baixo.
 - Duas tentativas foram reprovadas: os sons sintetizados da 0.7.1 e uma segunda versão sintetizada, que não chegou a sair.
 
-### Ataque básico
+### Magias do Mixkit
 
-É o "[Short fire whoosh](https://mixkit.co/free-sound-effects/fire/)" do Mixkit (número 1345), escolhido pelo usuário entre seis sopros de fogo, ouvidos dentro de uma luta.
+Escolhidas pelo usuário em vídeos gravados dentro de lutas do jogo.
 
-- Toca só no lançamento. O acerto é mudo de propósito, porque o ataque se repete duas vezes por segundo.
-- Ele cresce em cerca de 0,1 s e some: sem pancada no começo. O volume segue o equilíbrio com a música do vídeo aprovado.
-- **Licença:** a [Mixkit Sound Effects Free License](https://mixkit.co/license/) permite uso em jogos, sem crédito obrigatório, mas não permite redistribuir o arquivo solto nem junto de arquivos-fonte. Os originais ficam em `tools/audio/fontes/mixkit`, fora do Git; o `golpes.py` baixa o que faltar.
+| Som | Original no Mixkit | Onde toca |
+|---|---|---|
+| centelha | 1345, Short fire whoosh | ataque básico do cajado |
+| arcano | 1348, Fire woosh, mais agudo e curto | ataque básico do livro e magias arcanas |
+| sombra | 1346, Soft woosh fire | magias de sombra |
+| vento | 2343, Cinematic whoosh magic gust | Vendaval |
+| meteoro-queda, meteoro | 1344, Catapult fire whoosh; 1327, Big fire magic swoosh | queda e impacto do Meteoro |
+
+- Só o lançamento toca; o acerto é mudo, como nos vídeos aprovados. Explosão que vem bem depois do lançamento repete o som do elemento.
+- Os sons crescem e somem, sem pancada no começo (menos o impacto do Meteoro). O volume segue o equilíbrio com a música dos vídeos.
+- **Licença:** a [Mixkit Sound Effects Free License](https://mixkit.co/license/) permite uso em jogos, sem crédito obrigatório, mas não permite redistribuir o arquivo solto nem junto de arquivos-fonte. Os originais ficam em `tools/audio/fontes/mixkit`, fora do Git; o `golpes.py` baixa o que faltar. O `golpes.ogg` com esses sons também não foi publicado, porque o repositório é público: num clone novo, rode `python tools/audio/golpes.py` antes dos testes e do pacote.
 - Reprovados pelo usuário: estalos ("tiro"), sons tonais ("trecho de música") e golpes fortes ("potente demais"). O alvo é um sopro suave.
+
+### Gravações CC0
+
+Em uso: fogo, gelo e raio, opção 2. As outras da tabela são candidatas que não ficaram.
 
 | Pacote | Autor | Usado em |
 |---|---|---|

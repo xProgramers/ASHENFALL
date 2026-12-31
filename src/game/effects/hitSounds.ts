@@ -2,9 +2,9 @@ import type { WeaponId } from '../../shared/types';
 
 /** Grupos de variações em `golpes.json`, montado por tools/audio/golpes.py. */
 export type HitSound = 'ar-leve' | 'ar-medio' | 'ar-pesado' | 'espada' | 'adaga' | 'lanca' | 'martelo' | 'flecha' | 'armadura' | 'osso' | 'bloqueio' | 'objeto' | 'critico' | 'corda'
-  | 'centelha' | 'fogo' | 'fogo-acerto' | 'gelo' | 'gelo-acerto' | 'raio' | 'arcano' | 'arcano-acerto' | 'sombra' | 'sombra-acerto' | 'vento' | 'meteoro';
+  | 'centelha' | 'fogo' | 'fogo-acerto' | 'gelo' | 'gelo-acerto' | 'raio' | 'arcano' | 'sombra' | 'vento' | 'meteoro-queda' | 'meteoro';
 
-export const IMPACT: Record<WeaponId, HitSound> = { sword: 'espada', dagger: 'adaga', spear: 'lanca', hammer: 'martelo', bow: 'flecha', crossbow: 'flecha', staff: 'centelha', book: 'arcano-acerto' };
+export const IMPACT: Record<WeaponId, HitSound> = { sword: 'espada', dagger: 'adaga', spear: 'lanca', hammer: 'martelo', bow: 'flecha', crossbow: 'flecha', staff: 'centelha', book: 'arcano' };
 export const SWING: Record<WeaponId, HitSound> = { sword: 'ar-medio', dagger: 'ar-leve', spear: 'ar-leve', hammer: 'ar-pesado', bow: 'ar-leve', crossbow: 'ar-medio', staff: 'ar-medio', book: 'ar-leve' };
 
 const ARMORED = new Set(['aldric', 'oathbound', 'bandit-shield', 'bandit-marshal', 'bone-captain']);
