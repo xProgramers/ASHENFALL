@@ -43,66 +43,65 @@ export function Create() {
   };
 
   return (
-    <main className="screen create">
+    <main className="screen criar">
       <Scene />
-      <form className="slab create-form" onSubmit={submit} noValidate>
-        <h1>Novo personagem</h1>
+      <form className="painel" onSubmit={submit} noValidate>
+        <div className="recuo palco"><HeroPreview gender={gender} classId={classId} /></div>
+        <div className="escolhas">
+          <h1>Novo personagem</h1>
 
-        <div className="field">
-          <label htmlFor="hero-name">Nome</label>
-          <input
-            ref={input} id="hero-name" type="text" autoFocus autoComplete="off" spellCheck={false}
-            value={name} aria-invalid={shown !== null} aria-describedby="hero-name-help"
-            onChange={(e) => setName(e.target.value)}
-            // O jogo escuta teclas na janela; digitar W, A, S ou D aqui não pode chegar até ele.
-            onKeyDown={(e) => { if (e.key !== 'Escape') e.stopPropagation(); }}
-          />
-          <p id="hero-name-help" className={shown ? 'help error' : 'help'} aria-live="polite">
-            {shown ?? 'Até 16 letras, números ou espaços'}
-          </p>
-        </div>
-
-        <fieldset className="field">
-          <legend>Gênero</legend>
-          <div className="choices two">
-            {genders.map((g) => (
-              <label key={g.id} className="choice">
-                <input type="radio" name="gender" checked={gender === g.id} onChange={() => setGender(g.id)} />
-                <span>{g.label}</span>
-              </label>
-            ))}
+          <div className="campo">
+            <label htmlFor="hero-name">Nome</label>
+            <input
+              ref={input} id="hero-name" type="text" autoFocus autoComplete="off" spellCheck={false}
+              value={name} aria-invalid={shown !== null} aria-describedby="hero-name-help"
+              onChange={(e) => setName(e.target.value)}
+              // O jogo escuta teclas na janela; digitar W, A, S ou D aqui não pode chegar até ele.
+              onKeyDown={(e) => { if (e.key !== 'Escape') e.stopPropagation(); }}
+            />
+            <p id="hero-name-help" className={shown ? 'pior' : 'ajuda'} aria-live="polite">
+              {shown ?? 'Até 16 letras, números ou espaços'}
+            </p>
           </div>
-          <p className="help">Muda só a aparência.</p>
-        </fieldset>
 
-        <fieldset className="field" aria-describedby="class-detail class-note">
-          <legend>Classe inicial</legend>
-          <div className="choices four">
-            {classes.map((c) => (
-              <label key={c.id} className="choice tall">
-                <input type="radio" name="class" checked={classId === c.id} onChange={() => setClassId(c.id)} />
-                <span><Icon id={c.icon} />{c.label}</span>
-              </label>
-            ))}
+          <fieldset className="campo">
+            <legend>Gênero</legend>
+            <div className="ao-lado">
+              <div className="opcoes">
+                {genders.map((g) => (
+                  <label key={g.id} className="botao">
+                    <input type="radio" name="gender" checked={gender === g.id} onChange={() => setGender(g.id)} />
+                    <span>{g.label}</span>
+                  </label>
+                ))}
+              </div>
+              <p className="ajuda">Muda só a aparência.</p>
+            </div>
+          </fieldset>
+
+          <fieldset className="campo" aria-describedby="class-detail class-note">
+            <legend>Classe inicial</legend>
+            <div className="classes">
+              {classes.map((c) => (
+                <label key={c.id} className="classe">
+                  <input type="radio" name="class" checked={classId === c.id} onChange={() => setClassId(c.id)} />
+                  <i className="casa"><Icon id={c.icon} /></i>
+                  <span><strong>{c.label}</strong><small>{c.weapon}</small></span>
+                </label>
+              ))}
+            </div>
+            <p id="class-detail" className="recuo detalhe" aria-live="polite">{chosen?.text}</p>
+            <p id="class-note" className="ajuda">
+              A classe é só o ponto de partida: qualquer personagem usa qualquer arma, armadura e habilidade. São oito tipos de arma, e você leva três para a luta.
+            </p>
+          </fieldset>
+
+          <div className="acoes">
+            <button type="submit" className="botao principal">Começar</button>
+            <button type="button" className="botao" onClick={() => goTo('title')}>Voltar</button>
           </div>
-          <p id="class-detail" className="class-detail" aria-live="polite">
-            <strong>{chosen?.weapon}.</strong> {chosen?.text}
-          </p>
-          <p id="class-note" className="help">
-            A classe é só o ponto de partida. Qualquer personagem pode usar qualquer arma, armadura e habilidade depois.
-          </p>
-        </fieldset>
-
-        <p className="notice">
-          São oito tipos de arma. Você leva três nas teclas 1, 2 e 3 e escolhe quais na mochila.
-        </p>
-
-        <div className="form-actions">
-          <button type="submit" className="action primary">Começar</button>
-          <button type="button" className="action" onClick={() => goTo('title')}>Voltar</button>
         </div>
       </form>
-      <HeroPreview gender={gender} classId={classId} />
     </main>
   );
 }

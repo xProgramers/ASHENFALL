@@ -1,112 +1,166 @@
 /* Título, criação, personagens, configurações, carregamento, pausa e morte. Regras em docs/10-interface.md; peças em theme.css. */
+.screen { position: absolute; inset: 0; pointer-events: auto; overflow: hidden; background: var(--recuo); }
+
 /* ---------- Cenário das telas ---------- */
-.screen { position: absolute; inset: 0; pointer-events: auto; overflow: hidden; }
-.scene, .scene svg, .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Um ponto da imagem por `--px`; só cresce além disso se a janela for maior que ela. O recorte (66% 52%) mantém a fogueira
+   à direita em qualquer janela; Scene.tsx repete a conta para soltar as brasas no lugar. */
+.cenario { position: absolute; inset: 0; background: url('/assets/ui/fundo.png') 66% 52% / max(calc(var(--px) * 1280), 100vw, 177.778vh) auto no-repeat; image-rendering: pixelated; }
+.cenario canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.cenario::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(18 12 14 / 0.72), rgb(18 12 14 / 0.42) 34%, transparent 58%), radial-gradient(ellipse 75% 80% at 62% 50%, transparent 55%, rgb(18 12 14 / 0.55)); }
+.cenario.apagado::after { background: rgb(18 12 14 / 0.84); }
 
 /* ---------- Título ---------- */
-.title-block { position: absolute; left: 8vw; top: 17vh; color: var(--ink); }
-#ui .wordmark { font: 600 clamp(6rem, 21vh, 17rem)/0.9 'Grenze Gotisch', var(--display); margin-left: -0.04em; }
-.title-sub { font: 500 1.45rem/1.3 var(--display); margin-top: 0.6rem !important; }
-.title-menu { display: flex; flex-direction: column; align-items: flex-start; margin-top: 6vh; }
-#ui .title-menu button { font: 600 1.85rem/1.2 var(--display); }
-.title-settings { color: var(--ash); width: 27rem; margin-top: 4vh; }
+.tela-titulo, .carregando { display: grid; align-content: center; justify-items: start; padding: 1.5rem 7vw; }
+.tela-titulo > :not(.cenario, .sr-only), .carregando > :not(.cenario) { position: relative; }
+#ui .nome-jogo h1 { position: relative; font: 600 clamp(6.4rem, 23vh, 15.5rem)/1 var(--gotica); margin: 0 0 0 -0.03em; padding: 0 0.06em 0.06em 0; color: #140d0f; text-shadow: 0 calc(var(--px) * 1.5) 0 #140d0f, 0 calc(var(--px) * 3) 0 #3a1a14, 0 calc(var(--px) * 4) 0 #140d0f, 0 0 calc(var(--px) * 9) rgb(18 12 14 / 0.9); -webkit-text-stroke: calc(var(--px) * 1.5) #140d0f; }
+/* A letra é acesa por baixo, como pela fogueira. A cópia clara fica por cima do contorno escuro. */
+#ui .nome-jogo h1::after { content: attr(data-nome); position: absolute; inset: 0; padding: inherit; text-shadow: none; -webkit-text-stroke: 0; color: transparent; background: linear-gradient(#f6eedb 0 34%, #efdcb4 50%, #e9b866 66%, #cf7a34 80%, #a84a22 92%); -webkit-background-clip: text; background-clip: text; }
+#ui .nome-jogo p { margin-top: 0.5rem; font: 500 1.5rem/1.3 var(--titulo); color: var(--claro); text-shadow: 0 1px 2px #14100f, 0 0 6px #14100f; }
+.menu-titulo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; width: 20rem; margin-top: 5vh; }
+#ui .menu-titulo .botao { flex-direction: column; gap: 0; padding-block: 0.42rem 0.47rem; font-size: 1.2rem; }
+#ui .menu-titulo small { font-size: 1rem; font-weight: 500; line-height: 1.2; max-width: 100%; overflow-wrap: anywhere; }
 
-/* Itens de menu: a marca de brasa indica onde está o foco */
-#ui :is(.title-menu, .list) button { position: relative; border: 0; background: none; padding: 0.35rem 0.8rem 0.35rem 0; text-align: left; transition: padding-left 0.14s ease-out; }
-#ui :is(.title-menu, .list) button::before {
-  content: ''; position: absolute; left: 0; top: 50%; width: 0.7rem; height: 1.15rem; translate: 0 -50%; opacity: 0;
-  background: var(--ember); clip-path: polygon(20% 0, 100% 35%, 80% 100%, 0 75%);
-}
-#ui :is(.title-menu, .list) button:is(:hover, :focus-visible) { padding-left: 1.4rem; }
-#ui :is(.title-menu, .list) button:is(:hover, :focus-visible)::before { opacity: 1; }
-#ui :is(.title-menu, .list) button:focus-visible { outline: none; }
-#ui :is(.title-menu, .list) button:focus-visible::after { content: ''; position: absolute; left: 1.4rem; right: 0.8rem; bottom: 0.15rem; height: 3px; background: var(--ember); }
-#ui .title-menu button:focus-visible::after { background: #a8440f; }
-#ui .title-menu button::before { background: #a8440f; }
+/* ---------- Partes comuns ---------- */
+#ui :is(.tela-titulo, .criar, .pausa) .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+#ui :is(.tela-titulo, .criar, .pausa) .recuo { scrollbar-width: thin; scrollbar-color: #664434 transparent; }
 
 /* ---------- Configurações ---------- */
-.setting { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.3rem 1rem; margin-top: 1.3rem; font-weight: 500; font-size: 1.15rem; }
-.setting + .action { margin-top: 1.8rem; }
-.setting small { display: block; color: var(--stone); font-size: 1rem; font-weight: 400; }
-.setting output { font-weight: 700; }
-.toggle { cursor: pointer; }
-#ui input[type='range'] { grid-column: 1 / -1; appearance: none; width: 100%; height: 1.5rem; margin: 0; background: none; cursor: pointer; }
-#ui input[type='range']::-webkit-slider-runnable-track { height: 0.4rem; background: linear-gradient(90deg, var(--ember) var(--fill), #10180f var(--fill)); }
-#ui input[type='range']::-webkit-slider-thumb { appearance: none; width: 0.95rem; height: 1.5rem; margin-top: -0.55rem; background: var(--ash); clip-path: polygon(20% 0, 100% 18%, 85% 100%, 0 85%); }
-#ui input:is([type='range'], [type='checkbox']):focus-visible { outline: 2px solid var(--ember); outline-offset: 4px; }
-#ui input[type='checkbox'] { appearance: none; position: relative; width: 3.2rem; height: 1.6rem; margin: 0; background: #10180f; border: 2px solid var(--stone); cursor: pointer; }
-#ui input[type='checkbox']::before { content: ''; position: absolute; inset: 2px auto 2px 2px; width: 1.2rem; background: var(--stone); transition: translate 0.12s, background 0.12s; }
-#ui input[type='checkbox']:checked { border-color: var(--ember); }
-#ui input[type='checkbox']:checked::before { translate: 1.45rem 0; background: var(--ember); }
+#ui .ajustes { width: 30rem; display: grid; gap: 1rem; padding: 1rem 1.6rem 1.3rem; }
+#ui .ajustes h3 { font-size: 1.25rem; color: var(--medio); margin-bottom: -0.4rem; }
+#ui .ajustes > .botao { justify-self: start; }
+.ajuste { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.45rem 1rem; font-weight: 700; }
+#ui .ajuste small { display: block; font-size: 1rem; font-weight: 400; color: var(--medio); }
+/* Barra do kit com um cravo de ferro no lugar do puxador. */
+#ui .ajuste input[type='range'] { grid-column: 1 / -1; appearance: none; width: 100%; height: calc(var(--px) * 15); margin: 0; background: none; cursor: pointer; }
+#ui .ajuste input[type='range']::-webkit-slider-runnable-track {
+  height: calc(var(--px) * 10); border: calc(var(--px) * 3) solid transparent; border-image: url('/assets/ui/barra.png') 4 / calc(var(--px) * 4) stretch;
+  background: linear-gradient(var(--brasa-clara) 0 calc(var(--px) * 1.5), #d98c34 0 72%, #9c5a1f 0) 0 0 / calc(var(--v) * 100%) 100% no-repeat padding-box, #181215 padding-box;
+}
+#ui .ajuste input[type='range']::-webkit-slider-thumb {
+  appearance: none; width: calc(var(--px) * 9); height: calc(var(--px) * 13); margin-top: calc(var(--px) * -4.5); border: var(--px) solid #15151b;
+  background: linear-gradient(#d0d3c8, #d0d3c8) calc(var(--px) * 2) calc(var(--px) * 4) / calc(var(--px) * 2) calc(var(--px) * 2) no-repeat, linear-gradient(#25272f, #25272f) calc(var(--px) * 2) calc(var(--px) * 4) / calc(var(--px) * 3) calc(var(--px) * 3) no-repeat, #777e83;
+  box-shadow: inset var(--px) var(--px) 0 #a0a6a3, inset calc(var(--px) * -1) calc(var(--px) * -1) 0 #3a3e47;
+}
+#ui .ajuste input[type='range']:hover::-webkit-slider-thumb { background-color: #8f969a; }
+#ui .marcar { grid-template-columns: auto 1fr; gap: 0.9rem; cursor: pointer; position: relative; }
+#ui .marcar .casa { width: calc(var(--px) * 19); height: calc(var(--px) * 19); }
+#ui .marcar .miudo { position: absolute; left: 0; top: 0; }
+#ui .marcar:hover .casa { border-image-source: url('/assets/ui/casa-foco.png'); }
+
+/* Campo de escolha por baixo do desenho: continua no teclado e no leitor de tela. */
+#ui :is(.marcar, .criar .botao, .classe) input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+#ui .marcar input:focus-visible ~ .casa { border-image-source: url('/assets/ui/casa-brasa.png'); }
 
 /* ---------- Criação ---------- */
-.create-form { position: absolute; left: 5vw; top: 50%; translate: 0 -50%; width: 33rem; max-height: 98vh; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; gap: 1.15rem; }
-#ui .field > :is(label, legend) { font-weight: 700; font-size: 1.1rem; padding: 0 0 0.35rem; display: block; }
-#ui .field input[type='text'] { width: 100%; padding: 0.5rem 0.8rem; font-size: 1.25rem; background: #121b17; border: 0; border-bottom: 2px solid var(--stone); user-select: text; }
-#ui .field input[type='text']:focus { outline: none; border-bottom-color: var(--ember); box-shadow: inset 0 0 0 1px var(--ember); }
-#ui .field input[aria-invalid='true'] { border-bottom-color: #ff9d86; }
-#ui .help { color: var(--stone); font-size: 1rem; margin-top: 0.35rem; }
-#ui .help.error { color: #ffb09c; font-weight: 500; }
-.choices { display: grid; gap: 0.4rem; }
-.choices.two { grid-template-columns: 1fr 1fr; }
-.choices.four { grid-template-columns: repeat(4, 1fr); }
-.choice { position: relative; cursor: pointer; }
-.choice input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
-.choice span { display: flex; align-items: center; justify-content: center; gap: 0.3rem; padding: 0.5rem; font-weight: 500; font-size: 1.1rem; background: var(--moss-lift); clip-path: var(--chip-small); }
-.choice.tall span { flex-direction: column; padding: 0.7rem 0.3rem 0.55rem; }
-.choice svg { width: 2.1rem; height: 2.1rem; }
-.choice:hover span { background: #4b6056; }
-.choice input:checked + span { background: var(--ash); color: var(--ink); font-weight: 700; }
-.choice input:focus-visible + span { box-shadow: inset 0 0 0 3px var(--ember); }
-#ui .class-detail { margin-top: 0.7rem; font-size: 1.15rem; }
-.notice { padding-left: 0.9rem !important; border-left: 3px solid var(--ember) !important; }
+.criar { display: grid; place-items: center; }
+#ui .criar .painel { position: relative; width: min(66rem, calc(100vw - 1.5rem)); max-height: calc(100vh - 1rem); display: grid; grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr); gap: 1.6rem; padding: 1rem 1.3rem; }
+.criar .escolhas { display: flex; flex-direction: column; gap: 1.05rem; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #664434 transparent; padding: 0.2rem; margin: -0.2rem; }
+#ui .escolhas h1 { font-size: 1.95rem; }
+#ui .criar .campo > :is(label, legend) { display: block; font-weight: 700; padding: 0 0 0.35rem; }
+#ui .criar .campo input[type='text'] { display: block; width: 100%; height: 2.7rem; padding: 0 0.6rem; font-size: 1.25rem; color: var(--claro); user-select: text; background: #181215 padding-box; border: calc(var(--px) * 2) solid transparent; border-image: url('/assets/ui/recuo.png') 4 fill / calc(var(--px) * 4) stretch; }
+#ui .criar .campo input[type='text']:focus { outline: calc(var(--px) * 1) solid var(--brasa); outline-offset: 0; }
+#ui .criar .campo input[aria-invalid='true'] { outline: calc(var(--px) * 1) solid var(--pior); outline-offset: 0; }
+#ui .criar .campo p { margin-top: 0.35rem; font-size: 1rem; line-height: 1.3; }
+#ui .criar .campo .ao-lado { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; }
+#ui .criar .campo .ao-lado p { margin: 0; }
+#ui .criar .opcoes .botao { position: relative; font-size: 1.05rem; padding: 0.2rem 1.1rem 0.25rem; }
+#ui .criar .opcoes .botao:has(input:checked) { border-image-source: url('/assets/ui/botao-baixo.png'); background-color: #4a3029; border-top-width: calc(var(--px) * 5); border-bottom-width: calc(var(--px) * 3); color: var(--brasa-clara); font-weight: 700; }
+#ui .criar .opcoes .botao:has(input:focus-visible) { outline: calc(var(--px) * 1.5) solid var(--brasa-clara); outline-offset: calc(var(--px) * -1); z-index: 1; }
+.criar .classes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem 1rem; }
+.criar .classe { position: relative; display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
+#ui .criar .classe strong { display: block; font: 600 1.3rem/1.1 var(--titulo); }
+#ui .criar .classe small { font-size: 1rem; color: var(--medio); }
+#ui .criar .classe:hover .casa { border-image-source: url('/assets/ui/casa-foco.png'); }
+#ui .criar .classe input:checked ~ .casa { border-image-source: url('/assets/ui/casa-brasa.png'); }
+#ui .criar .classe input:checked ~ span strong { color: var(--brasa-clara); }
+#ui .criar .classe:has(input:focus-visible) { outline: calc(var(--px) * 1.5) solid var(--brasa-clara); outline-offset: calc(var(--px) * 1); }
+#ui .criar .campo .detalhe { margin: 0.7rem 0 0.5rem; font-size: 1.05rem; min-height: 5rem; }
+#ui .escolhas .acoes { margin-top: auto; }
 
-.hero { position: absolute; left: calc(5vw + 33rem); right: 0; bottom: 5vh; display: flex; flex-direction: column; align-items: center; gap: 1.2rem; }
-.hero-stage { position: relative; width: 24rem; height: 32rem; }
-.hero-stage canvas { position: absolute; left: 50%; bottom: auto; top: 28rem; width: 38.4rem; z-index: 1; pointer-events: none; image-rendering: pixelated; }
-.hero-silhouette { position: absolute; left: 50%; bottom: 3.8rem; height: 20rem; translate: -50% 0; fill: #33443c; opacity: 0.7; z-index: 1; }
-.hero-plinth { position: absolute; bottom: 0; left: 0; width: 100%; }
-.hero-turn { display: flex; align-items: center; gap: 0.9rem; font-weight: 500; font-size: 1.1rem; }
-#ui .square { display: grid; place-items: center; width: 2.8rem; height: 2.8rem; padding: 0; border: 0; background: var(--moss-lift); clip-path: var(--chip-small); }
-#ui .square:hover { background: #4b6056; }
-.square svg { width: 1.5rem; }
-
-/* ---------- Carregamento e erro ---------- */
-.loading-box { position: absolute; left: 8vw; bottom: 14vh; width: 34rem; display: grid; gap: 1rem; justify-items: start; }
-.loading-box p { font-size: 1.15rem; }
-.loading-box pre { width: 100%; font: 0.95rem/1.4 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30vh; overflow: auto; color: var(--stone); user-select: text; }
-.burn { width: 100%; height: 0.5rem; background: #10180f; }
-.burn i { display: block; height: 100%; background: linear-gradient(90deg, #7a3216, var(--ember) calc(100% - 0.5rem), #fff0c8); transition: width 0.15s linear; }
-.loading-box output { font-weight: 700; }
-
-/* ---------- Pausa e morte ---------- */
-.dialog { width: 29rem; }
-.dialog.narrow { width: 19rem; }
-.dialog > p { margin: 0.9rem 0 1.5rem !important; font-size: 1.15rem; }
-.list { display: flex; flex-direction: column; align-items: flex-start; margin-top: 0.9rem; }
-#ui .list button { font-size: 1.3rem; font-weight: 500; }
-#ui .controls { display: grid; gap: 0.75rem; margin: 1.2rem 0 1.7rem; }
-.controls > div { display: grid; grid-template-columns: 9rem 1fr; align-items: start; }
-:is(.controls, .hint) dt { display: flex; align-items: center; gap: 0.25rem; }
-:is(.controls, .hint) i { font-style: normal; color: var(--stone); padding: 0 0.2rem; }
-.controls small { display: block; font-size: 1rem; color: var(--stone); }
-
-.death { background: rgb(28 24 20 / 0.55); animation: appear 0.7s ease-out; }
-.death-band { width: 100%; padding: 2.6rem 0; display: grid; justify-items: center; gap: 0.5rem; background: linear-gradient(90deg, transparent, var(--moss-deep) 25% 75%, transparent); }
-#ui .death-band h2 { font-size: 3.6rem; }
-.death-band p { color: #c3ccc1; font-size: 1.2rem; }
-.death-band .action { margin-top: 1.2rem; }
-#ui .death-band .action:disabled { visibility: hidden; }
-.death-band kbd { margin-left: 0.4rem; background: var(--ink); color: var(--ash); box-shadow: none; }
+/* O personagem num rebaixo, com luz de fogueira atrás, como na mochila. */
+#ui .palco { position: relative; overflow: hidden; display: grid; padding: 0.6rem; min-height: 0; }
+.palco::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 65% 55% at 50% 58%, #5a3a2c, transparent); }
+.palco .hero { position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 0.8rem; min-height: 0; }
+.palco .hero-stage { --passo: 4; position: relative; flex: 1; width: 100%; min-height: 0; }
+.palco .hero-stage canvas { position: absolute; left: 50%; top: calc(100% - var(--px) * 30); width: calc(var(--px) * var(--passo) * 96); height: auto; image-rendering: pixelated; z-index: 1; pointer-events: none; }
+.palco .hero-plinth { display: none; }
+.palco .hero-stage::after { content: ''; position: absolute; left: 50%; translate: -50% 0; bottom: calc(var(--px) * 13); width: calc(var(--px) * var(--passo) * 26); height: calc(var(--px) * var(--passo) * 6); border-radius: 50%; background: #100b0d; opacity: 0.6; }
+.palco .hero-silhouette { position: absolute; left: 50%; bottom: calc(var(--px) * 30); height: 60%; translate: -50% 0; fill: #3a2824; z-index: 1; }
+.palco .hero-turn { display: flex; align-items: center; gap: 0.8rem; font-size: 1rem; color: var(--medio); }
+#ui .palco .hero-turn .square { display: grid; place-items: center; width: calc(var(--px) * 30); height: calc(var(--px) * 32); padding: 0; cursor: pointer; border: calc(var(--px) * 3) solid transparent; border-bottom-width: calc(var(--px) * 5); border-image: url('/assets/ui/botao.png') 6 fill / calc(var(--px) * 6) repeat stretch; background: #664434 padding-box; image-rendering: pixelated; }
+#ui .palco .hero-turn .square:hover { border-image-source: url('/assets/ui/botao-foco.png'); }
+#ui .palco .hero-turn .square:focus-visible { outline: calc(var(--px) * 1.5) solid var(--brasa-clara); outline-offset: calc(var(--px) * 1); }
+@media (max-height: 899px) { .palco .hero-stage { --passo: 3; } }
+/* Janela baixa: o que é só explicação some antes de precisar rolar. */
+@media (max-height: 680px) {
+  #ui .criar .painel { padding: 0.5rem 0.9rem; }
+  .criar .escolhas { gap: 0.7rem; }
+  #ui .criar #class-note { display: none; }
+  #ui .criar .campo .detalhe { min-height: 0; padding: 0.4rem 0.7rem; }
+}
 
 /* ---------- Personagens salvos ---------- */
-.title-menu small { display: block; font: 500 1.05rem/1.2 'Alegreya Sans', sans-serif; }
-.title-settings.characters { width: 46rem; max-height: 60vh; overflow-y: auto; scrollbar-width: thin; display: grid; gap: 1rem; }
-.characters ul { list-style: none; display: grid; gap: 0.4rem; }
-.characters li { display: grid; grid-template-columns: 2.6rem 1fr auto; align-items: center; gap: 0.9rem; padding: 0.7rem 0.8rem; background: #1a2520; }
-.characters li > svg { width: 2.2rem; height: 2.2rem; }
-.characters strong { font: 600 1.35rem/1.1 var(--display); }
-.characters li div > span { display: block; font-size: 1rem; line-height: 1.3; color: #c3ccc1; }
-#ui .characters .warn { color: #ffb09c; }
-.row-actions { display: flex; align-items: center; gap: 0.4rem; }
-#ui .row-actions .action { padding: 0.45rem 0.9rem; font-size: 1rem; }
+#ui .personagens { width: min(58rem, calc(100vw - 14vw)); max-height: calc(100vh - 3rem); display: flex; flex-direction: column; gap: 0.9rem; padding: 0.9rem 1.3rem 1.2rem; }
+#ui .personagens ul { flex: 0 1 auto; min-height: 6rem; overflow-y: auto; padding: 0; }
+#ui .personagens li { display: flex; align-items: center; box-shadow: inset 0 calc(var(--px) * -1) 0 #2b2022; }
+#ui .personagens li.aberta { background: #3a2824; box-shadow: inset calc(var(--px) * 2) 0 0 var(--brasa), inset 0 calc(var(--px) * -1) 0 #2b2022; }
+#ui .personagens .linha { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.9rem; padding: 0.35rem 0.8rem 0.35rem 0.9rem; background: none; box-shadow: none; }
+#ui .personagens .linha:focus-visible { outline-offset: calc(var(--px) * -2); }
+#ui .personagens li:not(.aberta):hover { background: #2c2022; }
+#ui .personagens .linha strong { display: block; font: 600 1.35rem/1.15 var(--titulo); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ui .personagens .linha > span { min-width: 0; }
+#ui .personagens .linha small { font-size: 1rem; line-height: 1.25; }
+#ui .personagens .linha small.quando { color: var(--apagado); }
+#ui .personagens .linha small.pior { color: var(--pior); }
+#ui .retrato { flex: none; width: calc(var(--px) * 40); height: calc(var(--px) * 34); background: url('/assets/ui/retratos.png') calc(var(--px) * -40 * var(--c)) calc(var(--px) * -34 * var(--l)) / calc(var(--px) * 320) auto no-repeat; image-rendering: pixelated; }
+#ui .retrato.sem { display: grid; place-items: center; background: none; }
+#ui .retrato.sem .ico { filter: grayscale(1) brightness(0.8); }
+#ui .personagens li .acoes { flex-wrap: nowrap; padding-right: 0.9rem; gap: 0.45rem; }
+#ui .personagens li .botao { font-size: 1rem; padding: 0.15rem 0.7rem 0.2rem; }
+#ui .personagens .vazia { padding: 1.6rem 1.2rem; color: var(--medio); }
+#ui .personagens > p:not(.vazia) { font-size: 1rem; }
+
+/* ---------- Carregamento e erro ---------- */
+.carregando .espera { width: 34rem; display: grid; gap: 0.7rem; justify-items: start; }
+#ui .espera h1 { font-size: 2.6rem; }
+#ui .espera p { font-size: 1.1rem; }
+#ui .espera .ajuda { font-size: 1rem; }
+#ui .espera .barra { width: 20rem; margin-top: 0.6rem; }
+#ui .espera .cheia { transition: transform 0.15s linear; }
+#ui .parou { width: 36rem; justify-self: center; display: grid; gap: 1rem; justify-items: start; padding: 1rem 1.6rem 1.3rem; }
+#ui .parou h1 { font-size: var(--t-grande); }
+#ui .parou pre { width: 100%; font: 0.95rem/1.4 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30vh; overflow: auto; color: var(--medio); user-select: text; scrollbar-width: thin; }
+
+/* ---------- Pausa: placa pendurada ---------- */
+.pausa { --queda: 24vh; position: absolute; left: 50%; top: 0; translate: -50% 0; display: grid; justify-items: center; animation: descer 0.18s ease-out; }
+.pausa:is(.settings, .controls) { --queda: 9vh; }
+.pausa .correntes { display: flex; justify-content: space-between; width: 13rem; height: var(--queda); }
+.pausa:not(.inicial) .correntes { width: 20rem; }
+#ui .pausa .painel { width: 21rem; padding: 0.9rem 1.5rem 1.3rem; display: grid; gap: 0.45rem; margin-top: calc(var(--px) * -2); }
+#ui .pausa.leave .painel { width: 27rem; gap: 1rem; }
+#ui .pausa.settings .painel { width: 30rem; gap: 1rem; padding: 0.9rem 1.6rem 1.3rem; }
+#ui .pausa.controls .painel { width: 34rem; }
+#ui .pausa.inicial h2 { text-align: center; margin-bottom: 0.4rem; }
+.pausa nav { display: grid; gap: 0.45rem; }
+#ui .pausa nav .botao { width: 100%; padding-block: 0.4rem 0.45rem; font-size: 1.15rem; }
+@keyframes descer { from { translate: -50% -60%; } }
+
+.lista-teclas { display: grid; gap: 0.8rem; justify-items: start; }
+#ui .lista-teclas > .recuo { width: 100%; max-height: calc(100vh - var(--queda) - 13rem); overflow-y: auto; }
+#ui .lista-teclas h3 { font-size: 1.25rem; color: var(--brasa-clara); margin: 1.1rem 0 0.5rem; }
+#ui .lista-teclas h3:first-child { margin-top: 0; }
+#ui .lista-teclas dl { display: grid; gap: 0.6rem; }
+.lista-teclas dl > div { display: grid; grid-template-columns: 8.4rem 1fr; align-items: start; }
+.lista-teclas dt { display: flex; align-items: center; gap: 0.25rem; }
+.lista-teclas dt span { color: var(--medio); font-size: 1rem; }
+#ui .lista-teclas small { display: block; font-size: 1rem; line-height: 1.3; color: var(--medio); }
+
+/* ---------- Morte ---------- */
+#ui .morte { background: radial-gradient(ellipse 60% 55% at 50% 48%, rgb(18 12 14 / 0.8), rgb(30 10 10 / 0.62)); animation: anoitecer 0.7s ease-out; }
+.caiu { display: grid; justify-items: center; gap: 0.6rem; }
+#ui .caiu h2 { font: 600 clamp(5rem, 17vh, 11rem)/1 var(--gotica); text-shadow: 0 calc(var(--px) * 2) 0 #14100f, 0 0 calc(var(--px) * 8) #14100f; }
+#ui .caiu p { font-size: 1.2rem; color: var(--medio); text-shadow: 0 1px 2px #14100f; }
+#ui .caiu .botao { margin-top: 1.4rem; font-size: 1.2rem; padding: 0.4rem 1.3rem 0.45rem; }
+/* O lugar do botão já fica guardado: nada pula quando ele aparece. */
+#ui .caiu .botao:disabled { visibility: hidden; }
+@keyframes anoitecer { from { opacity: 0; } }

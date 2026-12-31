@@ -29,23 +29,24 @@ export function Title() {
 
   const recent = list?.[0]?.status === 'ok' ? list[0] : null;
   return (
-    <main className="screen title">
+    <main className="screen tela-titulo">
       <Scene />
-      <div className="title-block">
-        <h1 className="wordmark">Ashenfall</h1>
-        <p className="title-sub">Os Reinos das Cinzas, séculos depois da Ruptura</p>
-        {view === 'menu' && list && (
-          <nav className="title-menu" aria-label="Menu principal" onKeyDown={menuKeyDown}>
-            {recent && <button type="button" autoFocus={last === 'menu'} onClick={() => { play(recent.id).then((ok) => { if (!ok) open('characters'); }, () => open('characters')); }}>Continuar<small>{recent.name}, nível {recent.level}</small></button>}
-            <button type="button" autoFocus={!recent && last === 'menu'} onClick={() => goTo('create')}>Novo personagem</button>
-            <button type="button" autoFocus={last === 'characters'} onClick={() => open('characters')}>Personagens</button>
-            <button type="button" autoFocus={last === 'settings'} onClick={() => open('settings')}>Configurações</button>
-            {window.ashenfall?.quit && <button type="button" onClick={() => window.ashenfall?.quit()}>Sair</button>}
-          </nav>
-        )}
-        {view === 'settings' && <div className="slab title-settings" onKeyDown={menuKeyDown}><SettingsPanel onBack={back} /></div>}
-        {view === 'characters' && list && <Characters list={list} reload={reload} onBack={back} />}
-      </div>
+      {/* Com uma tela aberta, o nome do jogo dá lugar a ela, mas continua para leitor de tela. */}
+      <header className={view === 'menu' ? 'nome-jogo' : 'sr-only'}>
+        <h1 data-nome="Ashenfall">Ashenfall</h1>
+        <p>Os Reinos das Cinzas, séculos depois da Ruptura</p>
+      </header>
+      {view === 'menu' && list && (
+        <nav className="menu-titulo" aria-label="Menu principal" onKeyDown={menuKeyDown}>
+          {recent && <button type="button" className="botao principal" autoFocus={last === 'menu'} onClick={() => { play(recent.id).then((ok) => { if (!ok) open('characters'); }, () => open('characters')); }}>Continuar<small>{recent.name}, nível {recent.level}</small></button>}
+          <button type="button" className={recent ? 'botao' : 'botao principal'} autoFocus={!recent && last === 'menu'} onClick={() => goTo('create')}>Novo personagem</button>
+          <button type="button" className="botao" autoFocus={last === 'characters'} onClick={() => open('characters')}>Personagens</button>
+          <button type="button" className="botao" autoFocus={last === 'settings'} onClick={() => open('settings')}>Configurações</button>
+          {window.ashenfall?.quit && <button type="button" className="botao" onClick={() => window.ashenfall?.quit()}>Sair</button>}
+        </nav>
+      )}
+      {view === 'settings' && <section className="painel ajustes" aria-label="Configurações" onKeyDown={menuKeyDown}><SettingsPanel onBack={back} /></section>}
+      {view === 'characters' && list && <Characters list={list} reload={reload} onBack={back} />}
     </main>
   );
 }

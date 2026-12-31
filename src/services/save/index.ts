@@ -6,7 +6,7 @@ export type { SaveFile } from './format';
 
 /** `recoverable`: a versão atual está danificada, mas uma anterior abre. */
 export type SaveStatus = 'ok' | 'recoverable' | 'broken' | 'newer';
-export interface CharacterSummary { id: string; status: SaveStatus; name: string; gender: Gender; classId: ClassId; look: WeaponId; level: number; ascension: number; playMs: number; savedAt: number }
+export interface CharacterSummary { id: string; status: SaveStatus; name: string; gender: Gender; classId: ClassId; look: WeaponId; map: string; level: number; ascension: number; playMs: number; savedAt: number }
 
 export class SaveService {
   /** Uma operação por vez, na ordem em que foram pedidas. */
@@ -33,8 +33,8 @@ export class SaveService {
       const ids = await this.backend.list();
       const all = await Promise.all(ids.map(async (id): Promise<CharacterSummary> => {
         const { file: f, status } = await this.best(id);
-        if (!f) return { id, status, name: 'Personagem ilegível', gender: 'male', classId: 'warrior', look: 'sword', level: 0, ascension: 0, playMs: 0, savedAt: 0 };
-        return { id, status, ...f.character, look: f.hero.weapon, level: f.hero.level, ascension: f.hero.ascension, playMs: f.playMs, savedAt: f.savedAt };
+        if (!f) return { id, status, name: 'Personagem ilegível', gender: 'male', classId: 'warrior', look: 'sword', map: '', level: 0, ascension: 0, playMs: 0, savedAt: 0 };
+        return { id, status, ...f.character, look: f.hero.weapon, map: f.hero.map, level: f.hero.level, ascension: f.hero.ascension, playMs: f.playMs, savedAt: f.savedAt };
       }));
       return all.sort((a, b) => b.savedAt - a.savedAt);
     });

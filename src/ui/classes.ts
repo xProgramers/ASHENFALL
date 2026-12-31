@@ -1,5 +1,6 @@
 import type { ClassId } from '../shared/types';
 
+/** `weapon`: a linha curta da casa. `text`: o que aparece ao escolher. */
 export const classes: { id: ClassId; label: string; icon: string; weapon: string; text: string }[] = [
   { id: 'warrior', label: 'Guerreiro', icon: 'sword', weapon: 'Espada e escudo', text: 'Luta de perto. Defendendo com o escudo, corta 90% do dano, segura até golpes de lado e continua andando. Começa com mais Força e Vitalidade.' },
   { id: 'rogue', label: 'Ladino', icon: 'dagger', weapon: 'Par de adagas', text: 'Ataca e esquiva mais rápido que todos, e fere mais pelas costas. Começa com mais Agilidade e Sorte.' },
