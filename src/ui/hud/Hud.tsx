@@ -36,7 +36,7 @@ export function Hud() {
             </div>
           </div>
           <div className="skillbar">
-            <Weapon />
+            <Weapon index={0} /><Weapon index={1} /><Weapon index={2} />
             {([0, 1, 2, 3] as const).map((i) => <Skill key={i} index={i} />)}
             {([0, 1] as const).map((i) => <Potion key={i} index={i} />)}
           </div>
@@ -114,16 +114,18 @@ function Experience() {
   return <p className="xp-text">{next > 0 ? <>Experiência <b>{formatInt(xp)} / {formatInt(next)}</b></> : 'Nível máximo'}</p>;
 }
 
-function Weapon() {
-  const icon = useUi(hud((h) => h.weapon.icon, ''));
+/** As três armas das teclas. A que está na mão aparece maior, com a proficiência. */
+function Weapon({ index }: { index: number }) {
+  const icon = useUi((s) => s.hud?.arms[index]?.icon ?? '');
+  const held = useUi((s) => s.hud?.arms[index]?.held ?? false);
   const name = useUi(hud((h) => h.weapon.name, ''));
   const level = useUi(hud((h) => h.weapon.level, 1));
   const share = useUi(hud((h) => (h.weapon.xpToNext > 0 ? Math.round(ratio(h.weapon.xp, h.weapon.xpToNext) * 100) / 100 : 1), 0));
   return (
-    <div className="weapon" role="img" aria-label={`Arma: ${name}, proficiência ${level}`}>
+    <div className={held ? 'weapon held' : 'weapon'} role="img" aria-label={held ? `${index + 1}: ${name}, na mão, proficiência ${level}` : `${index + 1}: outra arma`}>
       <Icon id={icon} />
-      <b>{level}</b>
-      <i style={{ transform: `scaleX(${share})` }} />
+      {held && <><b>{level}</b><i style={{ transform: `scaleX(${share})` }} /></>}
+      <kbd>{index + 1}</kbd>
     </div>
   );
 }

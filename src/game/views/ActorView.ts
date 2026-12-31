@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { CharacterManifest, WeaponLook } from '../../shared/types';
+import type { CharacterManifest, WeaponId } from '../../shared/types';
 import type { Effects } from '../effects/Effects';
 import type { Actor } from '../../sim/types';
 import type { EnemyDef } from '../../data/schema';
@@ -32,7 +32,7 @@ export class ActorView {
   x = 0;
   y = 0;
 
-  constructor(scene: Phaser.Scene, readonly actor: Actor, private readonly m: CharacterManifest, private readonly targeted: () => boolean, private readonly weaponId: () => WeaponLook, private readonly fx: Effects, def: EnemyDef | null = null) {
+  constructor(scene: Phaser.Scene, readonly actor: Actor, private readonly m: CharacterManifest, private readonly targeted: () => boolean, private readonly weaponId: () => WeaponId, private readonly fx: Effects, def: EnemyDef | null = null) {
     const { x, y } = actor.pos;
     this.size = def?.look?.scale ?? 1; this.tint = def?.look?.tint ?? null;
     const title = def && def.rank === 'elite' ? `${actor.level}  ${def.name}` : `${actor.level}`;

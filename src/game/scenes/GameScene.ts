@@ -8,7 +8,7 @@ import type { SimEvent } from '../../sim/types';
 import { RARITY_COLOR } from '../../shared/rarity';
 import { POTIONS, STACKS } from '../../data/items/bases';
 import { newHero } from '../../sim/progression/hero';
-import { baseOf, itemName, lookOf } from '../../sim/items/item';
+import { baseOf, itemName } from '../../sim/items/item';
 import { useUi, type ArsenalView, type HeroRequest, type HudState, type Panel, type SkillSlot } from '../../ui/store';
 import { AutoSave } from '../AutoSave';
 import { buildHeroView } from '../heroView';
@@ -24,6 +24,7 @@ import { WorldView } from '../world/WorldView';
 import { heroId, mapKey } from './PreloadScene';
 import { PeopleView } from '../views/PeopleView';
 import { documentView, journalView, mapViews, questView, talkView } from '../worldViews';
+import { PERKS, WEAPON_MASTER } from '../../data/balance/ascension';
 import { QUESTS } from '../../data/world/quests';
 import { DOCUMENTS } from '../../data/world/documents';
 import { isMap } from '../../data/world/maps';
@@ -37,6 +38,7 @@ const SLOT_KEYS = ['Q', 'E', 'R', 'F'] as const;
 
 /** Mais longe do que isto, a barra do chefe some da tela. */
 const BOSS_BAR_RANGE = 950;
+const HEAVY = new Set(['smash', 'ironSpin', 'breaker', 'spearWheel']);
 
 export class GameScene extends Phaser.Scene {
   sim!: World;
@@ -176,7 +178,7 @@ export class GameScene extends Phaser.Scene {
   private addActor(id: number): void {
     const a = id === this.sim.player.id ? this.sim.player : this.sim.enemies.get(id)?.actor;
     if (!a || this.actors.has(id)) return;
-    this.actors.set(id, new ActorView(this, a, getManifest(this, a.kind === 'player' ? heroId() : a.sprite), () => this.sim.controller.targeting.current === a, () => { const g = a.kind === 'player' ? this.sim.inventory.gear[this.sim.arsenal.current] : null; return (g && lookOf(g)) ?? this.sim.arsenal.current; }, this.fx, this.sim.enemies.get(id)?.def ?? null));
+    this.actors.set(id, new ActorView(this, a, getManifest(this, a.kind === 'player' ? heroId() : a.sprite), () => this.sim.controller.targeting.current === a, () => this.sim.arsenal.current, this.fx, this.sim.enemies.get(id)?.def ?? null));
   }
 
   private onEvent(e: SimEvent): void {
@@ -192,6 +194,8 @@ export class GameScene extends Phaser.Scene {
         const kind = a.action.def.effect.kind;
         if (kind === 'arc' || kind === 'line') this.sfx.play(a.kind === 'enemy' || a.action.def.clip === 'thrust' ? 'heavySwing' : 'swing');
         if (Math.abs(a.action.def.lunge) > 60) this.fx.puff(a.pos.x, a.pos.y, 7);
+        if (HEAVY.has(a.action.def.fx ?? '')) { this.shake(0.55); this.sfx.play('impact'); }
+        if (a.action.def.fx === 'colossus' || a.action.def.fx === 'dragon') { this.shake(0.9); this.sfx.play('meteor'); }
         if (a.action.def.fx === 'quake') { this.shake(0.8); this.sfx.play('meteor'); }
         if (a.action.def.fx === 'rupture' || a.action.def.fx === 'execution') { this.shake(0.6); this.sfx.play('impact'); }
         break;
@@ -212,7 +216,7 @@ export class GameScene extends Phaser.Scene {
         break;
       case 'evade': this.fx.text(e.pos, 'Esquivou', '#cfe6c4'); break;
       case 'dodge': this.fx.puff(sim.player.pos.x, sim.player.pos.y, 9); this.sfx.play('dodge'); break;
-      case 'projectileSpawn': { const p = sim.projectiles.get(e.id); if (p) this.fx.boltSpawn(p); this.sfx.play(p?.visual.toLowerCase().includes('arrow') ? 'bow' : p?.visual === 'lightning' ? 'thunder' : 'cast'); break; }
+      case 'projectileSpawn': { const p = sim.projectiles.get(e.id); if (p) this.fx.boltSpawn(p); this.sfx.play(p && /arrow|quarrel|shard|ricochet|ballista|knife|net|javelin/i.test(p.visual) ? 'bow' : p?.visual === 'hammer' ? 'heavySwing' : p?.visual === 'shockwave' ? 'impact' : p?.visual === 'lightning' ? 'thunder' : 'cast'); break; }
       case 'projectileEnd': this.fx.boltEnd(e.id, e.pos, e.reason); if (e.reason === 'hit' || e.reason === 'wall') this.sfx.play('impact'); break;
       case 'death':
         this.fx.puff(e.pos.x, e.pos.y, 14); this.sfx.play('death');
@@ -234,11 +238,29 @@ export class GameScene extends Phaser.Scene {
         else if (visual === 'nova') { this.shake(0.3); this.sfx.play('ice'); }
         else if (visual === 'storm') { this.shake(0.14); this.sfx.play('thunder'); }
         else if (visual === 'arrowRain') this.sfx.play('bow');
+        else if (visual === 'slam') { this.shake(0.8); this.sfx.play('meteor'); }
+        else if (visual === 'bomb') { this.shake(0.6); this.sfx.play('meteor'); }
+        else if (visual === 'spire' || visual === 'tremor') { this.shake(visual === 'spire' ? 0.4 : 0.25); this.sfx.play('impact'); }
+        else if (visual === 'spikes') this.sfx.play('heavySwing');
+        else if (visual === 'grasp' || visual === 'curse' || visual === 'vortex') this.sfx.play('blink');
         else if (visual === 'trap') { this.shake(0.3); this.sfx.play('counter'); }
         break;
       }
       case 'areaEnd': this.fx.areaEnd(e.id); break;
       case 'burn': this.fx.burn(e.pos); if (settings.damageNumbers) this.fx.text(e.pos, `${e.amount}`, '#ffab5e'); break;
+      case 'bite':
+        if (e.kind !== 'bleed') { this.fx.bite(e.kind, e.pos); this.sfx.play('hit'); }
+        if (settings.damageNumbers) this.fx.text(e.pos, `${e.amount}`, e.kind === 'thorns' ? '#e9d9a8' : '#ff7a6a', e.kind === 'rend');
+        break;
+      case 'beam': this.fx.beam(e.visual, e.from, e.to); this.sfx.play(e.visual === 'turret' ? 'bow' : 'cast'); break;
+      case 'buff': { const d = Object.values(sim.data.weapons).flatMap((w) => w.skills).find((s) => s.action.id === e.id)?.action.effect; this.fx.aura(e.id, d?.kind === 'buff' ? d.visual : '', e.on, sim.player); if (e.on) this.sfx.play('levelUp'); break; }
+      case 'ascend': {
+        const perk = PERKS[e.ascension - 1];
+        this.keeper?.mark(); useUi.getState().setPanel(null);
+        useUi.getState().notify(`Ascensão ${e.ascension}`, perk ? `${perk.name}: ${perk.text}` : '');
+        this.fx.levelUp(sim.player); this.fx.blast('fireball', sim.player.pos, 170); this.shake(1); this.sfx.play('levelUp');
+        break;
+      }
       case 'blink': this.fx.blink(e.from, e.to); this.sfx.play('blink'); break;
       case 'shield': if (e.on) this.sfx.play('blink'); else this.fx.counter(sim.player.pos, -Math.PI / 2); break;
       case 'weapon': this.fx.puff(sim.player.pos.x, sim.player.pos.y, 4); this.sfx.play('swing'); break;
@@ -322,6 +344,8 @@ export class GameScene extends Phaser.Scene {
     const w = this.sim;
     switch (r.type) {
       case 'skill': w.arsenal.equip(r.weapon, r.slot, r.skillId); break;
+      case 'quick': w.setQuick(r.key, r.weapon); this.sfx.play('swing'); break;
+      case 'ascend': w.ascend(); break;
       case 'equip': if (w.equipItem(r.uid, r.slot)) this.sfx.play('pickup'); else this.sfx.play('denied'); break;
       case 'unequip': if (w.unequipItem(r.slot)) this.sfx.play('pickup'); else this.sfx.play('denied'); break;
       case 'dismantle': { let coins = 0; for (const uid of r.uids) coins += w.inventory.dismantle(uid); this.sfx.play(coins > 0 ? 'coin' : 'denied'); break; }
@@ -375,13 +399,15 @@ export class GameScene extends Phaser.Scene {
       const d = w.arsenal.equipped(i);
       return {
         key: SLOT_KEYS[i], id: d?.id ?? null, name: d?.name ?? 'Vazia', description: d?.description ?? 'Suba a proficiência da arma para liberar.',
-        icon: d?.icon ?? 'lock', manaCost: d?.manaCost ?? 0, cooldownMs: d?.cooldownMs ?? 0, cooldownLeftMs: d ? w.arsenal.cooldownOf(d.id) : 0,
+        icon: d?.icon ?? 'lock', manaCost: d ? w.costOf(d) : 0, cooldownMs: d?.cooldownMs ?? 0, cooldownLeftMs: d ? w.arsenal.cooldownOf(d.id) : 0,
         waiting: !!d?.needsBlock && c.afterBlockMs <= 0,
       };
     });
     const effects: HudState['effects'] = [];
     if (c.counterBuffMs > 0) effects.push({ id: 'counter', name: 'Contra-ataque pronto', icon: 'counter', leftMs: c.counterBuffMs, totalMs: w.data.player.block.counterBuffMs, harmful: false });
     if (w.shield) effects.push({ id: 'barrier', name: `Barreira: ${Math.ceil(w.shield.left)}`, icon: 'barrier', leftMs: w.shield.leftMs, totalMs: w.shield.totalMs, harmful: false });
+    for (const [id, b] of w.buffs) effects.push({ id, name: b.def.name, icon: b.def.icon, leftMs: b.leftMs, totalMs: b.totalMs, harmful: false });
+    if (w.masterMs > 0) effects.push({ id: 'master', name: 'Mestre de Armas', icon: 'cross', leftMs: w.masterMs, totalMs: WEAPON_MASTER.windowMs, harmful: false });
     const held = w.arsenal.weapon, arm = w.inventory.gear[w.arsenal.current], prof = w.arsenal.proficiency[w.arsenal.current], next = proficiencyToNext(prof.level);
     useUi.setState({
       fps: Math.round(this.game.loop.actualFps),
@@ -389,7 +415,7 @@ export class GameScene extends Phaser.Scene {
         hp: Math.ceil(p.hp), maxHp: p.maxHp, mana: Math.floor(w.mana), maxMana: w.maxMana, level: p.level, xp: w.xp, xpToNext: w.xpToNext,
         ascension: w.hero.ascension, coins: w.inventory.coins, freePoints: w.freePoints,
         potions: POTIONS.map((id, i) => ({ id, key: String(4 + i), name: STACKS[id]?.name ?? id, icon: id, amount: w.inventory.stacks[id] ?? 0, leftMs: w.potionLeftMs(id), totalMs: STACKS[id]?.potion?.cooldownMs ?? 1 })),
-        weapon: { id: held.id, name: arm ? itemName(arm) : held.title, icon: arm ? baseOf(arm).icon : held.icon, level: prof.level, xp: prof.xp, xpToNext: Number.isFinite(next) ? next : 0 }, skills, effects, kills: w.kills, mapName: w.map.name,
+        weapon: { id: held.id, name: arm ? itemName(arm) : held.title, icon: arm ? baseOf(arm).icon : held.icon, level: prof.level, xp: prof.xp, xpToNext: Number.isFinite(next) ? next : 0 }, arms: w.arsenal.quick.map((id) => ({ id, icon: w.data.weapons[id].icon, held: id === w.arsenal.current })), skills, effects, kills: w.kills, mapName: w.map.name,
         boss: this.bossBar(), focus: this.focusText(),
         tracker: [...w.quests.active.keys()].flatMap((id) => { const q = QUESTS[id]; if (!q) return []; const v = questView(w, q); return [{ id, title: v.title, ready: v.stage === 'ready' ? `Fale com ${v.receiver}` : null, goals: v.goals }]; }).slice(0, 4),
       },

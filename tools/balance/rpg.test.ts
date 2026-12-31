@@ -2,11 +2,12 @@
 import { writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createGameData } from '../../src/data';
+import { ASCENSION } from '../../src/data/balance/ascension';
 import { ITEM_GROWTH, RARITY } from '../../src/data/balance/items';
 import { ATTRIBUTES, ITEM_KINDS, RARITIES, SLOTS, type RarityId, type SlotId } from '../../src/shared/types';
 import { Rng } from '../../src/shared/rng';
 import { Inventory, type Gear } from '../../src/sim/items/Inventory';
-import { baseOf, mainOf, rollItem } from '../../src/sim/items/item';
+import { baseOf, isWeapon, mainOf, rollItem } from '../../src/sim/items/item';
 import { rollLoot } from '../../src/sim/items/loot';
 import { derive, freePoints, newHero, zeroAttributes, type HeroStats } from '../../src/sim/progression/hero';
 import { REFERENCE_KILLS_PER_MINUTE } from '../../src/data/balance/progression';
@@ -41,6 +42,18 @@ describe('progressão', () => {
     out.push('');
   });
 
+  it('ascensão ajuda sem dispensar o começo', () => {
+    out.push('## Força por ascensão', '', 'Mesmo nível, mesmas peças comuns daquele nível; sem ascensão = 1,00. A experiência a mais encurta o caminho até o 100.', '', '| Ascensão | Nível 1 | Nível 20 | Nível 60 | Nível 100 | Horas até o 100 |', '| --- | --- | --- | --- | --- | --- |');
+    let hours = 0; for (let l = 1; l < 100; l++) hours += minutesForLevel(l) / 60;
+    const at = (asc: number, l: number) => { const p = points(l); for (const a of ATTRIBUTES) p[a] += asc * ASCENSION.attributes; return strength(derive(pd, l, p, setOf('common', l, new Rng(7)), 'sword'), l); };
+    for (let asc = 0; asc <= ASCENSION.max; asc++) {
+      const row = [1, 20, 60, 100].map((l) => at(asc, l) / at(0, l));
+      out.push(`| ${asc} | ${row.map((v) => pt(v, 2)).join(' | ')} | ${pt(hours / (1 + ASCENSION.xp * asc), 0)} |`);
+      for (const v of row) { expect(v).toBeLessThan(1.25); if (asc) expect(v).toBeGreaterThan(1); }
+    }
+    out.push('');
+  });
+
   it('item fraco não supera um muito mais alto', () => {
     const rng = new Rng(3);
     for (const kind of ITEM_KINDS) for (const l of [1, 20, 50, 80]) {
@@ -48,7 +61,7 @@ describe('progressão', () => {
       let worst = Infinity; for (let i = 0; i < 300; i++) worst = Math.min(worst, mainOf(rollItem(rng, 0, kind, l + 8, 'common')).value);
       expect(worst, `${kind} ${l}`).toBeGreaterThan(best);
     }
-    const slots = SLOTS.filter((s) => s !== 'bow' && s !== 'staff');
+    const slots = SLOTS.filter((s) => s === 'sword' || !isWeapon(kindOfSlot(s)));
     for (const l of [5, 20, 60]) for (let i = 0; i < 50; i++) {
       const old = derive(pd, l + 20, points(l + 20), setOf('legendary', l, rng), 'sword'), now = derive(pd, l + 20, points(l + 20), setOf('common', l + 20, rng), 'sword');
       expect(strength(now, l + 20), `conjunto ${l} (${slots.length} peças)`).toBeGreaterThan(strength(old, l + 20));

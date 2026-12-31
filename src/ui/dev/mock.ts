@@ -11,6 +11,7 @@ const skill = (key: SkillSlot['key'], rest: Partial<SkillSlot> = {}): SkillSlot 
 const sampleHud = (): HudState => ({
   hp: 96, maxHp: 120, mana: 44, maxMana: 60, level: 7, xp: 1340, xpToNext: 2100, ascension: 2, coins: 1284, kills: 23,
   weapon: { id: 'sword', name: 'Espada de recruta', icon: 'sword', level: 4, xp: 60, xpToNext: 137 },
+  arms: [{ id: 'sword', icon: 'sword', held: true }, { id: 'hammer', icon: 'hammer', held: false }, { id: 'bow', icon: 'bow', held: false }],
   freePoints: 3, potions: [{ id: 'potion-health', key: '4', name: 'Poção de vida', icon: 'potion-health', amount: 3, leftMs: 0, totalMs: 15000 }, { id: 'potion-mana', key: '5', name: 'Poção de mana', icon: 'potion-mana', amount: 0, leftMs: 0, totalMs: 15000 }],
   mapName: 'Vale de Greenfall', boss: null, focus: 'Falar com Maeve', tracker: [{ id: 'q', title: 'Água turva', ready: null, goals: [{ text: 'Geleias de musgo derrotadas', have: 2, need: 6, done: false }] }],
   skills: [

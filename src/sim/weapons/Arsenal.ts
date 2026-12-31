@@ -1,4 +1,4 @@
-import { WEAPON_IDS, type WeaponId } from '../../shared/types';
+import { WEAPON_IDS, type QuickSlots, type WeaponId } from '../../shared/types';
 import type { ActionDef, WeaponDef } from '../../data/schema';
 import type { GameData } from '../../data';
 import { PROFICIENCY } from '../../data/balance/progression';
@@ -13,13 +13,15 @@ export interface Proficiency { level: number; xp: number }
 /** Armas do jogador: qual está na mão, a proficiência de cada uma e as quatro habilidades escolhidas por arma. */
 export class Arsenal {
   current: WeaponId;
+  readonly quick: QuickSlots;
   readonly proficiency: Record<WeaponId, Proficiency>;
   readonly loadouts: Record<WeaponId, Loadout>;
   /** Por habilidade, e não por tecla: trocar de arma ou de lugar não zera a recarga. */
   private readonly cooldowns = new Map<string, number>();
 
-  constructor(private readonly data: GameData, start: Pick<HeroState, 'weapon' | 'proficiency' | 'loadouts'>, private readonly emit: (e: SimEvent) => void) {
+  constructor(private readonly data: GameData, start: Pick<HeroState, 'weapon' | 'quick' | 'proficiency' | 'loadouts'>, private readonly emit: (e: SimEvent) => void) {
     this.current = start.weapon;
+    this.quick = [...start.quick];
     this.proficiency = structuredClone(start.proficiency);
     this.loadouts = structuredClone(start.loadouts);
     for (const id of WEAPON_IDS) this.fill(id);
@@ -43,6 +45,14 @@ export class Arsenal {
     if (from >= 0) l[from] = l[slot];
     l[slot] = skillId;
     return true;
+  }
+
+  /** Põe a arma numa das três teclas. Se ela já estava em outra, as duas trocam. A mão nunca fica com uma arma fora das teclas. */
+  setQuick(key: 0 | 1 | 2, id: WeaponId): void {
+    const from = this.quick.indexOf(id);
+    if (from >= 0) this.quick[from] = this.quick[key];
+    this.quick[key] = id;
+    if (!this.quick.includes(this.current)) this.switchTo(id);
   }
 
   switchTo(id: WeaponId): boolean {

@@ -10,7 +10,7 @@ import type { World } from '../sim/world/World';
 import type { DocumentView, JournalView, MapPin, MapView, QuestView, ShopView, TalkView } from '../ui/store';
 import { itemViewer, stackView } from './heroView';
 
-const KIND: Record<string, string> = { sword: 'uma espada', bow: 'um arco', staff: 'um cajado', helmet: 'um elmo', chest: 'uma peça de peito', gloves: 'luvas', pants: 'calças', boots: 'botas', ring: 'um anel', amulet: 'um amuleto' };
+const KIND: Record<string, string> = { sword: 'uma espada', dagger: 'um par de adagas', hammer: 'um martelo', spear: 'uma lança', bow: 'um arco', crossbow: 'uma besta', staff: 'um cajado', book: 'um livro mágico', helmet: 'um elmo', chest: 'uma peça de peito', gloves: 'luvas', pants: 'calças', boots: 'botas', ring: 'um anel', amulet: 'um amuleto' };
 const SMITH_BUYS = ['leather', 'wolf-pelt', 'boar-tusk', 'bandit-seal', 'goblin-ear', 'oath-shard'], APOTHECARY_BUYS = ['slime-gel', 'goblin-ear'];
 const npcName = (id: string) => NPCS[id]?.name ?? id;
 

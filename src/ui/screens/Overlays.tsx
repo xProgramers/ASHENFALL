@@ -64,7 +64,7 @@ function Controls({ onBack }: { onBack(): void }) {
         {skills.map((s) => (
           <Row key={s.key} keys={<Key>{s.key}</Key>}>{s.name}{s.description && <small>{s.description}</small>}</Row>
         ))}
-        <Row keys={<><Key>1</Key><Key>2</Key><Key>3</Key></>}>Trocar de arma: espada, arco e cajado</Row>
+        <Row keys={<><Key>1</Key><Key>2</Key><Key>3</Key></>}>Trocar entre as três armas escolhidas na mochila</Row>
         <Row keys={<><Key>4</Key><Key>5</Key></>}>Beber poção de vida ou de mana</Row>
         <Row keys={<Key>I</Key>}>Mochila e equipamento<small>O que cai dos inimigos é recolhido ao passar perto.</small></Row>
         <Row keys={<Key>C</Key>}>Atributos</Row>

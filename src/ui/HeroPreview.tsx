@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { CharacterManifest, ClassId, ClipId, ClipMeta, Dir8, Gender, WeaponLook } from '../shared/types';
+import type { CharacterManifest, ClassId, ClipId, ClipMeta, Dir8, Gender, WeaponId } from '../shared/types';
 import { DIRS } from '../shared/types';
 import { Icon } from './icons';
 import { useReducedMotion } from './useReducedMotion';
@@ -7,7 +7,7 @@ import { useReducedMotion } from './useReducedMotion';
 interface Rect { x: number; y: number; w: number; h: number }
 interface AtlasFrame { frame: Rect; rotated?: boolean; spriteSourceSize?: Rect }
 interface Layer { image: HTMLImageElement; frames: Record<string, AtlasFrame> }
-interface Hero { manifest: CharacterManifest; idle: ClipMeta; layers: Layer[]; weapons: Partial<Record<WeaponLook, Layer>> }
+interface Hero { manifest: CharacterManifest; idle: ClipMeta; layers: Layer[]; weapons: Partial<Record<WeaponId, Layer>> }
 
 const FOLDER = 'assets/characters/';
 const resolve = (path: string) => (path.startsWith(FOLDER) ? path : FOLDER + path.replace(/^\.?\//, ''));
@@ -33,7 +33,7 @@ async function loadHero(gender: Gender): Promise<Hero> {
   layers.push(await loadLayer(manifest.body));
   // A arma é um extra: se faltar, o corpo ainda aparece.
   const weapons: Hero['weapons'] = {};
-  await Promise.all(Object.entries(manifest.weapons ?? {}).map(([id, l]) => loadLayer(l).then((layer) => { weapons[id as WeaponLook] = layer; }, () => undefined)));
+  await Promise.all(Object.entries(manifest.weapons ?? {}).map(([id, l]) => loadLayer(l).then((layer) => { weapons[id as WeaponId] = layer; }, () => undefined)));
   return { manifest, idle, layers, weapons };
 }
 
@@ -43,9 +43,9 @@ const facing: Record<Dir8, string> = {
   N: 'de costas', NE: 'de costas, virado para a direita', E: 'de lado, para a direita', SE: 'de frente, virado para a direita',
 };
 
-const WEAPON_NAME: Record<WeaponLook, string> = { sword: 'espada', dagger: 'par de adagas', bow: 'arco', staff: 'cajado' };
+const WEAPON_NAME: Record<WeaponId, string> = { sword: 'espada', dagger: 'par de adagas', hammer: 'martelo', spear: 'lança', bow: 'arco', crossbow: 'besta', staff: 'cajado', book: 'livro mágico' };
 
-function drawHero(ctx: CanvasRenderingContext2D, hero: Hero, weapon: WeaponLook, clip: ClipId, dir: Dir8, index: number): void {
+function drawHero(ctx: CanvasRenderingContext2D, hero: Hero, weapon: WeaponId, clip: ClipId, dir: Dir8, index: number): void {
   const size = hero.manifest.frameSize;
   const source = mirrored[dir] ?? dir;
   const name = `${clip}/${source}/${String(index).padStart(2, '0')}`;
@@ -71,10 +71,10 @@ function drawHero(ctx: CanvasRenderingContext2D, hero: Hero, weapon: WeaponLook,
 }
 
 /** Arma, golpe de demonstração e lado em que ela melhor se vê. O arco, parado na mão, some de perfil: o arqueiro espera mirando. */
-interface Show { look: WeaponLook; clip: ClipId; from: Dir8; aimFrame?: number }
+interface Show { look: WeaponId; clip: ClipId; from: Dir8; aimFrame?: number }
 const SHOW: Record<ClassId, Show> = {
   warrior: { look: 'sword', clip: 'attack1', from: 'SE' },
-  rogue: { look: 'dagger', clip: 'attack2', from: 'SE' },
+  rogue: { look: 'dagger', clip: 'dagger2', from: 'SE' },
   archer: { look: 'bow', clip: 'shoot', from: 'E', aimFrame: 3 },
   mage: { look: 'staff', clip: 'staff2', from: 'SE' },
 };

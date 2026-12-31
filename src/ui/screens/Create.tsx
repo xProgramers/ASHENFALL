@@ -94,7 +94,7 @@ export function Create() {
         </fieldset>
 
         <p className="notice">
-          Todos levam espada, arco e cajado e trocam com 1, 2 e 3. Por enquanto as adagas usam os golpes da espada; os golpes próprios chegam com as outras armas.
+          São oito tipos de arma. Você leva três nas teclas 1, 2 e 3 e escolhe quais na mochila.
         </p>
 
         <div className="form-actions">

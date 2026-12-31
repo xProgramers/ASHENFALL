@@ -46,15 +46,62 @@ def adagas(sk, c):
         p.V = o * (-1, 1, 1) + (p.V - o) * (2.0, 1.12, 1.75); p.ossos = tuple('maoL' if b == 'maoR' else b for b in p.ossos); p.nome += '_e'; es.append(p)
     return dr + es
 
-ARMAS = dict(arco=arco, cajado=cajado, adagas=adagas)
-PASTA = dict(espada='sword', arco='bow', cajado='staff', adagas='dagger')
-# clipes de cada arma; os novos ('shoot', 'staff1', 'staff2') só existem com a arma deles
+def martelo(sk, c):
+    """cabo longo e cabeça de forja: o peso fica todo na ponta"""
+    o, P = _local(sk); H = hexc
+    cabo = esculpe('cabo_m', lambda p: cone(p, P(0, 22, 0), P(0, -50, 0), 2.7, 2.7), P(-6, -54, -6), P(6, 26, 6), .7, H('#7a4a2c'), 'maoR', .2, 'cabo_m')
+    cabo.pinta(lambda V, C: mix(C, H('#3a2620'), ss(9, 7.5, np.abs(V[:, 1] - o[1])))); cabo.pinta(lambda V, C: mix(C, H('#c9983c'), ss(18, 19.5, V[:, 1] - o[1])))
+    cabeca = esculpe('cabeca_m', lambda p: sune(1.2, caixa(p, P(0, -50, 0), (8.6, 9.5, 15.5), 2.0), caixa(p, P(0, -50, 14.5), (10.2, 11, 3.6), 1.4), caixa(p, P(0, -50, -14.5), (10.2, 11, 3.6), 1.4)), P(-13, -64, -21), P(13, -36, 21), .8, H('#8d9bb0'), 'maoR', .8, 'cabeca_m')
+    cabeca.pinta(lambda V, C: mix(C, H('#d9a63f'), ss(3.4, 2.6, np.abs(V[:, 2] - o[2])))); cabeca.pinta(lambda V, C: mix(C, H('#dfe9f2'), ss(17, 17.8, np.abs(V[:, 2] - o[2]))))
+    return [cabo, cabeca]
+
+def lanca(sk, c):
+    o, P = _local(sk); H = hexc
+    haste = esculpe('haste_l', lambda p: cone(p, P(0, 58, 0), P(0, -44, 0), 2.3, 2.6), P(-6, -48, -6), P(6, 62, 6), .7, H('#a06a3c'), 'maoR', .2, 'haste_l')
+    haste.pinta(lambda V, C: mix(C, H('#5a3222'), ss(9, 7.5, np.abs(V[:, 1] - o[1])))); haste.pinta(lambda V, C: mix(C, H('#c9d6e0'), ss(52, 54, V[:, 1] - o[1])))
+    def folha(p):
+        y = -(p[..., 1] - o[1]) - 42; w = 7.6 * np.clip(y / 7, 0, 1) ** .7 * np.clip((25 - y) / 19, 0, 1) ** .8
+        d = (np.abs(p[..., 0] - o[0]) * 1.7 + np.abs(p[..., 2] - o[2]) - w) * .5; return np.maximum(d, np.maximum(-y, y - 25))
+    ponta = esculpe('ponta_l', folha, P(-7, -69, -10), P(7, -40, 10), .6, H('#cfdce6'), 'maoR', 1.0, 'ponta_l')
+    ponta.pinta(lambda V, C: mix(C, C * v(.62, .70, .84), ss(1.6, .7, np.abs(V[:, 2] - o[2]))))
+    fita = esculpe('fita_l', lambda p: sune(1, esfera(p, P(0, -41, 0), 4.6), mecha(p, P(0, -40, 2), P(3, -33, 9), P(1, -24, 11), 3.0, 1.0), mecha(p, P(0, -40, -2), P(-3, -34, -8), P(-1, -27, -11), 2.8, 1.0)), P(-9, -48, -16), P(9, -18, 16), .7, H('#b83a34'), 'maoR', .1, 'fita_l')
+    return [haste, ponta, fita]
+
+def besta(sk, c):
+    """coronha na linha do antebraço, arco deitado na frente, virote no trilho"""
+    o, P = _local(sk); H = hexc
+    cor = esculpe('coronha', lambda p: sune(2, caixa(p, P(0, -14, 3), (3.4, 25, 3.2), 1.4), caixa(p, P(0, 17, 1), (3.4, 9, 6.2), 2)), P(-8, -44, -9), P(8, 30, 12), .7, H('#8a5230'), 'maoR', .25, 'coronha')
+    cor.pinta(lambda V, C: mix(C, H('#d0a04a'), ss(2.2, 1.4, np.abs(V[:, 1] - o[1] + 24)) + ss(2.2, 1.4, np.abs(V[:, 1] - o[1] - 9))))
+    curva = lambda x: -36 + 13 * (abs(x) / 27) ** 1.8; xs = np.linspace(-27, 27, 13)
+    aro = esculpe('aro_b', lambda p: une(*[cone(p, P(a, curva(a), 5), P(b, curva(b), 5), 3.6 - 1.4 * abs(a) / 27, 3.6 - 1.4 * abs(b) / 27) for a, b in zip(xs, xs[1:])]), P(-32, -44, 0), P(32, -18, 11), .7, H('#7f8da3'), 'maoR', .8, 'aro_b')
+    corda = esculpe('corda_b', lambda p: une(cone(p, P(-27, curva(27), 6), P(0, -8, 7), 1.1, 1.1), cone(p, P(27, curva(27), 6), P(0, -8, 7), 1.1, 1.1)), P(-30, -27, 3), P(30, -4, 11), .7, H('#efe6cf'), 'maoR', .4, 'corda_b')
+    vir = esculpe('virote', lambda p: une(cone(p, P(0, -6, 8), P(0, -44, 8), 1.5, 1.5), cone(p, P(0, -42, 8), P(0, -54, 8), 3.6, .5)), P(-6, -57, 3), P(6, -3, 13), .6, H('#dfe8ee'), 'maoR', .6, 'virote')
+    return [cor, aro, corda, vir]
+
+def livro(sk, c):
+    """aberto na palma, páginas para cima"""
+    o, P = _local(sk); H = hexc
+    def dobra(p): q = p.copy(); q[..., 2] = q[..., 2] - .30 * np.abs(p[..., 0] - o[0]); return q
+    capa = esculpe('capa_l', lambda p: caixa(dobra(p), P(0, -9, 2), (21, 16, 1.7), 1.2) * .85, P(-26, -29, -3), P(26, 11, 15), .8, H('#5b2f8f'), 'maoR', .3, 'capa_l')
+    capa.pinta(lambda V, C: mix(C, H('#e2b04a'), ss(17.5, 18.6, np.abs(V[:, 0] - o[0])) * ss(10.5, 11.6, np.abs(V[:, 1] - o[1] + 9))))
+    pag = esculpe('paginas', lambda p: np.maximum(caixa(dobra(p), P(0, -9, 5), (18.5, 13.6, 2.4), 1.0) * .85, .9 - np.abs(p[..., 0] - o[0])), P(-24, -26, 0), P(24, 8, 17), .7, H('#f4ead0'), 'maoR', .3, 'paginas')
+    pag.pinta(lambda V, C: mix(C, H('#8a5ad0'), .8 * ss(.9, .4, np.abs(np.mod(V[:, 1] - o[1], 5.5) - 2.7)) * (np.abs(np.abs(V[:, 0] - o[0]) - 9.5) < 6.2) * (V[:, 2] - o[2] > 5)))
+    return [capa, pag]
+
+ARMAS = dict(arco=arco, cajado=cajado, adagas=adagas, martelo=martelo, lanca=lanca, besta=besta, livro=livro)
+PASTA = dict(espada='sword', arco='bow', cajado='staff', adagas='dagger', martelo='hammer', besta='crossbow', lanca='spear', livro='book')
+# clipes de cada arma; os novos só existem com a arma deles
 COMUNS = ('idle', 'walk', 'run', 'cast', 'dodge', 'block', 'hit', 'death')
-CLIPES = dict(espada=COMUNS + ('attack1', 'attack2', 'thrust'), arco=COMUNS + ('shoot',), cajado=COMUNS + ('staff1', 'staff2'), adagas=COMUNS + ('attack1', 'attack2', 'thrust'))
-PROPRIOS = dict(espada=CLIPES['espada'], arco=('shoot',), cajado=('staff1', 'staff2'), adagas=())
+PROPRIOS = dict(espada=COMUNS + ('attack1', 'attack2', 'thrust'), arco=('shoot',), cajado=('staff1', 'staff2'), adagas=('dagger1', 'dagger2'), martelo=('hammer1', 'hammer2'), besta=('aim',), lanca=('spear1', 'spear2'), livro=('book1', 'book2'))
+CLIPES = {a: p if a == 'espada' else COMUNS + p for a, p in PROPRIOS.items()}
+CLIPES['adagas'] += ('attack1', 'attack2', 'thrust')     # as adagas também usam os três da espada
 # o punho gira conforme a arma; o braço, e portanto o desenho do corpo, não muda
 PUNHO = dict(arco=dict(idle=(48, 24), walk=(48, 26), run=(12, 22), cast=(40, 10)),
-             cajado=dict(idle=(35, 80), walk=(30, 74), run=(8, 34), cast=(35, 72), hit=(60, 60), block=(-66, 38)))
+             cajado=dict(idle=(35, 80), walk=(30, 74), run=(8, 34), cast=(35, 72), hit=(60, 60), block=(-66, 38)),
+             martelo=dict(idle=(150, 50), walk=(150, 52), run=(150, 34), cast=(120, 40), hit=(110, 40), block=(-66, 24)),
+             lanca=dict(idle=(35, 78), walk=(30, 72), run=(10, 16), cast=(35, 70), hit=(60, 60), block=(-66, 18)),
+             besta=dict(idle=(12, -14), walk=(12, -14), run=(14, -10), cast=(30, 0), hit=(40, 20), block=(-40, 24)),
+             livro=dict(idle=(14, 6), walk=(14, 4), run=(18, 8), cast=(30, 10), hit=(40, 20), block=(-20, 40)))
 
 def empunha(arma, clipe, q):
     g = PUNHO.get(arma, {}).get(clipe)

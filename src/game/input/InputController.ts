@@ -1,23 +1,23 @@
-import type { Vec2, WeaponId } from '../../shared/types';
+import type { Vec2 } from '../../shared/types';
 import type { Panel } from '../../ui/store';
 import { NO_COMMAND, type PlayerCommand } from '../../sim/types';
 
 export type GameAction =
   | 'up' | 'down' | 'left' | 'right' | 'skill1' | 'skill2' | 'skill3' | 'skill4' | 'dodge' | 'block' | 'attack' | 'target'
-  | 'sword' | 'bow' | 'staff' | 'potionHealth' | 'potionMana' | 'skills' | 'bag' | 'hero' | 'quests' | 'map' | 'interact' | 'menu' | 'tuning' | 'metrics';
+  | 'weapon1' | 'weapon2' | 'weapon3' | 'potionHealth' | 'potionMana' | 'skills' | 'bag' | 'hero' | 'quests' | 'map' | 'interact' | 'menu' | 'tuning' | 'metrics';
 
 /** Teclas por posição física (code), para funcionar em qualquer layout. Remapear = trocar esta tabela. */
 export const DEFAULT_BINDINGS: Record<GameAction, readonly string[]> = {
   up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   skill1: ['KeyQ'], skill2: ['KeyE'], skill3: ['KeyR'], skill4: ['KeyF'],
   dodge: ['ShiftLeft', 'ShiftRight'], block: ['Mouse2', 'Space'], attack: ['Mouse0'], target: ['Tab'],
-  sword: ['Digit1', 'Numpad1'], bow: ['Digit2', 'Numpad2'], staff: ['Digit3', 'Numpad3'], potionHealth: ['Digit4', 'Numpad4'], potionMana: ['Digit5', 'Numpad5'],
+  weapon1: ['Digit1', 'Numpad1'], weapon2: ['Digit2', 'Numpad2'], weapon3: ['Digit3', 'Numpad3'], potionHealth: ['Digit4', 'Numpad4'], potionMana: ['Digit5', 'Numpad5'],
   skills: ['KeyK'], bag: ['KeyI', 'KeyB'], hero: ['KeyC'],
   quests: ['KeyJ'], map: ['KeyM'], interact: ['KeyG'],
   menu: ['Escape'], tuning: ['F1'], metrics: ['F3'],
 };
 
-const WEAPONS: readonly WeaponId[] = ['sword', 'bow', 'staff'];
+const WEAPONS = ['weapon1', 'weapon2', 'weapon3'] as const;
 const SKILLS = ['skill1', 'skill2', 'skill3', 'skill4'] as const;
 
 export class InputController {
@@ -81,12 +81,13 @@ export class InputController {
     if (!this.enabled) { this.pressed.clear(); return { ...NO_COMMAND, aim }; }
     const axis = (neg: GameAction, pos: GameAction) => (this.isHeld(pos) ? 1 : 0) - (this.isHeld(neg) ? 1 : 0);
     const slot = SKILLS.findIndex((s) => this.pressed.has(s));
+    const arm = WEAPONS.findIndex((w) => this.pressed.has(w));
     const cmd: PlayerCommand = {
       move: { x: axis('left', 'right'), y: axis('up', 'down') }, aim,
       attack: this.isHeld('attack'), block: this.isHeld('block'),
       attackPressed: this.pressed.has('attack'), dodgePressed: this.pressed.has('dodge'), targetPressed: this.pressed.has('target'),
       skillPressed: slot < 0 ? null : (slot as 0 | 1 | 2 | 3),
-      weaponPressed: WEAPONS.find((w) => this.pressed.has(w)) ?? null,
+      weaponPressed: arm < 0 ? null : (arm as 0 | 1 | 2),
       potionPressed: this.pressed.has('potionHealth') ? 'potion-health' : this.pressed.has('potionMana') ? 'potion-mana' : null,
     };
     this.pressed.clear();

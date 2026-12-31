@@ -16,7 +16,7 @@ let dir = '';
 beforeEach(() => { dir = join(mkdtempSync(join(tmpdir(), 'ashenfall-teste-')), 'personagens'); });
 
 const ID = 'aaaa1111-teste';
-const file = (over: Partial<SaveFile> = {}): SaveFile => ({ app: 'ashenfall', format: FORMAT, id: ID, createdAt: 1, savedAt: 2, playMs: 3, character: { name: 'Íris do Vale', gender: 'female', classId: 'rogue' }, hero: newHero('sword', 'rogue'), ...over });
+const file = (over: Partial<SaveFile> = {}): SaveFile => ({ app: 'ashenfall', format: FORMAT, id: ID, createdAt: 1, savedAt: 2, playMs: 3, character: { name: 'Íris do Vale', gender: 'female', classId: 'rogue' }, hero: newHero('dagger', 'rogue'), ...over });
 const backend = (): SaveBackend => ({
   list: async () => files.list(dir), read: async (id) => files.read(dir, id), write: async (id, t) => files.write(dir, id, t), remove: async (id) => files.remove(dir, id), writeNow: (id, t) => files.write(dir, id, t),
 });
@@ -69,7 +69,38 @@ describe('formato', () => {
     const now = file({ hero: { ...newHero('bow', 'rogue'), level: 7, kills: 90 } });
     const old: Record<string, unknown> = { ...now.hero };
     for (const k of ['map', 'door', 'clock', 'quests', 'documents', 'places', 'returns', 'shop']) delete old[k];
-    expect(parseSave(JSON.stringify({ ...now, format: 1, hero: old }))).toEqual(now);
+    const back = parseSave(JSON.stringify({ ...now, format: 1, hero: old }));
+    expect(back.hero).toMatchObject({ level: 7, kills: 90, weapon: 'bow', map: now.hero.map, quests: now.hero.quests });
+  });
+
+  /** Como a versão 0.4.0 gravava: três armas, e as adagas no lugar da espada. */
+  const old040 = (base: string, weapon: string) => {
+    const f = file(), h = structuredClone(f.hero) as unknown as Record<string, unknown> & { inventory: { gear: Record<string, unknown>; nextUid: number } };
+    delete h.quick;
+    Object.assign(h, { weapon, level: 9, proficiency: { sword: { level: 12, xp: 5 }, bow: { level: 3, xp: 1 }, staff: { level: 1, xp: 0 } }, loadouts: { sword: ['sword.quick', null, null, null], bow: [null, null, null, null], staff: [null, null, null, null] } });
+    const piece = (uid: number, b: string) => ({ uid, base: b, rarity: 'rare', level: 9, main: 1, affixes: [] });
+    h.inventory = { ...h.inventory, gear: { sword: piece(1, base), bow: piece(2, 'bow-1'), staff: piece(3, 'staff-1') }, nextUid: 40 };
+    return parseSave(JSON.stringify({ ...f, format: 2, hero: h })).hero;
+  };
+  it('da 0.4.0: quem usava adagas segue com elas, com o que aprendeu, e ganha as outras armas', () => {
+    const h = old040('dagger-2', 'sword');
+    expect(h).toMatchObject({ weapon: 'dagger', quick: ['dagger', 'bow', 'staff'], level: 9 });
+    expect(h.inventory.gear.dagger).toMatchObject({ uid: 1, base: 'dagger-2', rarity: 'rare' });
+    expect(h.inventory.gear.sword).toMatchObject({ base: 'sword-1' });
+    expect([h.proficiency.dagger.level, h.proficiency.sword.level, h.proficiency.book.level]).toEqual([12, 12, 1]);
+    const uids = Object.values(h.inventory.gear).map((i) => i.uid);
+    expect(new Set(uids).size).toBe(8); expect(h.inventory.nextUid).toBeGreaterThan(Math.max(...uids));
+  });
+  it('da 0.4.0: quem usava espada não muda de arma', () => {
+    const h = old040('sword-2', 'bow');
+    expect(h).toMatchObject({ weapon: 'bow', quick: ['sword', 'bow', 'staff'], loadouts: { sword: ['sword.quick', null, null, null] } });
+    expect(h.inventory.gear.sword).toMatchObject({ uid: 1, base: 'sword-2' });
+    expect(h.proficiency.dagger.level).toBe(1);
+  });
+  it('recusa teclas repetidas ou uma arma na mão que não está nelas', () => {
+    const f = file();
+    f.hero.quick = ['sword', 'sword', 'bow']; expect(() => parseSave(writeSave(f))).toThrow();
+    f.hero.quick = ['dagger', 'staff', 'bow']; f.hero.weapon = 'book'; expect(() => parseSave(writeSave(f))).toThrow();
   });
 
   it('guarda missões, papéis, lugares e a vitrine', () => {

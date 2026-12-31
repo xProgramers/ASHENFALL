@@ -9,8 +9,9 @@ export function AttributesScreen() {
   const name = useUi((s) => s.character?.name ?? '');
   const request = useUi((s) => s.request);
   const [asking, setAsking] = useState(false);
+  const [rising, setRising] = useState(false);
   if (!view) return null;
-  const { freePoints: free } = view;
+  const { freePoints: free, ascension: rise } = view, next = rise.perks[rise.count];
 
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="hero-title" onKeyDown={(e) => menuKeyDown(e, true)}>
@@ -43,6 +44,18 @@ export function AttributesScreen() {
             <h3>{name}, nível {view.level}</h3>
             <dl>{view.stats.map((s) => <div key={s.label}><dt>{s.label}</dt><dd>{s.value}</dd></div>)}</dl>
             <p className="help">Valores com a arma que está na mão. Muitos pontos num atributo só passam a render menos.</p>
+          </section>
+          <section className="ascend" aria-label="Ascensão">
+            <h3>Ascensão {rise.count} de {rise.max}</h3>
+            <ol>{rise.perks.map((k, i) => <li key={k.name} className={i < rise.count ? 'lit' : undefined}><strong>{k.name}</strong><small>{k.text}</small></li>)}</ol>
+            {rising && next ? (
+              <div className="ask">
+                <p>Você volta ao nível 1, sem experiência e com os pontos de atributo por ganhar de novo. Ficam as peças, os materiais, as moedas, as missões, a proficiência e as habilidades. Para sempre: +{rise.attributes} em cada atributo, +{Math.round(rise.xp * 100)}% de experiência e {next.name}.</p>
+                <button type="button" className="action primary" autoFocus onClick={() => { request({ type: 'ascend' }); setRising(false); }}>Ascender agora</button>
+                <button type="button" className="action" onClick={() => setRising(false)}>Ainda não</button>
+              </div>
+            ) : rise.ready ? <button type="button" className="action primary" onClick={() => setRising(true)}>Ascender</button>
+              : <p className="help">{rise.count >= rise.max ? 'Você chegou à última ascensão.' : 'No nível 100 você pode recomeçar do nível 1, mais forte e com uma novidade a cada vez.'}</p>}
           </section>
         </div>
       </div>

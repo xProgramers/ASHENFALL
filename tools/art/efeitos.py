@@ -13,6 +13,7 @@ P = dict(
     raio=['#2a2a7c', '#3c5bd0', '#5b9cf5', '#9fd6ff', '#e0f6ff', '#ffffff'], arcano=['#35195e', '#6a2ba8', '#a04be0', '#cf86f7', '#f0c6ff', '#ffffff'],
     ouro=['#5a2c10', '#a8591a', '#e39a2b', '#ffce55', '#fff0a8', '#ffffff'], aco=['#3b4a6b', '#6d83ad', '#a3b9d9', '#d3e2f5', '#f3f8ff', '#ffffff'],
     vento=['#2f6b62', '#4f9f8c', '#83cdb2', '#b9ecd2', '#e6fff2', '#ffffff'], sangue=['#3d0d18', '#7d1722', '#bf2b2c', '#ee5a3f', '#ffa883', '#fff0e0'],
+    sombra=['#0f0a1c', '#241640', '#43276e', '#6c45a6', '#a583d8', '#e2d2ff'], fumo=['#23262e', '#3a3f4b', '#565d6c', '#7b8494', '#a5aebb', '#d0d6de'],
     terra=['#2c2119', '#4a3627', '#6d533a', '#937453', '#bb9c74', '#e0c9a0'])
 RNG = np.random.default_rng(7)
 def tecido(e):
@@ -221,6 +222,125 @@ def bolha(i, n):
 poe('barrier', [bolha(i, 10) for i in range(10)])
 def queimado(R): X, Y = grade(int(R * 2), int(R * 2 * CHAO)); r = np.hypot(X, Y / CHAO) / R + (rd(N2, X, Y) - .5) * .5; o = np.zeros((*X.shape, 4), np.uint8); o[r < .95] = rgb('#2a1a1890'); o[r < .72] = rgb('#1d1215c0'); o[(r < .72) & (np.abs(rd(N3, X, Y) - .5) < .05)] = rgb('#c43b17'); return o
 poe('scorch', [queimado(80)])
+
+# ---------- adagas, martelo, lança, besta e livro ----------
+TR = '#2b1d1c'
+def gira(im, graus, lado):
+    """gira em passos, com reamostragem por vizinho para não borrar"""
+    q = Image.new('RGBA', (lado, lado)); q.alpha_composite(im, ((lado - im.width) // 2, (lado - im.height) // 2)); g = q.resize((lado * 4, lado * 4), Image.NEAREST).rotate(-graus, Image.BICUBIC); o = np.asarray(g.resize((lado, lado), Image.NEAREST)).copy(); o[..., 3] = np.where(o[..., 3] > 127, 255, 0); return o
+def punhal():
+    im, d = tela(24, 11); d.polygon([(8, 2), (18, 3), (23, 5), (18, 7), (8, 8)], fill=rgb('#d3e2f5'), outline=rgb(TR)); d.line([(9, 6), (19, 6)], fill=rgb('#8ba0c4')); d.line([(7, 1), (7, 9)], fill=rgb('#e39a2b'), width=2); d.line([(1, 5), (6, 5)], fill=rgb(TR), width=4); d.line([(1, 5), (5, 5)], fill=rgb('#7a3b2c'), width=2); return im
+poe('knife', [punhal()])
+def marreta():
+    im, d = tela(42, 24); d.line([(2, 12), (28, 12)], fill=rgb(TR), width=5); d.line([(3, 12), (28, 12)], fill=rgb('#8a5a38'), width=3); d.rectangle([24, 2, 38, 21], fill=rgb('#8d9bb5'), outline=rgb(TR)); d.rectangle([25, 3, 37, 6], fill=rgb('#d3e2f5')); d.rectangle([25, 17, 37, 20], fill=rgb('#55627d')); d.line([(31, 3), (31, 20)], fill=rgb('#e39a2b'), width=2); return im
+poe('hammer', [gira(marreta(), k * 45, 46) for k in range(8)])
+def azagaia():
+    im, d = tela(74, 13); d.line([(2, 6), (56, 6)], fill=rgb(TR), width=4); d.line([(3, 6), (56, 6)], fill=rgb('#b07a45'), width=2); d.polygon([(52, 2), (60, 1), (73, 6), (60, 11), (52, 10), (56, 6)], fill=rgb('#d3e2f5'), outline=rgb(TR)); d.line([(57, 6), (70, 6)], fill=rgb('#ffffff')); d.line([(48, 4), (48, 8)], fill=rgb('#c43b2f'), width=3); return im
+poe('javelin', [sobre(feixe(110, 24, i, 6, 'aco'), azagaia(), 34, 6) for i in range(6)])
+def virote(w=28, h=11, pt='#c3cfdf', e=3):
+    im, d = tela(w, h); m = h // 2; d.line([(3, m), (w - 8, m)], fill=rgb(TR), width=e + 2); d.line([(3, m), (w - 8, m)], fill=rgb('#8f6238'), width=e); d.polygon([(w - 11, m - 4), (w - 1, m), (w - 11, m + 4)], fill=rgb(pt), outline=rgb(TR)); d.polygon([(1, m - 4), (8, m - 1), (8, m + 1), (1, m + 4)], fill=rgb('#b5392f'), outline=rgb(TR)); return im
+poe('quarrel', [virote()]); poe('heavyQuarrel', [sobre(feixe(84, 26, i, 6, 'aco'), virote(36, 15, '#ffffff', 5), 46, 5) for i in range(6)]); poe('ricochet', [sobre(feixe(76, 20, i, 6, 'raio'), virote(pt='#e0f6ff'), 46, 4) for i in range(6)])
+poe('ballista', [sobre(feixe(170, 52, i, 6, 'fogo'), virote(74, 27, '#fff0a8', 9), 92, 12) for i in range(6)])
+im, d = tela(15, 9); d.polygon([(1, 5), (6, 1), (14, 4), (8, 8)], fill=rgb('#c3cfdf'), outline=rgb(TR)); poe('shard', [im])
+def rede(R, t, giro=0):
+    im, d = tela(int(2 * R + 6), int(2 * R * CHAO + 6)); cx, cy = im.width / 2, im.height / 2; pt = lambda a, r: (cx + np.cos(a) * r, cy + np.sin(a) * r * CHAO); n = 10
+    for q, w in ((TR, 3), ('#d9c08c', 1)):
+        for k in range(n): a = giro + k * 2 * PI / n; d.line([pt(a, 0), pt(a, R * t)], fill=rgb(q), width=w)
+        for r in (.3, .55, .8, 1): d.line([pt(giro + k * 2 * PI / n, R * t * r * (1 if k % 2 else .93)) for k in range(n + 1)], fill=rgb(q), width=w)
+    for k in range(n): x, y = pt(giro + k * 2 * PI / n, R * t); d.ellipse([x - 2, y - 2, x + 2, y + 2], fill=rgb('#8d9bb5'), outline=rgb(TR))
+    return im
+poe('net', [rede(13, 1, k * PI / 15) for k in range(6)]); poe('net-open', [rede(50, suave((k + 1) / 5)) for k in range(7)])
+def glifo(i, n):
+    im, d = tela(26, 26); g = GLIFOS[(i // 2) % len(GLIFOS)]; c = [rgb(x) for x in P['arcano']]; r = 11 + (i % 2); d.polygon([(13, 13 - r), (13 + r, 13), (13, 13 + r), (13 - r, 13)], fill=(*c[1][:3], 200), outline=c[3])
+    for w, q in ((4, c[2]), (2, c[5])):
+        for l in g: d.line([(9.5 + x * 10, 8 + y * 10) for x, y in l], fill=q, width=w)
+    return im
+poe('glyph', [glifo(i, 8) for i in range(8)]); poe('drain', [cometa(60, 30, 16, 9, 38, i, 8, 'sangue') for i in range(8)])
+def esfera(R, i, n, pal):
+    S = int(2 * R + 16); X, Y = grade(S, S); r = np.hypot(X, Y) / R; a = np.arctan2(Y, X); v = rd(N1, a * 40.7 + 300 - i / n * 256, r * 60 + 5) ; o = np.zeros((S, S, 4), np.uint8); c = [rgb(x) for x in P[pal]]
+    o[r < 1.16] = 0; m = (r > .7) & (r < 1.05 + v * .2); o[m] = rampa(np.clip(1.25 - np.abs(r - .84) * 3 + (v - .5) * .9, .02, .99), pal)[m]; o[r < .72] = c[0]; e = (r < .72) & (np.mod(a * 3 / (2 * PI) + r * 1.6 - i / n, 1) < .22); o[e] = c[2]; o[np.hypot(X + R * .25, Y + R * .3) < R * .1] = c[5]; return o
+poe('devourer', [esfera(26, i, 10, 'arcano') for i in range(10)]); poe('wisp', [esfera(10, i, 8, 'raio') for i in range(8)])
+def _ondas():
+    g = np.random.default_rng(23); L = []; it = [(g.uniform(-24, 24), g.uniform(0, 1), g.uniform(5, 10)) for _ in range(16)]
+    for i in range(6):
+        im, d = tela(56, 66); X, Y = grade(56, 66); q = rd(N1, X + i * 40, Y); v = np.clip(1 - np.abs(X - 6 + np.abs(Y) * .22) / 13, 0, 1); o = rampa(np.clip(v * .9 + (q - .5) * .5, 0, .99), 'terra', v + (q - .5) * .8 > .3); im = Image.fromarray(o); d = ImageDraw.Draw(im)
+        for y, f, s in it: k = (f + i / 6) % 1; x = 36 - k * 34 - abs(y) * .2; yy = 33 + y - np.sin(k * PI) * 12; s *= 1 - k * .5; d.polygon([(x - s * .6, yy), (x, yy - s), (x + s * .6, yy - s * .2), (x + s * .3, yy + s * .5)], fill=rgb('#937453'), outline=rgb('#2c2119')); d.line([(x - s * .3, yy - s * .3), (x, yy - s * .8)], fill=rgb('#e0c9a0'))
+        L.append(im)
+    return L
+poe('shockwave', _ondas())
+def fumaca(i, n):
+    g = np.random.default_rng(31); W, H = 150, 104; X, Y = grade(W, H); f = i / n * 2 * PI; v = np.zeros((H, W)); luz = np.zeros((H, W))
+    for _ in range(20):
+        a, r, R, ph = g.uniform(0, 2 * PI), np.sqrt(g.uniform(0, 1)), g.uniform(13, 21), g.uniform(0, 2 * PI); x, y = np.cos(a) * r * 52 + np.sin(f + ph) * 3, np.sin(a) * r * 30 + np.cos(f + ph) * 2; q = 1 - np.hypot(X - x, Y - y) / R; m = q > v; v = np.maximum(v, q); luz[m] = (.55 - (Y - y) / R * .32 - (X - x) / R * .15)[m]
+    v += (rd(N2, X, Y) - .5) * .25 * (v > 0); o = rampa(np.clip(luz, .02, .99), 'fumo', v > .06); o[..., 3] = np.where(o[..., 3] > 0, np.where(v > .22, 205, 120), 0); return o
+poe('smoke', [fumaca(i, 10) for i in range(10)])
+def espigao(i, n, pedra):
+    W, H = (46, 100) if pedra else (20, 74); im, d = tela(W, H); t = i / (n - 1); k = suave(t * 5) if t < .7 else 1 - ((t - .7) / .3) ** 2; b = H - 6; cx = W / 2
+    if pedra:
+        c = [rgb(x) for x in P['terra']]
+        for x, a, l, inc in ((-12, 46, 8, -7), (11, 56, 9, 6), (0, 88, 13, 2)):
+            y = b - a * k; d.polygon([(cx + x - l, b), (cx + x - l * .7 + inc * .5, (b + y) / 2), (cx + x + inc, y), (cx + x + l * .7 + inc * .5, (b + y) / 2 + 3), (cx + x + l, b)], fill=c[2], outline=c[0]); d.polygon([(cx + x - l + 2, b - 1), (cx + x - l * .5 + inc * .5, (b + y) / 2), (cx + x + inc, y + 2), (cx + x, b - 1)], fill=c[4])
+    else:
+        y = b - 62 * k; d.line([(cx, b), (cx, y + 14)], fill=rgb(TR), width=5); d.line([(cx, b), (cx, y + 14)], fill=rgb('#b07a45'), width=3); d.polygon([(cx - 5, y + 16), (cx - 4, y + 9), (cx, y), (cx + 4, y + 9), (cx + 5, y + 16), (cx, y + 13)], fill=rgb('#d3e2f5'), outline=rgb(TR)); d.line([(cx - 3, y + 19), (cx + 3, y + 19)], fill=rgb('#c43b2f'), width=3)
+    d.ellipse([cx - W * .42, b - 3, cx + W * .42, b + 5], fill=rgb('#4a3627'), outline=rgb('#2c2119')); return im
+poe('spire', [espigao(i, 11, 1) for i in range(11)]); poe('spear-up', [espigao(i, 9, 0) for i in range(9)])
+def bomba(i):
+    im, d = tela(26, 30); d.ellipse([3, 9, 23, 28], fill=rgb('#39404f'), outline=rgb('#14161d')); d.arc([6, 12, 17, 23], 170, 280, fill=rgb('#a3b9d9'), width=2); d.line([(13, 9), (15, 4)], fill=rgb('#d9c08c'), width=2); r = 3 + i % 2; d.ellipse([15 - r, 4 - r, 15 + r, 4 + r], fill=rgb('#ffc445' if i % 2 else '#f27c1e')); d.point((15, 4), fill=rgb('#ffffff')); return im
+poe('bomb', [bomba(i) for i in range(4)])
+def estrepe():
+    g = np.random.default_rng(41); im, d = tela(96, 70)
+    for y, x in sorted((np.sin(a) * r * 29, np.cos(a) * r * 42) for a, r in ((g.uniform(0, 2 * PI), np.sqrt(g.uniform(.02, 1))) for _ in range(17))):
+        x, y = 48 + x, 38 + y
+        for ex, ey in ((-5, 2), (5, 2), (1, 4), (0, -6)): d.line([(x, y), (x + ex, y + ey)], fill=rgb('#14161d'), width=3); d.line([(x, y), (x + ex, y + ey)], fill=rgb('#a3b9d9'))
+    return im
+poe('caltrops', [estrepe()])
+def sentinela(i):
+    im, d = tela(52, 56); r = [0, 4, 2][i]
+    for x in (10, 26, 42): d.line([(26, 32), (x, 53)], fill=rgb(TR), width=5); d.line([(26, 32), (x, 52)], fill=rgb('#8f6238'), width=3)
+    d.rectangle([20, 26, 32, 36], fill=rgb('#55627d'), outline=rgb(TR)); d.arc([4, 8 + r, 48, 36 + r], 190, 350, fill=rgb(TR), width=6); d.arc([5, 9 + r, 47, 35 + r], 192, 348, fill=rgb('#b07a45'), width=3); d.line([(5, 20 + r), (26, 27 - r * 2), (47, 20 + r)], fill=rgb('#e8dcc0')); d.line([(26, 6), (26, 28)], fill=rgb(TR), width=6); d.line([(26, 7), (26, 28)], fill=rgb('#c98f4e'), width=3); d.polygon([(26, 1), (31, 9), (21, 9)], fill=rgb('#d3e2f5'), outline=rgb(TR)); return im
+poe('turret', [sentinela(i) for i in range(3)])
+def mao(i, n):
+    im, d = tela(34, 52); t = i / (n - 1); k = suave(t * 3.5); s = np.sin(t * 9) * 2.5; b = 48; c = [rgb(x) for x in P['sombra']]; y = b - 26 * k
+    for w, q in ((13, c[0]), (10, c[2]), (4, c[3])): d.line([(17, b), (17 + s, y)], fill=q, width=w)
+    f = .35 + .65 * min(1, max(0, 1.4 - t * 1.6))
+    for a, l in ((-1.15, 11), (-.55, 16), (0, 18), (.5, 16), (1.1, 11)):
+        p0 = (17 + s + np.sin(a) * 5, y); p1 = (17 + s + np.sin(a) * l * .8 * f, y - np.cos(a) * l * k * .7); p2 = (p1[0] - np.sin(a) * 4 * (1 - f), p1[1] - 6 * k)
+        for w, q in ((5, c[0]), (3, c[2])): d.line([p0, p1, p2], fill=q, width=w)
+        d.point(p2, fill=c[5])
+    d.ellipse([7, b - 3, 27, b + 3], fill=c[0], outline=c[2]); return im
+poe('grasp', [mao(i, 10) for i in range(10)])
+def turbilhao(R, i, n, pal, bracos=3):
+    W, H = int(2 * R + 6), int(2 * R * CHAO + 6); X, Y = grade(W, H); Y = Y / CHAO; r = np.hypot(X, Y) / R; a = np.arctan2(Y, X); u = np.mod((a + 7 * r ** .6) / (2 * PI) * bracos + i / n, 1); q = rd(N1, a * 40.7 + 200, r * 70)
+    v = (1 - np.abs(u - .5) * 2) * 1.1 + (q - .5) * .5 - r * .35 + .15; o = rampa(np.clip(v, .02, .99), pal, (v > .42) & (r < 1 - (1 - q) * .12)); o[(r < 1) & (o[..., 3] == 0)] = (*rgb(P[pal][0])[:3], 96); o[r < .16] = rgb(P['sombra'][0]); return o
+poe('vortex', [turbilhao(76, i, 10, 'arcano') for i in range(10)])
+def eclipse(R, i, n):
+    W, H = int(2 * R + 8), int(2 * R * CHAO + 8); X, Y = grade(W, H); Y = Y / CHAO; r = np.hypot(X, Y) / R; a = np.arctan2(Y, X); q = rd(N1, a * 40.7 + 300 + i / n * 256, r * 44); o = np.zeros((H, W, 4), np.uint8); c = [rgb(x) for x in P['sombra']]
+    o[r < .97] = (*c[0][:3], 150); m = (r < .97) & (q > .7) & (r > .25); o[m] = (*c[1][:3], 175); cor = 1 - np.abs(r - .93) / (.05 + q * .06); k = (cor > 0) & (r < 1); o[k] = rampa(np.clip(cor, .02, .99), ['#6a2ba8', '#c43b17', '#f27c1e', '#ffce55', '#fff4bd'])[k]; return o
+poe('eclipse', [eclipse(106, i, 10) for i in range(10)])
+for nome, R, pal, forma in (('rune-curse', 58, 'sombra', 6), ('rune-time', 72, 'gelo', 6), ('rune-abyss', 48, 'sombra', 3), ('cast-shadow', 26, 'sombra', 3), ('cast-blood', 26, 'sangue', 3)): poe(nome, [runas(R, i, 12, pal, forma) for i in range(12)])
+def relogio(i, n):
+    S = 88; H = int(S * CHAO); im, d = tela(S, H); c = [rgb(x) for x in P['gelo']]; pt = lambda a, r: (S / 2 + np.cos(a) * r, H / 2 + np.sin(a) * r * CHAO)
+    for a, r, w in ((i / n * 2 * PI - PI / 2, 38, 3), (i / n * PI / 6 - PI / 2, 24, 5)): d.line([pt(a, 0), pt(a, r)], fill=c[1], width=w + 2); d.line([pt(a, 0), pt(a, r)], fill=c[5], width=w)
+    return im
+poe('clock', [relogio(i, 24) for i in range(24)])
+def gota(i, n):
+    g = np.random.default_rng(51); im, d = tela(34, 44)
+    for _ in range(6): x, f = g.uniform(6, 28), g.uniform(0, 1); k = (f + i / n) % 1; y = 6 + k * k * 34; d.line([(x, y), (x, y + 3 + 3 * k)], fill=rgb('#7d1722'), width=3); d.line([(x, y + 1), (x, y + 3 + 2 * k)], fill=rgb('#ee5a3f'))
+    return im
+poe('bleed', [gota(i, 8) for i in range(8)])
+def fraco(i, n):
+    im, d = tela(22, 24); y = 2 + (i % n) * 5 / n; c = [rgb(x) for x in P['sombra']]
+    for k in (0, 8): d.polygon([(4, y + k), (11, y + k + 7), (18, y + k), (18, y + k + 4), (11, y + k + 11), (4, y + k + 4)], fill=c[4], outline=c[0])
+    return im
+poe('weak', [fraco(i, 6) for i in range(6)])
+im, d = tela(24, 26); d.polygon([(3, 3), (12, 1), (21, 3), (20, 15), (12, 24), (4, 15)], fill=rgb('#a3b9d9'), outline=rgb(TR)); d.line([(13, 2), (9, 9), (15, 13), (11, 23)], fill=rgb(TR), width=2); d.line([(15, 13), (19, 15)], fill=rgb('#c43b2f'), width=2); poe('exposed', [im])
+def corrente():
+    im, d = tela(64, 9)
+    for x in range(0, 64, 8): d.ellipse([x, 1, x + 7, 7], outline=rgb(TR), width=3); d.ellipse([x + 1, 2, x + 6, 6], outline=rgb('#a3b9d9'))
+    return im
+poe('chain', [corrente()])
+for nome, pal, T in (('slash-shadow', 'sombra', 18), ('slash-earth', 'terra', 28), ('slash-red2', 'sangue', 13)): poe(nome, corte(48, 1.15, T, 7, pal))
+poe('whirl-gold', corte(57, PI, 16, 10, 'ouro', True)); poe('thrust-long', ponta(120, 20, 7, 'aco')); poe('thrust-dragon', ponta(150, 58, 9, 'fogo')); poe('pop-shadow', explosao(20, 8, 'sombra', False)); poe('pop-blood', estilhaco(17, 7, 'sangue', 9)); poe('blast-earth', explosao(60, 10, 'terra', False))
 
 if __name__ == '__main__':
     dest = sys.argv[1]; os.makedirs(dest, exist_ok=True); fr = []

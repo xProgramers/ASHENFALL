@@ -9,9 +9,22 @@ Média entre dano e resistência; comum = 1,00. O efeito próprio dos lendários
 | Nível | Comum | Incomum | Raro | Épico | Lendário |
 | --- | --- | --- | --- | --- | --- |
 | 5 | 1,00 | 1,07 | 1,14 | 1,22 | 1,26 |
-| 20 | 1,00 | 1,08 | 1,15 | 1,23 | 1,26 |
+| 20 | 1,00 | 1,08 | 1,15 | 1,23 | 1,27 |
 | 60 | 1,00 | 1,07 | 1,14 | 1,22 | 1,26 |
 | 100 | 1,00 | 1,08 | 1,16 | 1,25 | 1,29 |
+
+## Força por ascensão
+
+Mesmo nível, mesmas peças comuns daquele nível; sem ascensão = 1,00. A experiência a mais encurta o caminho até o 100.
+
+| Ascensão | Nível 1 | Nível 20 | Nível 60 | Nível 100 | Horas até o 100 |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 1,00 | 1,00 | 1,00 | 1,00 | 40 |
+| 1 | 1,02 | 1,02 | 1,01 | 1,01 | 36 |
+| 2 | 1,04 | 1,04 | 1,02 | 1,01 | 33 |
+| 3 | 1,07 | 1,05 | 1,03 | 1,02 | 31 |
+| 4 | 1,09 | 1,07 | 1,04 | 1,03 | 29 |
+| 5 | 1,11 | 1,09 | 1,04 | 1,03 | 27 |
 
 ## Jornada simulada
 
@@ -20,13 +33,13 @@ Média entre dano e resistência; comum = 1,00. O efeito próprio dos lendários
 | Nível | Minutos até chegar | Abates | Duração de uma luta (nível 1 = 1,00) | Golpes que aguenta |
 | --- | --- | --- | --- | --- |
 | 1 | 0 | 0 | 1,00 | 8,8 |
-| 2 | 2 | 13 | 1,04 | 8,6 |
-| 3 | 4 | 26 | 1,06 | 8,4 |
-| 5 | 9 | 54 | 1,12 | 7,9 |
-| 7 | 14 | 87 | 1,17 | 7,5 |
-| 10 | 24 | 146 | 1,12 | 8,0 |
-| 15 | 46 | 276 | 1,08 | 8,4 |
-| 20 | 76 | 454 | 1,03 | 8,9 |
+| 2 | 2 | 13 | 1,05 | 8,6 |
+| 3 | 4 | 26 | 1,07 | 8,4 |
+| 5 | 9 | 54 | 1,15 | 7,9 |
+| 7 | 14 | 87 | 1,22 | 7,5 |
+| 10 | 24 | 146 | 1,17 | 8,0 |
+| 15 | 46 | 276 | 1,13 | 8,4 |
+| 20 | 76 | 454 | 1,06 | 8,9 |
 
 | Primeiro item | Metade dos jogadores até | 90% até |
 | --- | --- | --- |

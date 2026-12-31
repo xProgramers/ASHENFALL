@@ -1,11 +1,12 @@
 import { ATTRIBUTES, SLOTS, type AttributeId, type SlotId, type WeaponId } from '../shared/types';
 import { ATTRIBUTE, CAPS } from '../data/balance/attributes';
-import { AFFIXES, BAG_SIZE, RARITY } from '../data/balance/items';
+import { ASCENSION, PERKS } from '../data/balance/ascension';
+import { AFFIXES, RARITY } from '../data/balance/items';
 import { STACKS } from '../data/items/bases';
 import type { HeroView, ItemView, StackView, StatChange } from '../ui/store';
-import { affixValue, isWeapon, itemName, kindOf, baseOf, mainOf, slotsFor, uniqueOf, worth, type Item } from '../sim/items/item';
+import { affixValue, cappedTo, isWeapon, itemName, kindOf, baseOf, mainOf, slotsFor, uniqueOf, worth, type Item } from '../sim/items/item';
 import type { Gear } from '../sim/items/Inventory';
-import { derive, type HeroStats } from '../sim/progression/hero';
+import { derive, heroPoints, type HeroStats } from '../sim/progression/hero';
 import type { World } from '../sim/world/World';
 
 const n1 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }), n0 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
@@ -31,11 +32,11 @@ const STATS: { label: string; get: (s: HeroStats) => number; show: (v: number) =
 const LOWER = new Set(['Recarga das habilidades', 'Recarga da esquiva']);
 
 const ATTRIBUTE_TEXT: Record<AttributeId, { name: string; text: string }> = {
-  str: { name: 'Força', text: 'Dano da espada, um pouco do arco, e defesa.' },
-  dex: { name: 'Destreza', text: 'Dano do arco, um pouco da espada, crítico e velocidade de ataque.' },
-  int: { name: 'Inteligência', text: 'Dano do cajado, mana e regeneração de mana.' },
-  vit: { name: 'Vitalidade', text: 'Vida e defesa.' },
-  agi: { name: 'Agilidade', text: `Velocidade de movimento, até ${pct(CAPS.speed)}, e esquiva mais frequente.` },
+  str: { name: 'Força', text: 'Dano de espada e martelo, metade do dano da lança, um pouco de besta e arco. Também dá defesa.' },
+  dex: { name: 'Destreza', text: 'Dano de arco e besta, metade do dano de adagas e lança. Também dá crítico e velocidade de ataque.' },
+  int: { name: 'Inteligência', text: 'Dano de cajado e livro, mana e regeneração de mana.' },
+  vit: { name: 'Vitalidade', text: 'Vida e defesa. Um pouco do dano de martelo e livro.' },
+  agi: { name: 'Agilidade', text: `Metade do dano das adagas, velocidade de movimento, até ${pct(CAPS.speed)}, e esquiva mais frequente.` },
   luk: { name: 'Sorte', text: 'Crítico, itens melhores e um pouco do dano do cajado.' },
 };
 
@@ -50,8 +51,7 @@ function affixLine(i: Item, a: Item['affixes'][number]): string {
 
 /** Retrato de itens para as telas, com comparação ao que está vestido. */
 export function itemViewer(w: World): (i: Item, worn: boolean) => ItemView {
-  const p = w.player, h = w.hero, gear = w.inventory.gear, current = w.arsenal.current;
-  const points = Object.fromEntries(ATTRIBUTES.map((a) => [a, h.spent[a] + h.bonus[a]])) as Record<AttributeId, number>;
+  const p = w.player, h = w.hero, gear = w.inventory.gear, current = w.arsenal.current, points = heroPoints(h);
   const figure = (g: Gear, weapon: WeaponId) => derive(w.data.player, p.level, points, g, weapon);
 
   const compare = (i: Item, slot: SlotId): ItemView['compare'][number] => {
@@ -67,11 +67,11 @@ export function itemViewer(w: World): (i: Item, worn: boolean) => ItemView {
     return { slot, against: old ? itemName(old) : null, changes, gain: score(then, p.level) - score(now, p.level) };
   };
   return (i, worn) => {
-    const m = mainOf(i), b = baseOf(i);
+    const real = cappedTo(i, h.ascension > 0 ? p.level : i.level), m = mainOf(real), b = baseOf(i);
     return {
       uid: i.uid, name: itemName(i), base: b.name, icon: b.icon, kind: b.kind, rarity: i.rarity, rarityName: RARITY[i.rarity].name, level: i.level,
-      main: `${n1.format(m.value)} ${MAIN_NAME[m.stat]}`, lines: i.affixes.map((a) => affixLine(i, a)), unique: uniqueOf(i)?.text ?? null, worth: worth(i),
-      locked: i.level > p.level, compare: worn ? [] : slotsFor(b.kind).map((s) => compare(i, s)),
+      main: `${n1.format(m.value)} ${MAIN_NAME[m.stat]}`, lines: i.affixes.map((a) => affixLine(real, a)), unique: uniqueOf(i)?.text ?? null, worth: worth(i),
+      locked: h.ascension === 0 && i.level > p.level, capped: real.level < i.level ? real.level : null, compare: worn ? [] : slotsFor(b.kind).map((s) => compare(i, s)),
     };
   };
 }
@@ -80,9 +80,10 @@ export const stackView = (id: string, amount: number): StackView[] => { const d 
 
 export function buildHeroView(w: World): HeroView {
   const p = w.player, h = w.hero, gear = w.inventory.gear, current = w.arsenal.current, stats = w.stats, view = itemViewer(w);
-  const points = Object.fromEntries(ATTRIBUTES.map((a) => [a, h.spent[a] + h.bonus[a]])) as Record<AttributeId, number>;
+  const points = heroPoints(h);
   return {
-    level: p.level, freePoints: w.freePoints, spent: ATTRIBUTES.reduce((s, a) => s + h.spent[a], 0), current, coins: w.inventory.coins, bagSize: BAG_SIZE,
+    level: p.level, freePoints: w.freePoints, spent: ATTRIBUTES.reduce((s, a) => s + h.spent[a], 0), current, quick: [...w.arsenal.quick], coins: w.inventory.coins, bagSize: w.inventory.size,
+    ascension: { count: h.ascension, max: ASCENSION.max, ready: w.canAscend, attributes: ASCENSION.attributes, xp: ASCENSION.xp, perks: PERKS.map(({ name, text }) => ({ name, text })) },
     attributes: ATTRIBUTES.map((id) => { const base = ATTRIBUTE.start + points[id]; return { id, ...ATTRIBUTE_TEXT[id], total: stats.attributes[id], base, gear: stats.attributes[id] - base }; }),
     stats: STATS.map((s) => ({ label: s.label, value: s.show(s.get(stats)) })),
     gear: Object.fromEntries(SLOTS.flatMap((s) => { const i = gear[s]; return i ? [[s, view(i, true)]] : []; })),

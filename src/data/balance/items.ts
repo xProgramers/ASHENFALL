@@ -20,8 +20,9 @@ export const RARITY: Record<RarityId, { name: string; affixes: number; weight: n
 export const PITY = { after: 30, perDrop: 0.15 };
 
 /** Valor principal de um item comum de nível 1. */
+const arm = { stat: 'power', base: 12 } as const;
 export const MAIN: Record<ItemKind, { stat: 'power' | 'defense' | 'hp' | 'mana'; base: number }> = {
-  sword: { stat: 'power', base: 12 }, bow: { stat: 'power', base: 12 }, staff: { stat: 'power', base: 12 },
+  sword: arm, dagger: arm, hammer: arm, spear: arm, bow: arm, crossbow: arm, staff: arm, book: arm,
   helmet: { stat: 'defense', base: 3 }, chest: { stat: 'defense', base: 5 }, gloves: { stat: 'defense', base: 2 },
   pants: { stat: 'defense', base: 4 }, boots: { stat: 'defense', base: 2 },
   ring: { stat: 'hp', base: 8 }, amulet: { stat: 'mana', base: 6 },
@@ -51,9 +52,10 @@ export const AFFIXES = {
 export type AffixId = keyof typeof AFFIXES;
 
 const ATTR = ['str', 'dex', 'int', 'vit', 'agi', 'luk'] as const;
+const PHYSICAL = [...ATTR, 'damage', 'crit', 'critDamage', 'haste'] as const, MAGIC = [...ATTR, 'damage', 'crit', 'manaRegenPct', 'cooldown'] as const;
 /** O que cada peça pode ter. Os bônus fortes ficam em poucas peças, para não se somarem em todas. */
 export const AFFIX_POOL: Record<ItemKind, readonly AffixId[]> = {
-  sword: [...ATTR, 'damage', 'crit', 'critDamage', 'haste'], bow: [...ATTR, 'damage', 'crit', 'critDamage', 'haste'], staff: [...ATTR, 'damage', 'crit', 'manaRegenPct', 'cooldown'],
+  sword: PHYSICAL, dagger: PHYSICAL, hammer: PHYSICAL, spear: PHYSICAL, bow: PHYSICAL, crossbow: PHYSICAL, staff: MAGIC, book: MAGIC,
   helmet: [...ATTR, 'hpPct', 'defensePct', 'cooldown', 'manaPct'], chest: [...ATTR, 'hpPct', 'defensePct', 'manaPct'],
   gloves: [...ATTR, 'damage', 'crit', 'haste', 'defensePct'], pants: [...ATTR, 'hpPct', 'defensePct', 'dodge'], boots: [...ATTR, 'speed', 'dodge', 'defensePct'],
   ring: [...ATTR, 'damage', 'crit', 'critDamage', 'find', 'manaRegenPct'], amulet: [...ATTR, 'damage', 'hpPct', 'cooldown', 'find', 'manaPct'],

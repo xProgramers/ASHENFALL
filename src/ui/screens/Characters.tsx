@@ -44,7 +44,7 @@ export function Characters({ list, reload, onBack }: { list: CharacterSummary[];
             <Icon id={c.status === 'broken' || c.status === 'newer' ? 'lock' : c.look} />
             <div>
               <strong>{c.name}</strong>
-              {c.level > 0 && <span>{classLabel(c.classId)}, nível {c.level}. Tempo de jogo: {formatPlayTime(c.playMs)}. Salvo em {when.format(c.savedAt)}.</span>}
+              {c.level > 0 && <span>{classLabel(c.classId)}, nível {c.level}{c.ascension > 0 && `, ascensão ${c.ascension}`}. Tempo de jogo: {formatPlayTime(c.playMs)}. Salvo em {when.format(c.savedAt)}.</span>}
               {c.status === 'recoverable' && <span className="warn">O último salvamento está danificado. O jogo vai abrir a cópia anterior, de {when.format(c.savedAt)}.</span>}
               {c.status === 'broken' && <span className="warn">Nenhuma cópia deste personagem pôde ser lida.</span>}
               {c.status === 'newer' && <span className="warn">Salvo por uma versão mais nova do jogo. Atualize para continuar.</span>}

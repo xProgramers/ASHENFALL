@@ -113,7 +113,7 @@ describe('mochila', () => {
     const r = new Rig(), bow = give(r, 'bow', 'epic'), power = r.p.power;
     r.world.equipItem(bow.uid);
     expect(r.p.power).toBe(power);
-    r.step({ weaponPressed: 'bow' }); r.run(50);
+    r.step({ weaponPressed: 1 }); r.run(50);
     expect(r.world.arsenal.current).toBe('bow');
     expect(r.p.power).not.toBe(power);
   });

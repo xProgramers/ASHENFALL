@@ -1,4 +1,4 @@
-import type { ClassId, WeaponId } from '../shared/types';
+import { WEAPON_IDS, type ClassId, type QuickSlots, type WeaponId } from '../shared/types';
 import { enemySchema, playerSchema, weaponSchema, type EnemyDef, type PlayerDef, type WeaponDef } from './schema';
 import { aldric, oathbound } from './enemies/aldric';
 import { bandit, banditArcher, banditCollector, banditShield } from './enemies/bandits';
@@ -6,7 +6,12 @@ import { boar, wolf, wolfAlpha } from './enemies/beasts';
 import { goblin, goblinCaptain } from './enemies/goblin';
 import { slime, slimeMother, slimeSpitter } from './enemies/slime';
 import { playerDef } from './balance/player';
+import { book } from './weapons/book';
 import { bow } from './weapons/bow';
+import { crossbow } from './weapons/crossbow';
+import { dagger } from './weapons/dagger';
+import { hammer } from './weapons/hammer';
+import { spear } from './weapons/spear';
 import { staff } from './weapons/staff';
 import { sword } from './weapons/sword';
 
@@ -16,8 +21,12 @@ export interface GameData {
   enemies: Record<string, EnemyDef>;
 }
 
-/** Arma de cada classe. As adagas do ladino chegam com as outras cinco armas; até lá, ele usa a espada. */
-export const CLASS_WEAPON: Record<ClassId, WeaponId> = { warrior: 'sword', rogue: 'sword', archer: 'bow', mage: 'staff' };
+const WEAPONS: Record<WeaponId, WeaponDef> = { sword, dagger, hammer, spear, bow, crossbow, staff, book };
+
+/** Arma de cada classe. */
+export const CLASS_WEAPON: Record<ClassId, WeaponId> = { warrior: 'sword', rogue: 'dagger', archer: 'bow', mage: 'staff' };
+/** O que cada classe leva nas teclas 1, 2 e 3 ao começar: a própria arma, uma de outro alcance e uma de outro peso. */
+export const CLASS_QUICK: Record<ClassId, QuickSlots> = { warrior: ['sword', 'hammer', 'bow'], rogue: ['dagger', 'crossbow', 'sword'], archer: ['bow', 'spear', 'crossbow'], mage: ['staff', 'book', 'spear'] };
 
 export const ENEMIES: readonly EnemyDef[] = [slime, slimeSpitter, slimeMother, goblin, goblinCaptain, wolf, wolfAlpha, boar, bandit, banditArcher, banditShield, banditCollector, oathbound, aldric];
 
@@ -25,7 +34,7 @@ export const ENEMIES: readonly EnemyDef[] = [slime, slimeSpitter, slimeMother, g
 export function createGameData(): GameData {
   return {
     player: playerSchema.parse(playerDef),
-    weapons: { sword: weaponSchema.parse(sword), bow: weaponSchema.parse(bow), staff: weaponSchema.parse(staff) },
+    weapons: Object.fromEntries(WEAPON_IDS.map((w) => [w, weaponSchema.parse(WEAPONS[w])])) as Record<WeaponId, WeaponDef>,
     enemies: Object.fromEntries(ENEMIES.map((e) => [e.id, enemySchema.parse(e)])),
   };
 }

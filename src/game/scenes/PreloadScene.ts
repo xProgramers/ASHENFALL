@@ -33,7 +33,7 @@ export class PreloadScene extends Phaser.Scene {
     if (useUi.getState().fatalError) return;
     for (const id of [heroId(), ...PEOPLE]) {
       getManifest(this, id);
-      for (const layer of ['body', 'legs', ...WEAPON_IDS, 'dagger']) if (this.textures.exists(`${id}-${layer}`)) crispTexture(this, `${id}-${layer}`);
+      for (const layer of ['body', 'legs', ...WEAPON_IDS]) if (this.textures.exists(`${id}-${layer}`)) crispTexture(this, `${id}-${layer}`);
     }
     crispTexture(this, FX);
     createEffectTextures(this);

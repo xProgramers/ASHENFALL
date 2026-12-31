@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AttributeId, ClassId, Gender, ItemKind, RarityId, SlotId, WeaponId } from '../shared/types';
+import type { AttributeId, ClassId, Gender, ItemKind, RarityId, SlotId, QuickSlots, WeaponId } from '../shared/types';
 import { saves, type SaveFile } from '../services/save';
 
 /** Única ponte entre React e jogo. O jogo escreve o HUD; a interface chama ações. */
@@ -34,6 +34,8 @@ export interface ItemView {
   main: string; lines: string[]; unique: string | null; worth: number;
   /** Nível alto demais para vestir agora. */
   locked: boolean;
+  /** Peça acima do nível de quem já ascendeu: vale como se fosse deste nível. */
+  capped: number | null;
   /** Comparação com o que está vestido em cada lugar possível; vazio no que já está vestido. */
   compare: { slot: SlotId; against: string | null; changes: StatChange[]; /** Soma geral: positivo melhora. */ gain: number }[];
 }
@@ -42,10 +44,12 @@ export interface AttributeView { id: AttributeId; name: string; total: number; b
 /** Retrato do personagem para as telas de mochila e atributos. */
 export interface HeroView {
   level: number; freePoints: number; spent: number; attributes: AttributeView[]; stats: { label: string; value: string }[];
-  gear: Partial<Record<SlotId, ItemView>>; bag: ItemView[]; bagSize: number; stacks: StackView[]; coins: number; current: WeaponId;
+  gear: Partial<Record<SlotId, ItemView>>; bag: ItemView[]; bagSize: number; stacks: StackView[]; coins: number; current: WeaponId; quick: QuickSlots;
+  ascension: { count: number; max: number; ready: boolean; attributes: number; xp: number; perks: { name: string; text: string }[] };
 }
 export type HeroRequest =
   | { type: 'skill'; weapon: WeaponId; slot: 0 | 1 | 2 | 3; skillId: string }
+  | { type: 'quick'; key: 0 | 1 | 2; weapon: WeaponId } | { type: 'ascend' }
   | { type: 'equip'; uid: number; slot?: SlotId } | { type: 'unequip'; slot: SlotId } | { type: 'dismantle'; uids: number[] }
   | { type: 'accept' | 'finish'; quest: string } | { type: 'buyItem'; uid: number } | { type: 'buyStack'; id: string; amount: number } | { type: 'sellStack'; id: string; amount: number }
   | { type: 'spend'; attribute: AttributeId; points: number } | { type: 'resetPoints' };
@@ -70,6 +74,8 @@ export interface HudState {
   ascension: number;
   coins: number;
   weapon: { id: WeaponId; name: string; icon: string; level: number; xp: number; /** 0 = nível máximo. */ xpToNext: number };
+  /** Armas das teclas 1, 2 e 3. */
+  arms: { id: WeaponId; icon: string; held: boolean }[];
   skills: SkillSlot[];
   potions: PotionSlot[];
   freePoints: number;

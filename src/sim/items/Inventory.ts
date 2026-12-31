@@ -15,7 +15,7 @@ export class Inventory {
   drought: number;
   private nextUid: number;
 
-  constructor(s: InventoryState) {
+  constructor(s: InventoryState, /** Lugares na mochila. */ public size = BAG_SIZE) {
     this.gear = { ...s.gear }; this.bag = [...s.bag]; this.stacks = { ...s.stacks };
     this.coins = s.coins; this.drought = s.drought; this.nextUid = s.nextUid;
   }
@@ -25,7 +25,7 @@ export class Inventory {
   }
 
   newUid(): number { return this.nextUid++; }
-  get full(): boolean { return this.bag.length >= BAG_SIZE; }
+  get full(): boolean { return this.bag.length >= this.size; }
 
   add(item: Item): boolean {
     if (this.full) return false;
@@ -48,6 +48,7 @@ export class Inventory {
   }
 
   /** Veste a peça da mochila; a que estava no lugar volta para a mesma posição. */
+  /** `level`: até que nível de peça se pode vestir. */
   equip(uid: number, level: number, slot?: SlotId): boolean {
     const i = this.bag.findIndex((x) => x.uid === uid), item = this.bag[i];
     if (!item || item.level > level) return false;

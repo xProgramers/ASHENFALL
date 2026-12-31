@@ -20,9 +20,9 @@ const skills = WEAPON_IDS.flatMap((w) => all.weapons[w].skills.map((s) => s.acti
 describe('dados das armas', () => {
   it('cada arma tem dez habilidades, na ordem de proficiência, e nenhuma repete nome', () => {
     for (const w of WEAPON_IDS) expect(all.weapons[w].skills.map((s) => s.unlock)).toEqual([...UNLOCKS]);
-    expect(new Set(skills.map((a) => a.id)).size).toBe(30);
-    expect(new Set(skills.map((a) => a.name)).size).toBe(30);
-    expect(new Set(skills.map((a) => a.icon)).size).toBeGreaterThan(28);
+    expect(new Set(skills.map((a) => a.id)).size).toBe(80);
+    expect(new Set(skills.map((a) => a.name)).size).toBe(80);
+    expect(new Set(skills.map((a) => a.icon)).size).toBeGreaterThan(78);
   });
   it('nenhuma habilidade é outra com números diferentes', () => {
     // Composição: o que ela faz, sem valores de dano, tempo ou custo.
@@ -31,7 +31,7 @@ describe('dados das armas', () => {
       const area = e.kind === 'area' ? `${e.at}${e.trapMs ? 'armadilha' : ''}${e.follows ? 'segue' : ''}${e.ticks > 1 ? 'dura' : 'uma vez'}${e.delayMs >= 500 ? 'aviso' : ''}` : '';
       const reach = e.kind === 'arc' ? (e.angleDeg === 360 ? 'volta' : 'frente') : e.kind === 'projectile' ? `${e.count ? 'leque' : ''}${e.pierce ? 'atravessa' : ''}` : '';
       const push = e.knockback >= 500 ? 'empurra' : '';
-      return [a.id.split('.')[0], e.kind, area, reach, push, ...['stunMs', 'slow', 'burn', 'sureCrit', 'execute', 'ignoreDefense', 'homing', 'bounces', 'blast'].map(on), a.strikes ? `x${a.strikes > 2 ? 'muitos' : 2}` : '', a.spin ? 'gira' : '', a.evades ? 'evade' : '', a.blink ? 'some' : '', a.needsBlock ? 'resposta' : '', a.lunge > 100 ? 'avanço' : ''].filter(Boolean).join(' ');
+      return [a.id.split('.')[0], e.kind, area, reach, push, ...['stunMs', 'slow', 'burn', 'sureCrit', 'execute', 'ignoreDefense', 'homing', 'bounces', 'blast', 'bleed', 'rend', 'behind', 'tip', 'pull', 'expose', 'weaken', 'leech', 'ricochets', 'returns', 'rehitMs', 'row', 'single', 'attached', 'lands', 'power', 'haste', 'guard', 'thorns', 'mana'].map(on), a.shadow ? 'sombra' : '', a.strikes ? `x${a.strikes > 2 ? 'muitos' : 2}` : '', a.spin ? 'gira' : '', a.evades ? 'evade' : '', a.blink ? 'some' : '', a.needsBlock ? 'resposta' : '', a.lunge > 100 ? 'avanço' : ''].filter(Boolean).join(' ');
     };
     const seen = new Map<string, string>();
     for (const a of skills) { const s = shape(a); expect(seen.get(s), `${a.name}: ${s}`).toBeUndefined(); seen.set(s, a.name); }
@@ -41,10 +41,10 @@ describe('dados das armas', () => {
 describe('arsenal', () => {
   it('troca de arma com 1, 2 e 3, mas não no meio de um golpe', () => {
     const r = rig('sword');
-    r.step({ weaponPressed: 'bow' });
+    r.step({ weaponPressed: 1 });
     expect(r.world.arsenal.current).toBe('bow');
     r.step({ attackPressed: true });
-    r.step({ weaponPressed: 'staff' });
+    r.step({ weaponPressed: 2 });
     expect(r.world.arsenal.current).toBe('bow');
     r.run(600);
     expect(r.world.arsenal.current).toBe('staff');
@@ -54,6 +54,12 @@ describe('arsenal', () => {
     cast(r, 400);
     r.world.arsenal.switchTo('sword'); r.step(); r.world.arsenal.switchTo('bow'); r.world.arsenal.equip('bow', 2, 'bow.rain');
     expect(r.world.arsenal.cooldownOf('bow.rain')).toBeGreaterThan(9000);
+  });
+  it('as três teclas guardam as armas escolhidas, sem repetir, e a mão acompanha', () => {
+    const a = rig('sword').world.arsenal;
+    a.setQuick(1, 'hammer'); expect(a.quick).toEqual(['sword', 'hammer', 'staff']); expect(a.current).toBe('sword');
+    a.setQuick(2, 'sword'); expect(a.quick).toEqual(['staff', 'hammer', 'sword']);
+    a.setQuick(2, 'book'); expect(a.current).toBe('book');
   });
   it('só equipa o que foi liberado, e trocar duas teclas mantém as duas', () => {
     const a = rig('sword').world.arsenal;
@@ -83,14 +89,15 @@ describe('arsenal', () => {
 
 describe('habilidades', () => {
   it.each(skills.map((a) => [a.name, a] as const))('%s: executa, gasta mana e recarrega', (_, a) => {
-    const w = a.id.split('.')[0] as WeaponId, r = rig(w, a.id), g = dummy(r, w === 'sword' ? 60 : a.effect.kind === 'area' && a.effect.at === 'self' ? 40 : 220);
+    const w = a.id.split('.')[0] as WeaponId, r = rig(w, a.id), e = a.effect, close = e.kind === 'arc' || e.kind === 'line' || (e.kind === 'area' && e.at === 'self'), g = dummy(r, close ? 60 : 180);
     if (a.needsBlock) r.world.controller.onBlocked();
     r.step({ skillPressed: 0, aim: g.pos });
     expect(r.p.action?.def.id).toBe(a.id);
     expect(r.world.mana).toBeCloseTo(60 - a.manaCost, 0);
     expect(r.world.arsenal.cooldownOf(a.id)).toBeGreaterThan(a.cooldownMs - 50);
     r.run(3500, { aim: g.pos });
-    if (a.effect.kind === 'shield') expect(r.world.shield).not.toBeNull(); else expect(g.hp).toBeLessThan(1e6);
+    if (e.kind === 'buff') expect(r.world.buffs.has(a.id)).toBe(true);
+    else if (a.effect.kind === 'shield') expect(r.world.shield).not.toBeNull(); else expect(g.hp).toBeLessThan(1e6);
     expect(r.p.action).toBeNull();
   });
   it('sequência de golpes acerta uma vez por golpe', () => {
@@ -156,6 +163,83 @@ describe('habilidades', () => {
     expect(dmg('sword.execution', (g) => { g.hp = 1e4; })).toBeGreaterThan(1.8 * dmg('sword.execution', () => {}));
     const armor = (s: string) => dmg(s, (g) => { g.defense = 60; }) / dmg(s, (g) => { g.defense = 0; });
     expect(armor('sword.pierce')).toBeGreaterThan(armor('sword.thrust') + 0.2);
+  });
+  it('Presas Gêmeas abre feridas que somam até cinco, e Dilacerar cobra o que falta de uma vez', () => {
+    const r = rig('dagger', 'dagger.twin'), g = dummy(r, 60);
+    cast(r, 500); expect(g.bleed?.wounds.length).toBe(2);
+    for (let i = 0; i < 3; i++) { r.run(2600); r.world.mana = 60; cast(r, 400); }
+    expect(g.bleed?.wounds.length).toBeLessThanOrEqual(5);
+    r.world.arsenal.equip('dagger', 1, 'dagger.rend'); r.events = [];
+    r.step({ skillPressed: 1, aim: g.pos }); r.run(400, { aim: g.pos });
+    expect(g.bleed).toBeNull();
+    expect(r.events).toContainEqual(expect.objectContaining({ type: 'bite', kind: 'rend' }));
+    const hp = g.hp; r.run(3000); expect(g.hp).toBe(hp);
+  });
+  it('Passo Sombrio surge às costas e bate mais forte ali, sem entrar em parede', () => {
+    const r = rig('dagger', 'dagger.step'), g = dummy(r, 250); g.facing = Math.PI;
+    cast(r, 400);
+    expect(r.p.pos.x).toBeGreaterThan(g.pos.x); expect(r.count('hit')).toBe(1);
+    const w = rig('dagger', 'dagger.step', arena([{ kind: 'rect', x: 1268, y: 800, w: 40, h: 400, blocksProjectiles: true }])), t = dummy(w, 240); t.facing = Math.PI;
+    cast(w, 400);
+    expect(w.world.collision.overlaps(w.p.pos, w.p.radius - 1)).toBe(false); expect(w.p.pos.x).toBeLessThan(1268);
+  });
+  it('Dança das Sombras divide os golpes entre os inimigos por perto', () => {
+    const r = rig('dagger', 'dagger.shadows'), foes = [dummy(r, 80), dummy(r, -120, 90), dummy(r, 60, -160)];
+    cast(r, 1600);
+    for (const f of foes) expect(f.hp).toBeLessThan(1e6);
+  });
+  it('o martelo volta para a mão e atinge na ida e na volta, mesmo contra a parede', () => {
+    for (const map of [arena(), arena([{ kind: 'rect', x: 1200, y: 800, w: 40, h: 400, blocksProjectiles: true }])]) {
+      const r = rig('hammer', 'hammer.throw', map); dummy(r, 140); cast(r, 2200);
+      expect(r.count('hit')).toBe(2); expect(r.world.projectiles.size).toBe(0);
+    }
+  });
+  it('Salto Esmagador atinge onde cai, não de onde sai', () => {
+    const r = rig('hammer', 'hammer.leap'), near = dummy(r, -100), far = dummy(r, 230); cast(r, 900);
+    expect(near.hp).toBe(1e6); expect(far.hp).toBeLessThan(1e6);
+  });
+  it('Quebra-armadura faz o alvo sofrer mais dano, e acaba', () => {
+    const r = rig('hammer', 'hammer.breaker'), g = dummy(r, 60); cast(r, 700);
+    expect(g.exposed?.damage).toBe(0.2); r.run(6200); expect(g.exposed).toBeNull();
+  });
+  it('a ponta da lança fere mais que o cabo', () => {
+    const dmg = (dx: number) => { const r = rig('spear'), g = dummy(r, dx); r.step({ attackPressed: true, aim: g.pos }); r.run(400, { aim: g.pos }); return 1e6 - g.hp; };
+    expect(dmg(125)).toBeGreaterThan(dmg(60) * 1.15);
+  });
+  it('Fisgada traz o inimigo até perto, sem jogá-lo para trás do jogador', () => {
+    const r = rig('spear', 'spear.hook'), g = r.goblin(260).actor; g.maxHp = g.hp = 1e6; g.stunned = true; cast(r, 900);
+    expect(dist(r.p.pos, g.pos)).toBeLessThan(120); expect(g.pos.x).toBeGreaterThan(r.p.pos.x);
+  });
+  it('Fileira de Lanças vale um só golpe para cada inimigo e não atravessa parede', () => {
+    const r = rig('spear', 'spear.rows'), g = dummy(r, 200); cast(r, 2000); expect(r.count('hit')).toBe(1); expect(g.hp).toBeLessThan(1e6);
+    const w = rig('spear', 'spear.rows', arena([{ kind: 'rect', x: 1150, y: 800, w: 40, h: 400, blocksProjectiles: true }])), b = dummy(w, 280); cast(w, 2000); expect(b.hp).toBe(1e6);
+  });
+  it('prender segura o inimigo no lugar', () => {
+    const r = rig('crossbow', 'crossbow.net'), g = r.goblin(300).actor; g.maxHp = g.hp = 1e6; cast(r, 900);
+    expect(g.slow?.scale).toBe(0); const x = g.pos.x; r.run(800); expect(Math.abs(g.pos.x - x)).toBeLessThan(6);
+  });
+  it('Ricochete rebate na parede e fere de novo na volta', () => {
+    const r = rig('crossbow', 'crossbow.ricochet', arena([{ kind: 'rect', x: 1300, y: 800, w: 40, h: 400, blocksProjectiles: true }])); dummy(r, 150); cast(r, 1500);
+    expect(r.count('hit')).toBeGreaterThanOrEqual(2);
+  });
+  it('a Sentinela atira só no mais próximo; o Orbe Guardião anda junto', () => {
+    const r = rig('crossbow', 'crossbow.turret'), a = dummy(r, 120), b = dummy(r, 260); cast(r, 3000);
+    expect(a.hp).toBeLessThan(1e6); expect(b.hp).toBe(1e6);
+    const w = rig('book', 'book.wisp'); cast(w, 500); w.run(1000, { move: { x: 0, y: 1 } });
+    const orb = [...w.world.areas.values()][0]; expect(orb && dist(orb.pos, w.p.pos)).toBeLessThan(8);
+  });
+  it('Vórtice junta os inimigos no centro', () => {
+    const r = rig('book', 'book.vortex'), g = dummy(r, 200), far = dummy(r, 300, 80);
+    const before = dist(far.pos, g.pos); cast(r, 2500, { ...g.pos }); expect(dist(far.pos, g.pos)).toBeLessThan(before * 0.6);
+  });
+  it('Dreno devolve vida, e Palavra de Fraqueza reduz o dano do inimigo', () => {
+    const r = rig('book', 'book.drain'); dummy(r, 200); r.p.hp = 20; cast(r, 900); expect(r.p.hp).toBeGreaterThan(22);
+    const hurt = (weak: boolean) => { const w = rig('book'), g = w.goblin(50).actor; if (weak) g.weak = { damage: 0.35, leftMs: 9000 }; const hp = w.p.hp; w.run(3000); return (hp - w.p.hp) / Math.max(1, w.events.filter((e) => e.type === 'hit' && e.targetId === w.p.id).length); };
+    expect(hurt(true)).toBeLessThan(hurt(false) * 0.75);
+  });
+  it('reforços valem enquanto duram e somem sozinhos', () => {
+    const r = rig('hammer', 'hammer.roar'); cast(r, 400); expect(r.world.boost('guard')).toBe(0.3); r.run(8000); expect(r.world.boost('guard')).toBe(0);
+    const s = rig('spear', 'spear.phalanx'), g = s.goblin(50).actor; g.maxHp = g.hp = 1e6; cast(s, 4000); expect(s.events).toContainEqual(expect.objectContaining({ type: 'bite', kind: 'thorns' }));
   });
   it('renascer limpa áreas e escudo', () => {
     const r = rig('staff', 'staff.barrier'); cast(r, 400); r.know('staff.flames'); r.world.mana = 60; cast(r, 500);

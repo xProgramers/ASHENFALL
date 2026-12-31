@@ -42,9 +42,9 @@ export class Targeting {
     const p = this.w.player, e = def.effect;
     const pointed = this.nearest(KEEP_RANGE, (a) => dist(a.pos, aim) <= PICK_RADIUS, (a) => dist(a.pos, aim));
     let pick = pointed ?? this.current;
-    // Escudo e magias em volta do corpo não escolhem ninguém.
-    if (e.kind === 'shield' || (e.kind === 'area' && e.at === 'self')) return this.current;
-    if (!pointed && (e.kind === 'arc' || e.kind === 'line')) {
+    // Escudo, reforços e magias em volta do corpo não escolhem ninguém.
+    if (e.kind === 'shield' || e.kind === 'buff' || (e.kind === 'area' && e.at === 'self' && !e.lands && !e.row)) return this.current;
+    if (!pointed && !def.shadow && (e.kind === 'arc' || e.kind === 'line')) {
       const reach = (e.kind === 'arc' ? e.range : e.length + Math.max(0, def.lunge)) + REACH_SLACK;
       if (!pick || dist(pick.pos, p.pos) > reach) pick = this.nearest(reach) ?? pick;
     }

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ATTRIBUTES, RARITIES, SLOTS, WEAPON_IDS, type SlotId, type WeaponId } from '../../shared/types';
+import { ASCENSION, EXTRA_BAG } from '../../data/balance/ascension';
 import { AFFIXES, BAG_SIZE, type AffixId } from '../../data/balance/items';
 import { MAX_LEVEL, PROFICIENCY } from '../../data/balance/progression';
 import { ITEM_BASES, STACKS } from '../../data/items/bases';
@@ -10,10 +11,10 @@ import { DOCUMENTS } from '../../data/world/documents';
 import { QUESTS } from '../../data/world/quests';
 import type { HeroState } from '../../sim/progression/hero';
 
-export const FORMAT = 2;
+export const FORMAT = 3;
 
 const count = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER), amount = z.number().min(0).finite();
-const byWeapon = <T extends z.ZodType>(t: T) => z.object({ sword: t, bow: t, staff: t } satisfies Record<WeaponId, T>);
+const byWeapon = <T extends z.ZodType>(t: T) => z.object(Object.fromEntries(WEAPON_IDS.map((w) => [w, t])) as Record<WeaponId, T>);
 const attributes = z.object({ str: count, dex: count, int: count, vit: count, agi: count, luk: count } satisfies Record<(typeof ATTRIBUTES)[number], typeof count>);
 const point = z.object({ x: z.number().finite(), y: z.number().finite() });
 
@@ -24,13 +25,13 @@ const item = z.object({
 });
 
 const hero = z.object({
-  level: z.number().int().min(1).max(MAX_LEVEL), xp: amount, ascension: z.number().int().min(0).max(5),
+  level: z.number().int().min(1).max(MAX_LEVEL), xp: amount, ascension: z.number().int().min(0).max(ASCENSION.max),
   spent: attributes, bonus: attributes, hp: amount.nullable(), mana: amount.nullable(), map: z.string().refine(isMap, 'mapa desconhecido'), pos: point.nullable(), door: z.string().nullable(), kills: count,
-  weapon: z.enum(WEAPON_IDS),
+  weapon: z.enum(WEAPON_IDS), quick: z.tuple([z.enum(WEAPON_IDS), z.enum(WEAPON_IDS), z.enum(WEAPON_IDS)]),
   proficiency: byWeapon(z.object({ level: z.number().int().min(1).max(PROFICIENCY.max), xp: amount })),
   loadouts: byWeapon(z.tuple([z.string().nullable(), z.string().nullable(), z.string().nullable(), z.string().nullable()])),
   inventory: z.object({
-    gear: z.partialRecord(z.enum(SLOTS), item), bag: z.array(item).max(BAG_SIZE),
+    gear: z.partialRecord(z.enum(SLOTS), item), bag: z.array(item).max(BAG_SIZE + EXTRA_BAG),
     stacks: z.record(z.string().refine((s) => Object.hasOwn(STACKS, s), 'pilha desconhecida'), z.number().int().min(1)), coins: count, nextUid: count, drought: count,
   }),
   clock: amount,
@@ -39,6 +40,7 @@ const hero = z.object({
   returns: z.record(z.string().max(80), amount),
   shop: z.object({ level: z.number().int().min(1).max(MAX_LEVEL), until: amount, items: z.array(item).max(20) }).nullable(),
 }).superRefine((h, ctx) => {
+  if (new Set(h.quick).size !== 3 || !h.quick.includes(h.weapon)) ctx.addIssue({ code: 'custom', message: 'armas das teclas inconsistentes' });
   const { gear, bag, nextUid } = h.inventory, all = [...Object.values(gear), ...bag], ids = new Set(all.map((i) => i.uid));
   if (ids.size !== all.length) ctx.addIssue({ code: 'custom', message: 'item duplicado' });
   if (all.some((i) => i.uid >= nextUid)) ctx.addIssue({ code: 'custom', message: 'numeração de itens inconsistente' });
@@ -53,6 +55,8 @@ const saveFile = z.object({
 });
 export type SaveFile = Omit<z.infer<typeof saveFile>, 'hero'> & { hero: HeroState };
 
+interface OldHero { weapon: string; proficiency: Record<string, unknown>; loadouts: Record<string, unknown>; inventory: { gear: Record<string, { base: string } | undefined>; nextUid: number } }
+
 /** Chave n: leva um arquivo do formato n para o n+1. Nunca apagar uma já publicada. */
 export type Migrations = Record<number, (raw: Record<string, unknown>) => Record<string, unknown>>;
 export const MIGRATIONS: Migrations = {
@@ -61,6 +65,24 @@ export const MIGRATIONS: Migrations = {
     ...raw,
     hero: { ...(raw.hero as Record<string, unknown>), map: 'greenfall-01', door: null, clock: 0, quests: { active: {}, done: [] }, documents: [], places: [], returns: {}, shop: null },
   }),
+  // 0.5.0: oito armas. Cada família ganha seu lugar, com uma peça gasta; as três teclas guardam as escolhidas.
+  2: (raw) => {
+    const h = raw.hero as OldHero, inv = h.inventory, gear: Record<string, unknown> = { ...inv.gear };
+    let uid = inv.nextUid;
+    // Até aqui as adagas eram da família da espada. Quem as usava segue com elas, e com o que aprendeu.
+    const twin = String(inv.gear.sword?.base ?? '').startsWith('dagger'), mine = h.weapon === 'sword' && twin ? 'dagger' : h.weapon;
+    if (twin) { gear.dagger = gear.sword; delete gear.sword; }
+    for (const w of WEAPON_IDS) gear[w] ??= { uid: uid++, base: `${w}-1`, rarity: 'common', level: 1, main: 1, affixes: [] };
+    const all = (v: Record<string, unknown>, blank: () => unknown) => Object.fromEntries(WEAPON_IDS.map((w) => [w, v[w] ?? blank()]));
+    const learned = twin ? { ...h.proficiency, dagger: { ...(h.proficiency.sword as object) } } : h.proficiency;
+    return {
+      ...raw,
+      hero: {
+        ...h, weapon: mine, quick: [twin ? 'dagger' : 'sword', 'bow', 'staff'], proficiency: all(learned, () => ({ level: 1, xp: 0 })), loadouts: all(h.loadouts, () => [null, null, null, null]),
+        inventory: { ...inv, gear, nextUid: uid },
+      },
+    };
+  },
 };
 
 export class NewerSaveError extends Error { constructor() { super('Este personagem foi salvo por uma versão mais nova do jogo.'); } }

@@ -1,16 +1,20 @@
-import type { ItemKind, WeaponLook } from '../../shared/types';
+import type { ItemKind } from '../../shared/types';
 
 /** Modelos de equipamento. O nível só decide quando o modelo começa a cair; a força vem do nível do item. */
-export interface ItemBase { id: string; kind: ItemKind; name: string; icon: string; from: number; look?: WeaponLook }
+export interface ItemBase { id: string; kind: ItemKind; name: string; icon: string; from: number }
 
-const tiers = (kind: ItemKind, icon: string, names: readonly [string, string, string], look?: WeaponLook): ItemBase[] =>
-  names.map((name, i) => ({ id: `${icon}-${i + 1}`, kind, name, icon, from: [1, 6, 16][i] ?? 1, ...(look ? { look } : {}) }));
+const tiers = (kind: ItemKind, icon: string, names: readonly [string, string, string]): ItemBase[] =>
+  names.map((name, i) => ({ id: `${icon}-${i + 1}`, kind, name, icon, from: [1, 6, 16][i] ?? 1 }));
 
 export const ITEM_BASES: Record<string, ItemBase> = Object.fromEntries([
-  ...tiers('sword', 'sword', ['Espada Gasta', 'Espada de Ferro', 'Espada de Cavaleiro'], 'sword'),
-  ...tiers('sword', 'dagger', ['Adagas Gastas', 'Adagas de Ferro', 'Presas Gêmeas'], 'dagger'),
-  ...tiers('bow', 'bow', ['Arco Gasto', 'Arco de Caça', 'Arco Longo'], 'bow'),
-  ...tiers('staff', 'staff', ['Cajado Gasto', 'Cajado de Carvalho', 'Cajado de Âmbar'], 'staff'),
+  ...tiers('sword', 'sword', ['Espada Gasta', 'Espada de Ferro', 'Espada de Cavaleiro']),
+  ...tiers('dagger', 'dagger', ['Adagas Gastas', 'Adagas de Ferro', 'Adagas de Duelista']),
+  ...tiers('hammer', 'hammer', ['Martelo Gasto', 'Martelo de Ferro', 'Martelo de Cerco']),
+  ...tiers('spear', 'spear', ['Lança Gasta', 'Lança de Ferro', 'Lança de Torneio']),
+  ...tiers('bow', 'bow', ['Arco Gasto', 'Arco de Caça', 'Arco Longo']),
+  ...tiers('crossbow', 'crossbow', ['Besta Gasta', 'Besta de Caça', 'Besta de Muralha']),
+  ...tiers('staff', 'staff', ['Cajado Gasto', 'Cajado de Carvalho', 'Cajado de Âmbar']),
+  ...tiers('book', 'book', ['Livro Gasto', 'Livro de Glifos', 'Livro Selado']),
   ...tiers('helmet', 'helmet', ['Gorro de Couro', 'Elmo de Ferro', 'Elmo de Cavaleiro']),
   ...tiers('chest', 'chest', ['Gibão de Couro', 'Cota de Malha', 'Peitoral de Aço']),
   ...tiers('gloves', 'gloves', ['Luvas de Couro', 'Manoplas de Ferro', 'Manoplas de Aço']),

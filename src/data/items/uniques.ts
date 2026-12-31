@@ -1,10 +1,15 @@
-import type { ItemKind, WeaponLook } from '../../shared/types';
+import type { ItemKind } from '../../shared/types';
 
 /** Lendários: nome próprio e um efeito que nenhum outro item tem. O mesmo efeito não se acumula. */
-export type UniqueEffect = 'emberHits' | 'farShot' | 'killMana' | 'swiftDodge' | 'lastFlame' | 'vigil' | 'thickSkin' | 'secondWind' | 'openHand' | 'steadyStep';
-export interface UniqueDef { id: string; kind: ItemKind; look?: WeaponLook; name: string; effect: UniqueEffect; text: string }
+export type UniqueEffect = 'bloodCrit' | 'stunPower' | 'crowdHeart' | 'opener' | 'freeCast' | 'emberHits' | 'farShot' | 'killMana' | 'swiftDodge' | 'lastFlame' | 'vigil' | 'thickSkin' | 'secondWind' | 'openHand' | 'steadyStep';
+export interface UniqueDef { id: string; kind: ItemKind; name: string; effect: UniqueEffect; text: string }
 
 export const UNIQUE = {
+  bloodCrit: { damage: 0.5, ms: 5000 },
+  stunPower: { damage: 0.2 },
+  crowdHeart: { range: 220, perFoe: 0.05, max: 0.2 },
+  opener: { above: 0.9, damage: 0.35 },
+  freeCast: { every: 5 },
   emberHits: { damage: 0.35, ms: 2000 },
   farShot: { distance: 240, damage: 0.18 },
   killMana: { mana: 0.12 },
@@ -18,9 +23,14 @@ export const UNIQUE = {
 } as const;
 
 export const UNIQUES: Record<string, UniqueDef> = Object.fromEntries(([
-  { id: 'brasa-faminta', kind: 'sword', look: 'sword', name: 'Brasa Faminta', effect: 'emberHits', text: 'Os ataques básicos incendeiam o alvo.' },
-  { id: 'ultimo-horizonte', kind: 'bow', look: 'bow', name: 'Último Horizonte', effect: 'farShot', text: 'Causa 18% a mais de dano em alvos distantes.' },
-  { id: 'sede-do-santuario', kind: 'staff', look: 'staff', name: 'Sede do Santuário', effect: 'killMana', text: 'Cada inimigo derrotado devolve 12% da mana.' },
+  { id: 'brasa-faminta', kind: 'sword', name: 'Brasa Faminta', effect: 'emberHits', text: 'Os ataques básicos incendeiam o alvo.' },
+  { id: 'ultimo-suspiro', kind: 'dagger', name: 'Último Suspiro', effect: 'bloodCrit', text: 'Todo acerto crítico abre uma ferida que sangra.' },
+  { id: 'sino-de-cinzas', kind: 'hammer', name: 'Sino de Cinzas', effect: 'stunPower', text: 'Causa 20% a mais de dano em alvos atordoados.' },
+  { id: 'ultimo-da-fileira', kind: 'spear', name: 'Último da Fileira', effect: 'crowdHeart', text: 'Causa 5% a mais de dano por inimigo próximo, até 20%.' },
+  { id: 'ultimo-horizonte', kind: 'bow', name: 'Último Horizonte', effect: 'farShot', text: 'Causa 18% a mais de dano em alvos distantes.' },
+  { id: 'portao-partido', kind: 'crossbow', name: 'Portão Partido', effect: 'opener', text: 'Causa 35% a mais de dano em alvos quase intactos.' },
+  { id: 'sede-do-santuario', kind: 'staff', name: 'Sede do Santuário', effect: 'killMana', text: 'Cada inimigo derrotado devolve 12% da mana.' },
+  { id: 'livro-sem-nome', kind: 'book', name: 'Livro sem Nome', effect: 'freeCast', text: 'A cada cinco habilidades, a seguinte não gasta mana.' },
   { id: 'olhos-da-ruina', kind: 'helmet', name: 'Olhos da Ruína', effect: 'thickSkin', text: 'Com mais de 80% da vida, sofre 20% menos dano.' },
   { id: 'casca-do-rei', kind: 'chest', name: 'Casca do Rei Morto', effect: 'secondWind', text: 'Cada inimigo derrotado recupera 5% da vida.' },
   { id: 'maos-do-oleiro', kind: 'gloves', name: 'Mãos do Oleiro', effect: 'openHand', text: 'A cada cinco acertos de ataque básico, o seguinte é crítico.' },

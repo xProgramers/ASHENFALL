@@ -16,7 +16,8 @@ export interface PlayerCommand {
   /** Verdadeiros só no passo em que a tecla desceu. */
   attackPressed: boolean; dodgePressed: boolean; targetPressed: boolean;
   skillPressed: 0 | 1 | 2 | 3 | null;
-  weaponPressed: WeaponId | null;
+  /** Tecla 1, 2 ou 3. */
+  weaponPressed: 0 | 1 | 2 | null;
   potionPressed: PotionId | null;
 }
 
@@ -49,7 +50,12 @@ export interface Actor {
   hitstopMs: number;
   stunned: boolean;
   running: boolean;
-  slow: { scale: number; leftMs: number } | null;
+  slow: { scale: number; leftMs: number; /** Habilidade que causou, para o desenho. */ by: string } | null;
+  /** Feridas abertas; cada uma dói por conta própria. */
+  bleed: { wounds: { perTick: number; ticksLeft: number }[]; nextMs: number; weapon: WeaponId | null } | null;
+  /** Causa menos dano; sofre mais dano. */
+  weak: { damage: number; leftMs: number } | null;
+  exposed: { damage: number; leftMs: number } | null;
   burn: { perTick: number; ticksLeft: number; nextMs: number; weapon: WeaponId | null } | null;
 }
 
@@ -59,6 +65,9 @@ export interface Projectile {
   def: ActionDef; hitIds: Set<number>;
   /** Alvo da curva, e saltos que ainda restam. */
   targetId: number | null; bouncesLeft: number;
+  ricochetsLeft: number; rehitMs: number;
+  /** Voltando para a mão. */
+  back: boolean;
 }
 
 /** Efeito preso ao chão: círculo de chamas, chuva, armadilha, meteoro. */
@@ -69,6 +78,8 @@ export interface Area {
   /** Só na armadilha: esperando alguém pisar. */
   waiting: boolean;
   targetId: number | null;
+  /** Já atingidos, quando várias áreas valem por um só golpe. */
+  hit?: Set<number>;
 }
 
 /** Algo no chão, esperando ser pego. */
@@ -92,6 +103,11 @@ export type SimEvent =
   | { type: 'areaTick'; id: number; visual: string; pos: Vec2; first: boolean }
   | { type: 'areaEnd'; id: number }
   | { type: 'burn'; targetId: number; amount: number; pos: Vec2 }
+  /** Sangue, espinhos: dano que não vem de um golpe. */
+  | { type: 'bite'; kind: 'bleed' | 'rend' | 'thorns'; targetId: number; amount: number; pos: Vec2 }
+  | { type: 'beam'; visual: string; from: Vec2; to: Vec2 }
+  | { type: 'buff'; id: string; on: boolean }
+  | { type: 'ascend'; ascension: number }
   | { type: 'blink'; actorId: number; from: Vec2; to: Vec2 }
   | { type: 'shield'; on: boolean }
   | { type: 'weapon'; weapon: WeaponId }

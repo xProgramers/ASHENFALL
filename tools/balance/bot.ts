@@ -10,9 +10,9 @@ import { NO_COMMAND } from '../../src/sim/types';
 import type { Slot } from '../../src/sim/weapons/Arsenal';
 import { STEP_MS, World } from '../../src/sim/world/World';
 import { arena } from '../../tests/sim/helpers';
-import { worth } from './dps';
+import { STANCE, worth } from './dps';
 
-const MAIN: Record<WeaponId, AttributeId> = { sword: 'str', bow: 'dex', staff: 'int' };
+const MAIN: Record<WeaponId, AttributeId> = { sword: 'str', dagger: 'dex', hammer: 'str', spear: 'str', bow: 'dex', crossbow: 'dex', staff: 'int', book: 'int' };
 const PIECES = [['helmet', 'helmet', 'vit'], ['chest', 'chest', 'hpPct'], ['gloves', 'gloves', null], ['pants', 'pants', 'defensePct'], ['boots', 'boots', 'agi'], ['ring1', 'ring', 'damage'], ['ring2', 'ring', 'crit'], ['amulet', 'amulet', null]] as const;
 
 /** Personagem típico do nível: metade dos pontos no dano e peças incomuns, como quem chega caçando. */
@@ -38,10 +38,10 @@ export function duel(o: { enemy: string; level: number; weapon: WeaponId; react:
   if (!base) throw new Error(`sem ${o.enemy}`);
   const def = { ...scaleEnemy(base, o.level, data.player), loot: [] }, hero = typicalHero(o.weapon, o.heroLevel ?? o.level);
   const w = new World({ map: arena([], { playerSpawn: { x: 1500, y: 1500 } }), data, seed: o.seed, hero }), p = w.player;
-  const pool = data.weapons[o.weapon].skills.slice(0, 3 + Math.floor(o.level / 4)).map((s) => s.action).filter((a) => !a.needsBlock && worth(a) > 0).sort((a, b) => worth(b) * busy(b) / Math.max(b.cooldownMs, 1500) - worth(a) * busy(a) / Math.max(a.cooldownMs, 1500)).slice(0, o.skills ?? 4);
+  const pool = data.weapons[o.weapon].skills.slice(0, 3 + Math.floor(o.level / 4)).map((s) => s.action).filter((a) => !a.needsBlock && value(a) > 0).sort((a, b) => value(b) - value(a)).slice(0, o.skills ?? 4);
   w.arsenal.unlockAll();
   pool.forEach((a, i) => w.arsenal.equip(o.weapon, i as Slot, a.id));
-  const n = o.count ?? 1, far = o.weapon !== 'sword';
+  const n = o.count ?? 1, stance = STANCE[o.weapon], far = stance.ranged;
   const foes = Array.from({ length: n }, (_, i) => w.spawnEnemy(def, { x: 1500 + (far ? 300 : 230), y: 1500 + (i - (n - 1) / 2) * 80 }));
   for (const f of foes) f.onHurt();
   const main = foes[0], decided = new Map<object, boolean>();
@@ -79,10 +79,10 @@ export function duel(o: { enemy: string; level: number; weapon: WeaponId; react:
     if (p.hp < p.maxHp * 0.45 && w.potionLeftMs('potion-health') === 0 && (w.inventory.stacks['potion-health'] ?? 0) > 0) { cmd.potionPressed = 'potion-health'; potions++; }
     const busyNow = cmd.move.x !== 0 || cmd.move.y !== 0;
     if (!cmd.dodgePressed) {
-      const reach = far ? 420 : 92;
+      const reach = stance.reach;
       if (d < reach) { cmd.attack = true; const s = ([0, 1, 2, 3] as const).find((i) => { const k = w.arsenal.equipped(i); return k && w.arsenal.cooldownOf(k.id) === 0 && w.mana >= k.manaCost; }); if (s !== undefined) cmd.skillPressed = s; }
-      if (!busyNow && d > (far ? 330 : 70)) cmd.move = { x: near.actor.pos.x - p.pos.x, y: near.actor.pos.y - p.pos.y };
-      else if (!busyNow && far && d < 170) cmd.move = flee(near.actor.pos.x, near.actor.pos.y);
+      if (!busyNow && d > stance.near) cmd.move = { x: near.actor.pos.x - p.pos.x, y: near.actor.pos.y - p.pos.y };
+      else if (!busyNow && d < stance.keep) cmd.move = flee(near.actor.pos.x, near.actor.pos.y);
     }
     w.step(cmd);
     for (const e of w.drainEvents()) if (e.type === 'hit' && start < 0) start = t;
@@ -91,3 +91,5 @@ export function duel(o: { enemy: string; level: number; weapon: WeaponId; react:
   return { win: p.state !== 'dead' && foes.every((f) => f.actor.state === 'dead'), seconds: fighting / 1000 / foes.length, lost: taken / p.maxHp, potions, left: main.actor.hp / main.actor.maxHp };
 }
 const busy = (a: ActionDef) => a.windupMs + a.activeMs + a.recoveryMs;
+/** Quanto rende levar a habilidade: dano por tempo de recarga. Proteção também conta: quem luta de longe leva a Barreira. */
+const value = (a: ActionDef) => (a.effect.kind === 'shield' ? 6 : worth(a) * busy(a)) / Math.max(a.cooldownMs, 1500);

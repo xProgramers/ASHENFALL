@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { GameScene } from '../../src/game/scenes/GameScene';
 import type Phaser from 'phaser';
 import type { PlayerCommand } from '../../src/sim/types';
+import type { WeaponId } from '../../src/shared/types';
 
 declare global { interface Window { __game: Phaser.Game } }
 
@@ -206,11 +207,13 @@ test('dez minutos de luta simulada, sem desenhar, não acumulam objetos nem mem�
       if (i % 1800 === 0) w.player.pos = { x: camp.x, y: camp.y };
       if (i % 1800 === 1000) w.player.pos = { ...w.map.playerSpawn };
       w.player.hp = w.player.maxHp; w.mana = w.maxMana;
-      const ids = (['sword', 'bow', 'staff'] as const), turn = Math.floor(i / 90), weapon = ids[turn % 3] ?? 'sword', skill = w.data.weapons[weapon].skills[Math.floor(turn / 3) % 10]?.action.id;
+      // As oito armas passam, uma de cada vez, pela tecla 1.
+      const ids = Object.keys(w.data.weapons) as WeaponId[], turn = Math.floor(i / 90), weapon = ids[turn % ids.length] ?? 'sword', skill = w.data.weapons[weapon].skills[Math.floor(turn / ids.length) % 10]?.action.id;
+      if (i % 90 === 0 && w.arsenal.quick[0] !== weapon) w.arsenal.setQuick(0, weapon);
       const cast = i % 90 === 10 && w.arsenal.current === weapon && !!skill;
       if (cast && skill) { w.arsenal.equip(weapon, 0, skill); w.controller.onBlocked(); }
       const foe = [...w.enemies.values()].find((e) => e.actor.state !== 'dead' && Math.hypot(e.actor.pos.x - w.player.pos.x, e.actor.pos.y - w.player.pos.y) < 110);
-      input.consume = () => ({ move: { x: 0, y: 0 }, aim: foe?.actor.pos ?? { x: 0, y: 0 }, attack: !!foe, block: false, attackPressed: false, dodgePressed: false, targetPressed: false, skillPressed: cast ? 0 : null, weaponPressed: i % 90 === 0 ? weapon : null, potionPressed: null });
+      input.consume = () => ({ move: { x: 0, y: 0 }, aim: foe?.actor.pos ?? { x: 0, y: 0 }, attack: !!foe, block: false, attackPressed: false, dodgePressed: false, targetPressed: false, skillPressed: cast ? 0 : null, weaponPressed: i % 90 === 1 ? 0 : null, potionPressed: null });
       // Atualiza tudo menos o desenho: sem placa de vídeo, desenhar 36 mil quadros levaria muito tempo.
       g.scene.update(t += 1000 / 60, 1000 / 60);
     }

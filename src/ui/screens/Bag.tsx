@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { useState } from 'react';
-import type { ItemKind, SlotId } from '../../shared/types';
-import { RARITIES } from '../../shared/types';
+import type { ItemKind, SlotId, WeaponId } from '../../shared/types';
+import { RARITIES, WEAPON_IDS } from '../../shared/types';
 import { RARITY_COLOR } from '../../shared/rarity';
 import type { ItemView, StackView } from '../store';
 import { useUi } from '../store';
@@ -10,14 +10,14 @@ import { PanelHead } from '../PanelHead';
 import { formatInt } from '../format';
 import { menuKeyDown } from '../menuKeys';
 
+const ARMS: Record<WeaponId, string> = { sword: 'Espada', dagger: 'Adagas', hammer: 'Martelo', spear: 'Lança', bow: 'Arco', crossbow: 'Besta', staff: 'Cajado', book: 'Livro' };
 const SLOT: { id: SlotId; label: string; icon: string }[] = [
-  { id: 'sword', label: 'Espada', icon: 'sword' }, { id: 'bow', label: 'Arco', icon: 'bow' }, { id: 'staff', label: 'Cajado', icon: 'staff' },
   { id: 'helmet', label: 'Cabeça', icon: 'helmet' }, { id: 'chest', label: 'Peito', icon: 'chest' }, { id: 'gloves', label: 'Mãos', icon: 'gloves' },
   { id: 'pants', label: 'Pernas', icon: 'pants' }, { id: 'boots', label: 'Pés', icon: 'boots' }, { id: 'amulet', label: 'Pescoço', icon: 'amulet' },
   { id: 'ring1', label: 'Anel 1', icon: 'ring' }, { id: 'ring2', label: 'Anel 2', icon: 'ring' },
 ];
-const slotName = (id: SlotId) => SLOT.find((s) => s.id === id)?.label ?? id;
-const WEAPONS: readonly ItemKind[] = ['sword', 'bow', 'staff'], JEWELS: readonly ItemKind[] = ['ring', 'amulet'];
+const slotName = (id: SlotId) => SLOT.find((s) => s.id === id)?.label ?? ARMS[id as WeaponId] ?? id;
+const WEAPONS: readonly string[] = WEAPON_IDS, JEWELS: readonly ItemKind[] = ['ring', 'amulet'];
 type Filter = 'all' | 'weapon' | 'armor' | 'jewel';
 const FILTERS: { id: Filter; label: string }[] = [{ id: 'all', label: 'Tudo' }, { id: 'weapon', label: 'Armas' }, { id: 'armor', label: 'Armaduras' }, { id: 'jewel', label: 'Joias' }];
 type Sort = 'recent' | 'rarity' | 'level' | 'gain';
@@ -56,6 +56,16 @@ export function BagScreen() {
         <PanelHead current="bag" titleId="bag-title" />
 
         <section className="worn" aria-label="Equipamento">
+          <div className="arms">
+            {WEAPON_IDS.map((id) => {
+              const item = view.gear[id], key = view.quick.indexOf(id);
+              return (
+                <button key={id} type="button" className="arm" style={item && tint(item)} disabled={!item} aria-pressed={shown?.from === 'gear' && shown.slot === id} aria-label={`${ARMS[id]}: ${item?.name ?? 'vazio'}${key >= 0 ? `, tecla ${key + 1}` : ''}`} {...hover({ from: 'gear', slot: id })} onClick={() => choose({ from: 'gear', slot: id })}>
+                  <Icon id={id} /><small>{ARMS[id]}</small>{key >= 0 && <kbd>{key + 1}</kbd>}
+                </button>
+              );
+            })}
+          </div>
           {SLOT.map((s) => {
             const item = view.gear[s.id];
             return (
@@ -105,9 +115,14 @@ export function BagScreen() {
           {!shown && <p className="help">{view.bag.length ? 'Passe o cursor sobre um item para comparar com o que você veste. Dois cliques vestem.' : 'A mochila está vazia. Inimigos derrotados deixam cair equipamentos, poções e materiais.'}</p>}
           {shown?.from === 'stack' && <StackDetail stack={view.stacks.find((s) => s.id === shown.id)} />}
           {shown?.from === 'gear' && <ItemDetail item={view.gear[shown.slot]}>
-            {!WEAPONS.includes(shown.slot as ItemKind)
+            {!WEAPONS.includes(shown.slot)
               ? <button type="button" className="action" disabled={view.bag.length >= view.bagSize} onClick={() => request({ type: 'unequip', slot: shown.slot })}>Tirar</button>
-              : <p className="help">Uma arma só sai da mão quando outra entra no lugar.</p>}
+              : (
+                <div className="quick-keys" role="group" aria-label="Tecla desta arma">
+                  <p>Levar para a luta na tecla</p>
+                  {([0, 1, 2] as const).map((k) => <button key={k} type="button" className="square" aria-pressed={view.quick[k] === shown.slot} aria-label={`Tecla ${k + 1}, agora com ${ARMS[view.quick[k]]}`} onClick={() => request({ type: 'quick', key: k, weapon: shown.slot as WeaponId })}>{k + 1}</button>)}
+                </div>
+              )}
           </ItemDetail>}
           {shown?.from === 'bag' && (() => {
             const item = view.bag.find((i) => i.uid === shown.uid);
@@ -141,6 +156,7 @@ export function ItemDetail({ item, children }: { item: ItemView | undefined; chi
       <h3>{item.name}</h3>
       <p className="kind">{item.rarityName}, nível {item.level}{item.name.startsWith(item.base) ? '' : `. ${item.base}`}</p>
       {item.locked && <p className="warn">Só pode ser vestido a partir do nível {item.level}.</p>}
+      {item.capped !== null && <p className="kind">Vale como nível {item.capped} até você alcançar o dela.</p>}
       <p className="main-stat">{item.main}</p>
       {item.lines.length > 0 && <ul>{item.lines.map((l) => <li key={l}>{l}</li>)}</ul>}
       {item.unique && <p className="unique">{item.unique}</p>}

@@ -1,11 +1,13 @@
-import { ATTRIBUTES, SLOTS, WEAPON_IDS, type Attributes, type AttributeId, type ClassId, type Vec2, type WeaponId } from '../../shared/types';
+import { ATTRIBUTES, SLOTS, WEAPON_IDS, type Attributes, type AttributeId, type ClassId, type QuickSlots, type Vec2, type WeaponId } from '../../shared/types';
+import { CLASS_QUICK } from '../../data';
 import type { PlayerDef } from '../../data/schema';
+import { ASCENSION } from '../../data/balance/ascension';
 import { ATTRIBUTE, CAPS, CLASS_ATTRIBUTES, PER_POINT, WEAPON_SCALING } from '../../data/balance/attributes';
 import { MAIN, type AffixId } from '../../data/balance/items';
 import { STARTING_POTIONS } from '../../data/items/bases';
 import type { UniqueEffect } from '../../data/items/uniques';
 import type { Gear, InventoryState } from '../items/Inventory';
-import { affixValue, mainOf, uniqueOf, type Item } from '../items/item';
+import { affixValue, cappedTo, mainOf, uniqueOf, type Item } from '../items/item';
 import type { Loadout, Proficiency } from '../weapons/Arsenal';
 import type { QuestState } from '../quests/QuestLog';
 import type { ShopState } from '../items/shop';
@@ -24,6 +26,8 @@ export interface HeroState {
   door: string | null;
   kills: number;
   weapon: WeaponId;
+  /** Armas das teclas 1, 2 e 3. A que está na mão é sempre uma delas. */
+  quick: QuickSlots;
   proficiency: Record<WeaponId, Proficiency>;
   loadouts: Record<WeaponId, Loadout>;
   inventory: InventoryState;
@@ -50,6 +54,11 @@ export const zeroAttributes = (): Attributes => ({ str: 0, dex: 0, int: 0, vit: 
 export const totalPoints = (level: number): number => (level - 1) * ATTRIBUTE.pointsPerLevel;
 export const freePoints = (level: number, spent: Attributes): number => totalPoints(level) - ATTRIBUTES.reduce((s, a) => s + spent[a], 0);
 
+/** Pontos além do valor inicial: gastos, da classe e das ascensões. */
+export function heroPoints(h: Pick<HeroState, 'spent' | 'bonus' | 'ascension'>): Attributes {
+  return Object.fromEntries(ATTRIBUTES.map((a) => [a, h.spent[a] + h.bonus[a] + h.ascension * ASCENSION.attributes])) as Attributes;
+}
+
 /** Pontos que contam de verdade: cheios até o limite do nível, metade depois. */
 export function effective(value: number, level: number): number {
   const over = value - ATTRIBUTE.start, soft = ATTRIBUTE.softBase + ATTRIBUTE.softPerLevel * level;
@@ -59,7 +68,7 @@ export function effective(value: number, level: number): number {
 export function derive(pd: PlayerDef, level: number, points: Attributes, gear: Gear, weapon: WeaponId): HeroStats {
   const sum: Partial<Record<AffixId, number>> = {}, main = { power: 0, defense: 0, hp: 0, mana: 0 }, effects = new Set<UniqueEffect>();
   for (const slot of SLOTS) {
-    const item = gear[slot];
+    const worn = gear[slot], item = worn && cappedTo(worn, level);
     // Das armas, só a que está na mão conta.
     if (!item || ((WEAPON_IDS as readonly string[]).includes(slot) && slot !== weapon)) continue;
     const m = mainOf(item), u = uniqueOf(item);
@@ -91,20 +100,20 @@ export function derive(pd: PlayerDef, level: number, points: Attributes, gear: G
   };
 }
 
-const START_BASE: Record<ClassId, Record<WeaponId, string>> = {
-  warrior: { sword: 'sword-1', bow: 'bow-1', staff: 'staff-1' }, rogue: { sword: 'dagger-1', bow: 'bow-1', staff: 'staff-1' },
-  archer: { sword: 'sword-1', bow: 'bow-1', staff: 'staff-1' }, mage: { sword: 'sword-1', bow: 'bow-1', staff: 'staff-1' },
-};
+const byWeapon = <T>(f: (w: WeaponId, i: number) => T) => Object.fromEntries(WEAPON_IDS.map((w, i) => [w, f(w, i)])) as Record<WeaponId, T>;
 
-/** Personagem novo. Sem classe (testes), os atributos ficam todos iguais. */
+/** Personagem novo, com uma peça gasta de cada família. Sem classe (testes), os atributos ficam todos iguais. */
 export function newHero(weapon: WeaponId, classId?: ClassId): HeroState {
-  const base = START_BASE[classId ?? 'warrior'], worn = (id: string, uid: number): Item => ({ uid, base: id, rarity: 'common', level: 1, main: 1, affixes: [] });
+  const quick: QuickSlots = classId ? [...CLASS_QUICK[classId]] : ['sword', 'bow', 'staff'];
+  if (!quick.includes(weapon)) quick[0] = weapon;
   return {
     level: 1, xp: 0, ascension: 0, spent: zeroAttributes(), bonus: { ...zeroAttributes(), ...(classId ? CLASS_ATTRIBUTES[classId] : {}) },
-    hp: null, mana: null, map: FIRST_MAP, pos: null, door: null, kills: 0, weapon,
-    proficiency: { sword: { level: 1, xp: 0 }, bow: { level: 1, xp: 0 }, staff: { level: 1, xp: 0 } },
-    loadouts: { sword: [null, null, null, null], bow: [null, null, null, null], staff: [null, null, null, null] },
-    inventory: { gear: { sword: worn(base.sword, 1), bow: worn(base.bow, 2), staff: worn(base.staff, 3) }, bag: [], stacks: { ...STARTING_POTIONS }, coins: 0, nextUid: 4, drought: 0 },
+    hp: null, mana: null, map: FIRST_MAP, pos: null, door: null, kills: 0, weapon, quick,
+    proficiency: byWeapon(() => ({ level: 1, xp: 0 })), loadouts: byWeapon((): Loadout => [null, null, null, null]),
+    inventory: {
+      gear: byWeapon((w, i): Item => ({ uid: i + 1, base: `${w}-1`, rarity: 'common', level: 1, main: 1, affixes: [] })),
+      bag: [], stacks: { ...STARTING_POTIONS }, coins: 0, nextUid: WEAPON_IDS.length + 1, drought: 0,
+    },
     clock: 0, quests: { active: {}, done: [] }, documents: [], places: [], returns: {}, shop: null,
   };
 }

@@ -1,4 +1,4 @@
-import type { ItemKind, RarityId, SlotId, WeaponLook } from '../../shared/types';
+import type { ItemKind, RarityId, SlotId, WeaponId } from '../../shared/types';
 import { AFFIX_POOL, AFFIXES, AFFIX_ROLL, ITEM_GROWTH, MAIN, MAIN_ROLL, PITY, RARITY, type AffixId } from '../../data/balance/items';
 import { ITEM_BASES, type ItemBase } from '../../data/items/bases';
 import { UNIQUES, type UniqueDef } from '../../data/items/uniques';
@@ -20,8 +20,10 @@ export const baseOf = (i: Item): ItemBase => {
 };
 export const kindOf = (i: Item): ItemKind => baseOf(i).kind;
 export const uniqueOf = (i: Item): UniqueDef | null => (i.unique ? (UNIQUES[i.unique] ?? null) : null);
-export const lookOf = (i: Item): WeaponLook | null => baseOf(i).look ?? null;
-export const isWeapon = (k: ItemKind): k is 'sword' | 'bow' | 'staff' => (WEAPON_IDS as readonly string[]).includes(k);
+export const isWeapon = (k: ItemKind): k is WeaponId => (WEAPON_IDS as readonly string[]).includes(k);
+
+/** Quem ascendeu veste peças acima do próprio nível, mas elas valem como se fossem dele. */
+export const cappedTo = (i: Item, level: number): Item => (i.level > level ? { ...i, level } : i);
 
 export const growth = (level: number): number => ITEM_GROWTH ** (level - 1);
 export const slotsFor = (k: ItemKind): readonly SlotId[] => (k === 'ring' ? ['ring1', 'ring2'] : [k]);
@@ -63,7 +65,7 @@ export function rollRarity(rng: Rng, find: number, drought: number, min: RarityI
 export function rollItem(rng: Rng, uid: number, kind: ItemKind, level: number, rarity: RarityId): Item {
   const around = (v: number) => Math.round(rng.range(1 - v, 1 + v) * 1000) / 1000;
   const unique = rarity === 'legendary' ? Object.values(UNIQUES).find((u) => u.kind === kind) : undefined;
-  const all = Object.values(ITEM_BASES).filter((b) => b.kind === kind && b.from <= level && (!unique?.look || b.look === unique.look));
+  const all = Object.values(ITEM_BASES).filter((b) => b.kind === kind && b.from <= level);
   const best = Math.max(...all.map((b) => b.from)), base = pick(rng, all.filter((b) => b.from === best).map((b) => [b, 1] as const));
   const pool = [...AFFIX_POOL[kind]], affixes: Item['affixes'] = [];
   for (let n = RARITY[rarity].affixes; n > 0 && pool.length; n--) affixes.push({ id: pool.splice(Math.floor(rng.next() * pool.length), 1)[0] as AffixId, roll: around(AFFIX_ROLL) });

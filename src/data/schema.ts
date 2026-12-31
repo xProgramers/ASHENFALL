@@ -14,14 +14,30 @@ const impact = {
   ignoreDefense: z.number().min(0).max(1).optional(),
   /** Atordoa por este tempo, mesmo quem está imune a tropeços. */
   stunMs: ms.optional(),
-  /** Lentidão: fração da velocidade que sobra. */
-  slow: z.object({ scale: z.number().min(0.1).max(1), ms }).optional(),
+  /** Lentidão: fração da velocidade que sobra. Zero prende no lugar, mas o alvo ainda golpeia. */
+  slow: z.object({ scale: z.number().min(0).max(1), ms }).optional(),
   /** Queimadura: `damage` é o multiplicador total, dividido ao longo do tempo. */
   burn: z.object({ damage: z.number().positive().max(5), ms }).optional(),
   /** Acerto crítico garantido. */
   sureCrit: z.boolean().optional(),
   /** Dano extra quanto menos vida o alvo tem: 1 = o dobro no fim. */
   execute: z.number().min(0).max(3).optional(),
+  /** Sangramento: cada acerto soma uma ferida, até cinco. `damage` é o total de cada uma. */
+  bleed: z.object({ damage: z.number().positive().max(3), ms }).optional(),
+  /** Fecha as feridas do alvo e causa de uma vez o que elas ainda causariam, vezes este valor. */
+  rend: z.number().positive().max(3).optional(),
+  /** Dano extra (fração) em quem está de costas, atordoado ou ainda não viu o golpe vir. */
+  behind: z.number().positive().max(2).optional(),
+  /** Dano extra (fração) quando o alvo está ao menos a esta distância: a ponta da lança. */
+  tip: z.object({ from: z.number().positive(), damage: z.number().positive().max(1) }).optional(),
+  /** Puxa para quem golpeia, ou para o centro da área, até esta velocidade. */
+  pull: z.number().positive().max(1400).optional(),
+  /** O alvo passa a sofrer mais dano (fração). */
+  expose: z.object({ damage: z.number().positive().max(0.5), ms: z.number().positive().max(12000) }).optional(),
+  /** O alvo passa a causar menos dano (fração). */
+  weaken: z.object({ damage: z.number().positive().max(0.6), ms: z.number().positive().max(12000) }).optional(),
+  /** Fração do dano que volta como vida. */
+  leech: z.number().positive().max(1).optional(),
 };
 
 export const effectSchema = z.discriminatedUnion('kind', [
@@ -31,13 +47,19 @@ export const effectSchema = z.discriminatedUnion('kind', [
     kind: z.literal('projectile'), visual: z.string(), speed: z.number().positive(), radius: z.number().positive(),
     range: z.number().positive(), pierce: z.number().int().min(0),
     /** Quantos saem juntos e o leque que ocupam. */
-    count: z.number().int().min(1).max(12).optional(), spreadDeg: z.number().min(0).max(180).optional(),
+    count: z.number().int().min(1).max(12).optional(), spreadDeg: z.number().min(0).max(360).optional(),
     /** Curva em direção ao alvo, em graus por segundo. */
     homing: z.number().min(0).max(1080).optional(),
     /** Ao acertar, salta para outro inimigo próximo, até este número de vezes. */
     bounces: z.number().int().min(0).max(8).optional(),
     /** Raio da explosão no fim do trajeto; atinge todos ali. */
     blast: z.number().positive().max(300).optional(),
+    /** Quantas vezes rebate em paredes. */
+    ricochets: z.number().int().min(0).max(6).optional(),
+    /** No fim do alcance volta para a mão, atingindo de novo. */
+    returns: z.boolean().optional(),
+    /** Atravessa devagar e volta a ferir quem continua no caminho, a cada tanto. */
+    rehitMs: ms.optional(),
     ...impact,
   }),
   /** Área no chão. Espera `delayMs`, depois atinge `ticks` vezes, a cada `everyMs`. */
@@ -50,11 +72,27 @@ export const effectSchema = z.discriminatedUnion('kind', [
     follows: z.boolean().optional(),
     /** Quantas áreas abrem juntas, e até onde se espalham em volta do ponto. A primeira cai no ponto. */
     count: z.number().int().min(1).max(12).optional(), scatter: z.number().min(0).max(500).optional(),
+    /** Em vez de espalhadas, uma atrás da outra na direção do golpe, com esta distância e este atraso entre elas. */
+    row: z.object({ gap: z.number().positive(), everyMs: ms }).optional(),
+    /** Só o inimigo mais próximo dentro do raio é atingido a cada vez. */
+    single: z.boolean().optional(),
+    /** Anda junto com quem lançou. */
+    attached: z.boolean().optional(),
+    /** Abre no fim do golpe, onde o corpo cair, e não no começo. */
+    lands: z.boolean().optional(),
+    ...impact,
+  }),
+  /** Chama aliados em volta. Eles não dão recompensa e somem com quem chamou. */
+  z.object({ kind: z.literal('summon'), enemy: z.string(), count: z.number().int().min(1).max(6), max: z.number().int().min(1).max(8), ...impact }),
+  /** Reforço temporário em quem usa. Tudo em fração, menos `mana`, por segundo. */
+  z.object({
+    kind: z.literal('buff'), visual: z.string(), ms: z.number().positive().max(20000),
+    power: z.number().min(0).max(0.4).optional(), haste: z.number().min(0).max(0.5).optional(), speed: z.number().min(0).max(0.4).optional(),
+    /** Dano sofrido a menos, e devolvido a quem golpeia de perto (vezes o poder). */
+    guard: z.number().min(0).max(0.6).optional(), thorns: z.number().min(0).max(3).optional(), mana: z.number().min(0).max(10).optional(),
     ...impact,
   }),
   /** Escudo que absorve dano: fração da vida máxima. */
-  /** Chama aliados em volta. Eles não dão recompensa e somem com quem chamou. */
-  z.object({ kind: z.literal('summon'), enemy: z.string(), count: z.number().int().min(1).max(6), max: z.number().int().min(1).max(8), ...impact }),
   z.object({ kind: z.literal('shield'), visual: z.string(), amount: z.number().positive().max(1), ms: z.number().positive().max(20000), ...impact }),
 ]);
 
@@ -63,7 +101,7 @@ export const actionSchema = z.object({
   name: z.string(),
   description: z.string(),
   icon: z.string(),
-  clip: z.enum(['attack1', 'attack2', 'thrust', 'cast', 'shoot', 'staff1', 'staff2']),
+  clip: z.enum(['attack1', 'attack2', 'thrust', 'cast', 'shoot', 'aim', 'staff1', 'staff2', 'book1', 'book2', 'dagger1', 'dagger2', 'hammer1', 'hammer2', 'spear1', 'spear2']),
   windupMs: ms, activeMs: ms, recoveryMs: ms,
   /** Fração da velocidade de movimento mantida durante a ação. */
   moveScale: z.number().min(0).max(1),
@@ -81,6 +119,8 @@ export const actionSchema = z.object({
   evades: z.boolean().optional(),
   /** Teletransporta na direção das teclas (ou para longe do alvo) ao entrar na fase ativa. */
   blink: z.number().positive().max(400).optional(),
+  /** Surge atrás do alvo, se ele estiver até esta distância. Com vários golpes, cada um procura outro inimigo. */
+  shadow: z.number().positive().max(500).optional(),
   /** Só funciona logo depois de bloquear um golpe. */
   needsBlock: z.boolean().optional(),
   /** Efeito visual próprio da habilidade; sem ele, usa o padrão do tipo de golpe. */
@@ -144,7 +184,7 @@ export const enemySchema = z.object({
   xp: z.number().min(0),
   loot: z.array(lootSchema),
   attacks: z.array(attackSchema).min(1),
-  /** Fração do dano ignorada: físico (espada e arco) e mágico (cajado). Negativo = fraqueza. */
+  /** Fração do dano ignorada: físico e mágico (cajado e livro). Negativo = fraqueza. */
   resist: z.object({ physical: z.number().min(-1).max(0.8), magic: z.number().min(-1).max(0.8) }),
   /** À distância: tenta ficar pelo menos a este tanto do jogador. */
   keepDistance: z.number().positive().optional(),

@@ -1,8 +1,8 @@
 import { BUY_FACTOR, STOCK } from '../../data/balance/shop';
-import { ITEM_KINDS, type ItemKind } from '../../shared/types';
+import { ITEM_KINDS, type ItemKind, type WeaponId } from '../../shared/types';
 import type { Rng } from '../../shared/rng';
 import type { Inventory } from './Inventory';
-import { rollItem, worth, type Item } from './item';
+import { isWeapon, rollItem, worth, type Item } from './item';
 
 /** Vitrine do ferreiro. `until`: hora do relógio do personagem em que ela troca. */
 export interface ShopState { level: number; until: number; items: Item[] }
@@ -10,9 +10,9 @@ export interface ShopState { level: number; until: number; items: Item[] }
 export const priceOf = (i: Item): number => worth(i) * BUY_FACTOR;
 export const isStale = (s: ShopState | null, level: number, clock: number): boolean => !s || clock >= s.until || level - s.level >= STOCK.levelGap;
 
-/** Sempre as três armas e peças variadas, no nível do personagem. */
-export function rollStock(rng: Rng, inv: Inventory, level: number, clock: number): ShopState {
-  const rest: ItemKind[] = ITEM_KINDS.filter((k) => k !== 'sword' && k !== 'bow' && k !== 'staff'), kinds: ItemKind[] = ['sword', 'bow', 'staff'];
+/** Sempre as armas que o personagem leva nas teclas, e peças variadas, no nível dele. */
+export function rollStock(rng: Rng, inv: Inventory, level: number, clock: number, arms: readonly WeaponId[]): ShopState {
+  const rest: ItemKind[] = ITEM_KINDS.filter((k) => !isWeapon(k)), kinds: ItemKind[] = [...arms];
   while (kinds.length < STOCK.size && rest.length) kinds.push(rest.splice(Math.floor(rng.next() * rest.length), 1)[0] as ItemKind);
   return {
     level, until: clock + STOCK.everyMs,

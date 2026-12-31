@@ -6,9 +6,17 @@ import { STEP_MS } from '../../src/sim/world/World';
 import type { Slot } from '../../src/sim/weapons/Arsenal';
 import { arena, Rig } from '../../tests/sim/helpers';
 
+/** Distância de luta de cada arma: parada, no máximo de aproximação e a que começa a bater. */
+export const STANCE: Record<WeaponId, { at: number; near: number; /** Abaixo disto, recua batendo. */ keep: number; reach: number; ranged: boolean }> = {
+  sword: { at: 62, near: 70, keep: 0, reach: 92, ranged: false }, dagger: { at: 58, near: 60, keep: 0, reach: 80, ranged: false }, hammer: { at: 66, near: 72, keep: 0, reach: 98, ranged: false }, spear: { at: 105, near: 112, keep: 92, reach: 142, ranged: false },
+  bow: { at: 240, near: 330, keep: 170, reach: 420, ranged: true }, crossbow: { at: 240, near: 330, keep: 170, reach: 420, ranged: true }, staff: { at: 240, near: 330, keep: 170, reach: 420, ranged: true }, book: { at: 220, near: 330, keep: 170, reach: 420, ranged: true },
+};
+
 const hits = (a: ActionDef): number => {
+  // Um reforço vale o dano a mais que rende enquanto dura (um lutador típico causa 4,5 de dano por segundo, em vezes o poder).
+  if (a.effect.kind === 'buff') return ((a.effect.power ?? 0) + (a.effect.haste ?? 0) + (a.effect.mana ?? 0) * 0.04 + (a.effect.guard ?? 0) * 0.2) * a.effect.ms * 0.0045;
   const e = a.effect, burn = e.burn?.damage ?? 0;
-  return (e.damage * (e.sureCrit ? 1.6 : 1) + burn) * (a.strikes ?? 1) * (e.kind === 'area' ? e.ticks : 1);
+  return (e.damage * (e.sureCrit ? 1.6 : 1) + burn + (e.bleed?.damage ?? 0) + (e.rend ? 1.5 : 0)) * (e.kind === 'projectile' ? (e.returns ? 2 : e.rehitMs ? 5 : 1) : 1) * (a.strikes ?? 1) * (e.kind === 'area' ? e.ticks : 1);
 };
 export const busyMs = (a: ActionDef): number => a.windupMs + a.activeMs * (a.strikes ?? 1) + a.recoveryMs;
 /** Dano por segundo de conjuração: quem vale mais entra primeiro. */
@@ -18,7 +26,7 @@ export function measure(weapon: WeaponId, skills: string[], seconds: number, ene
   const data = createGameData(), gob = data.enemies.goblin;
   if (!gob) throw new Error('sem goblin');
   Object.assign(gob, { hp: 1e9, defense: 0, runSpeed: 0, power: 0 });
-  const r = new Rig(arena(), 1, data, weapon), w = r.world, far = weapon === 'sword' ? 62 : 240;
+  const r = new Rig(arena(), 1, data, weapon), w = r.world, far = STANCE[weapon].at;
   w.arsenal.unlockAll();
   skills.forEach((id, i) => w.arsenal.equip(weapon, i as Slot, id));
   // Crítico entra pela média, sem sorteio.
@@ -29,7 +37,8 @@ export function measure(weapon: WeaponId, skills: string[], seconds: number, ene
     const use = order.find((i) => { const d = w.arsenal.equipped(i); return d && w.arsenal.cooldownOf(d.id) === 0 && w.mana >= d.manaCost; });
     r.step({ aim: at[0] ?? start, attack: true, skillPressed: use ?? null });
     // Alvo e jogador ficam no lugar: mede dano, não perseguição.
-    w.player.pos = { ...start }; w.player.hp = w.player.maxHp;
+    if (!w.player.action?.def.shadow) w.player.pos = { ...start };
+    w.player.hp = w.player.maxHp;
     foes.forEach((f, i) => { f.pos = { ...(at[i] ?? f.pos) }; f.knock = { x: 0, y: 0 }; });
   }
   return foes.reduce((s, f) => s + f.maxHp - f.hp, 0) / seconds;

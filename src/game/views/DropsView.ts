@@ -3,7 +3,7 @@ import { RARITY_COLOR } from '../../shared/rarity';
 import { lerp } from '../../shared/math';
 import type { Drop } from '../../sim/types';
 import type { World } from '../../sim/world/World';
-import { itemName, baseOf } from '../../sim/items/item';
+import { itemName, baseOf, isWeapon } from '../../sim/items/item';
 import { ART_SCALE } from '../world/tmj';
 import { crispTexture } from '../world/WorldView';
 
@@ -42,7 +42,7 @@ function artOf(d: Drop): string {
   if (c.kind === 'coins') return 'coins';
   if (c.kind === 'stack') return ART[c.id] ? c.id : 'leather';
   const { kind } = baseOf(c.item);
-  return kind === 'sword' || kind === 'bow' || kind === 'staff' ? 'weapon' : kind === 'ring' || kind === 'amulet' ? 'jewel' : 'armor';
+  return isWeapon(kind) ? 'weapon' : kind === 'ring' || kind === 'amulet' ? 'jewel' : 'armor';
 }
 
 const LEAP_MS = 380;

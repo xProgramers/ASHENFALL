@@ -156,7 +156,7 @@ kbd {
 .skills-screen { width: min(68rem, 94vw); max-height: 96vh; overflow-y: auto; scrollbar-width: thin; display: grid; gap: 1.1rem; }
 .skills-head { display: flex; justify-content: space-between; align-items: center; }
 .skills-head .action { display: inline-flex; align-items: center; gap: .5rem; }
-.weapon-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+.weapon-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; }
 #ui .weapon-tabs button { position: relative; display: grid; grid-template-columns: 2.4rem 1fr auto; align-items: center; gap: 0.2rem 0.7rem; border: 0; padding: 0.6rem 1rem 0.8rem; text-align: left; font-weight: 700; font-size: 1.15rem; background: var(--moss-lift); clip-path: var(--chip-small); }
 #ui .weapon-tabs button:hover { background: #4b6056; }
 #ui .weapon-tabs button[aria-selected='true'] { background: var(--ash); color: var(--ink); }
@@ -217,8 +217,12 @@ kbd {
 .skillbar { position: absolute; left: 50%; bottom: 0; translate: -50% 0; display: flex; align-items: flex-end; gap: 0.4rem; }
 .skill, .weapon { position: relative; display: grid; place-items: center; width: 3.8rem; height: 3.8rem; background: var(--plate); }
 .skill > svg, .weapon > svg { width: 2.1rem; height: 2.1rem; }
-.weapon { width: 3.1rem; height: 3.1rem; margin-right: 0.5rem; clip-path: var(--chip-small); }
-.weapon > svg { width: 1.9rem; height: 1.9rem; color: #c3ccc1; }
+.weapon { width: 2.7rem; height: 2.7rem; clip-path: var(--chip-small); opacity: 0.82; }
+.weapon.held { width: 3.4rem; height: 3.4rem; opacity: 1; }
+.weapon:not(.held) + .skill, .weapon.held + .skill { margin-left: 0.5rem; }
+.weapon > svg { width: 1.6rem; height: 1.6rem; color: #c3ccc1; }
+.weapon.held > svg { width: 2rem; height: 2rem; color: var(--ash); }
+.weapon > kbd { position: absolute; left: 0.3rem; top: 0.15rem; font: 700 0.85rem/1 'Alegreya Sans', sans-serif; color: #c3ccc1; }
 .skill::before { content: ''; position: absolute; inset: 0; background: var(--moss); clip-path: var(--chip-small); z-index: -1; }
 .skill { isolation: isolate; background: none; }
 .skill kbd { position: absolute; left: 50%; bottom: -0.45rem; translate: -50% 0; font-size: 0.95rem; line-height: 1.3; }
@@ -284,6 +288,22 @@ kbd {
 .bag-screen { grid-template-columns: 17rem 1fr 21rem; gap: 1.1rem 1.6rem; align-items: start; }
 .bag-screen .panel-head { grid-column: 1 / -1; }
 .worn { display: grid; gap: 0.3rem; }
+.arms { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.3rem; margin-bottom: 0.3rem; }
+#ui .arm { --rarity: #55675d; position: relative; display: grid; justify-items: center; gap: 0.1rem; padding: 0.45rem 0.1rem 0.3rem; border: 0; border-bottom: 4px solid var(--rarity); background: #1a2520; color: var(--ash); }
+#ui .arm:hover, #ui .arm[aria-pressed='true'] { background: var(--moss-lift); }
+.arm svg { width: 1.8rem; height: 1.8rem; }
+.arm small { font-size: 0.92rem; }
+.arm kbd { position: absolute; left: 0.2rem; top: 0.2rem; min-width: 1.15rem; padding: 0.1rem 0.2rem; background: var(--ember); color: var(--ink); font: 700 0.85rem/1 'Alegreya Sans', sans-serif; text-align: center; }
+#ui .arm:focus-visible { outline: 3px solid var(--ember); outline-offset: -3px; }
+.quick-keys { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.quick-keys p { flex-basis: 100%; font-weight: 500; }
+#ui .quick-keys [aria-pressed='true'] { background: var(--ember); color: var(--ink); }
+.ascend { grid-column: 1 / -1; width: 100%; padding: 1rem 1.3rem 1.1rem; background: #16201b; }
+.ascend ol { list-style: none; width: 100%; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.9rem; }
+.ascend li { padding-top: 0.45rem; border-top: 4px solid #45574e; }
+.ascend li.lit { border-color: var(--ember); }
+.ascend li strong, .ascend li small { display: block; }
+.ascend li small { color: #c3ccc1; font-size: 0.98rem; }
 #ui .gear { --rarity: #55675d; display: grid; grid-template-columns: 2.4rem 1fr; align-items: center; gap: 0.6rem; min-height: 3.1rem; padding: 0.25rem 0.7rem 0.3rem 0.5rem; border: 0; border-left: 4px solid var(--rarity); background: #1a2520; text-align: left; font-weight: 700; line-height: 1.15; color: var(--rarity); }
 .gear small { display: block; color: var(--stone); font-weight: 400; font-size: 0.95rem; }
 .gear svg { width: 2rem; height: 2rem; justify-self: center; }

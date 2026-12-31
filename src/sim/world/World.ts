@@ -1,3 +1,4 @@
+import { SPELL_WEAPONS, WEAPON_IDS } from '../../shared/types';
 import type { AttributeId, DocumentSpot, MapDef, NpcSpot, SlotId, SpawnArea, Vec2, WeaponId } from '../../shared/types';
 import type { GameData } from '../../data';
 import type { ActionDef, EffectDef, EnemyDef } from '../../data/schema';
@@ -12,7 +13,7 @@ import { PlayerController } from '../combat/PlayerController';
 import { EnemyBrain } from '../ai/EnemyBrain';
 import { Arsenal, weaponOf } from '../weapons/Arsenal';
 import { xpToNext } from '../progression/levels';
-import { derive, freePoints, newHero, zeroAttributes, type HeroState, type HeroStats } from '../progression/hero';
+import { derive, freePoints, heroPoints, newHero, zeroAttributes, type HeroState, type HeroStats } from '../progression/hero';
 import { scaleEnemy } from '../progression/scaling';
 import { Inventory } from '../items/Inventory';
 import { rollLoot } from '../items/loot';
@@ -22,7 +23,8 @@ import { QuestLog } from '../quests/QuestLog';
 import { DOCUMENTS } from '../../data/world/documents';
 import { QUESTS, type QuestDef } from '../../data/world/quests';
 import { MAX_LEVEL } from '../../data/balance/progression';
-import { DROP_LIFE_MS } from '../../data/balance/items';
+import { BAG_SIZE, DROP_LIFE_MS } from '../../data/balance/items';
+import { ASCENSION, ECHO, ECHO_POOL, EXTRA_BAG, hasPerk, WEAPON_MASTER, type AscensionPerk } from '../../data/balance/ascension';
 import { STACKS, type PotionId } from '../../data/items/bases';
 import { UNIQUE, type UniqueEffect } from '../../data/items/uniques';
 
@@ -40,7 +42,9 @@ const PLAYER_SPACING = 1.3;
 const BODY_OFFSETS = [-22, -4, 14] as const;
 /** Fração do empurrão perdida por segundo (decaimento exponencial). */
 const KNOCK_DECAY = 9;
-const BURN_TICK_MS = 500;
+const BURN_TICK_MS = 500, BLEED_TICK_MS = 500, MAX_WOUNDS = 5;
+/** Atacar de fora deste ângulo (para cada lado da frente do alvo) é atacar pelas costas. */
+const BACK_ANGLE = 2;
 /** Alcance do salto do raio, e velocidade da nuvem que persegue o alvo (unidades/s). */
 const BOUNCE_RANGE = 250;
 const FOLLOW_SPEED = 170;
@@ -77,6 +81,12 @@ export class World {
   private vigilMs = 0;
   /** Acertos de ataque básico desde o último crítico garantido (Mãos do Oleiro). */
   private basicHits = 0;
+  /** Reforços ativos, pelo identificador da habilidade. */
+  readonly buffs = new Map<string, { def: ActionDef; leftMs: number; totalMs: number }>();
+  /** Habilidades desde a última gratuita (Livro sem Nome), e o golpe reforçado da troca de arma. */
+  private casts = 0;
+  masterMs = 0;
+  private masterRestMs = 0;
   shield: { left: number; max: number; leftMs: number; totalMs: number } | null = null;
   timeMs = 0;
   xp = 0;
@@ -101,7 +111,7 @@ export class World {
     this.collision = new CollisionWorld(this.map);
     this.nav = new Navigator(this.map, this.collision);
     const h = this.hero = structuredClone(o.hero ?? newHero(o.weapon ?? 'sword'));
-    this.inventory = new Inventory(h.inventory);
+    this.inventory = new Inventory(h.inventory, BAG_SIZE + (hasPerk(h.ascension, 'satchel') ? EXTRA_BAG : 0));
     this.documents = new Set(h.documents); this.places = new Set(h.places); this.shopState = h.shop;
     this.quests = new QuestLog(h.quests, (e) => this.emit(e), (k) => (k.kind === 'read' ? this.documents.has(k.document) : k.kind === 'visit' && [...this.places].some((v) => v.endsWith(`/${k.place}`))));
     this.arsenal = new Arsenal(o.data, h, (e) => this.emit(e));
@@ -121,10 +131,29 @@ export class World {
   get maxMana(): number { return this.stats.maxMana; }
   get dodgeCooldownScale(): number { return (1 - this.stats.dodge) * (this.has('swiftDodge') ? 1 - UNIQUE.swiftDodge.cooldown : 1); }
   private has(e: UniqueEffect): boolean { return this.stats.effects.has(e); }
+  perk(id: AscensionPerk): boolean { return hasPerk(this.hero.ascension, id); }
+  /** Soma de um reforço entre os ativos. */
+  boost(k: 'power' | 'haste' | 'speed' | 'guard' | 'thorns' | 'mana'): number {
+    let n = 0;
+    for (const b of this.buffs.values()) if (b.def.effect.kind === 'buff') n += b.def.effect[k] ?? 0;
+    return n;
+  }
+  get speedBonus(): number { return this.stats.speed + this.boost('speed'); }
+  costOf(def: ActionDef): number { return this.has('freeCast') && this.casts >= UNIQUE.freeCast.every ? 0 : def.manaCost; }
+  pay(def: ActionDef): void {
+    const cost = this.costOf(def);
+    this.casts = cost < def.manaCost ? 0 : this.casts + 1;
+    this.mana -= cost;
+  }
+  onSwitch(): void {
+    this.refreshStats();
+    if (!this.perk('weaponMaster') || this.masterRestMs > 0) return;
+    this.masterMs = WEAPON_MASTER.windowMs; this.masterRestMs = WEAPON_MASTER.everyMs;
+  }
   /** Ritmo da ação: a velocidade de ataque encurta só os golpes básicos. */
   paceOf(a: Actor): number {
     if (a.kind === 'enemy') return a.action?.phase === 'recovery' ? (this.enemies.get(a.id)?.recoveryPace ?? 1) : 1;
-    return a.action && isBasic(a.action.def) ? 1 + this.stats.haste : 1;
+    return a.action && isBasic(a.action.def) ? 1 + this.stats.haste + this.boost('haste') : 1;
   }
   get xpToNext(): number { return xpToNext(this.player.level); }
 
@@ -133,10 +162,8 @@ export class World {
 
   /** Refaz os números do personagem. Chamar sempre que nível, atributos, peças ou arma mudarem. */
   refreshStats(): void {
-    const p = this.player, h = this.hero, points = zeroAttributes();
-    for (const a of Object.keys(points) as AttributeId[]) points[a] = h.spent[a] + h.bonus[a];
-    const by = (w: WeaponId) => derive(this.data.player, p.level, points, this.inventory.gear, w);
-    this.statsBy = { sword: by('sword'), bow: by('bow'), staff: by('staff') };
+    const p = this.player, points = heroPoints(this.hero);
+    this.statsBy = Object.fromEntries(WEAPON_IDS.map((w) => [w, derive(this.data.player, p.level, points, this.inventory.gear, w)])) as Record<WeaponId, HeroStats>;
     const s = this.stats;
     p.maxHp = s.maxHp; p.hp = Math.min(p.hp, p.maxHp); p.power = s.power; p.defense = s.defense;
     this.mana = Math.min(this.mana, s.maxMana);
@@ -149,7 +176,7 @@ export class World {
       ...this.hero, level: p.level, xp: this.xp, kills: this.kills,
       hp: dead ? null : p.hp, mana: dead ? null : this.mana, map: this.map.id, pos: dead ? null : p.pos, door: null,
       quests: this.quests.snapshot(), documents: [...this.documents], places: [...this.places], shop: this.shopState,
-      weapon: this.arsenal.current, proficiency: this.arsenal.proficiency, loadouts: this.arsenal.loadouts, inventory: this.inventory.snapshot(),
+      weapon: this.arsenal.current, quick: this.arsenal.quick, proficiency: this.arsenal.proficiency, loadouts: this.arsenal.loadouts, inventory: this.inventory.snapshot(),
     });
   }
 
@@ -163,8 +190,29 @@ export class World {
     return true;
   }
   resetPoints(): void { this.hero.spent = zeroAttributes(); this.refreshStats(); }
-  equipItem(uid: number, slot?: SlotId): boolean { const ok = this.inventory.equip(uid, this.player.level, slot); if (ok) this.refreshStats(); return ok; }
+  equipItem(uid: number, slot?: SlotId): boolean { const ok = this.inventory.equip(uid, this.hero.ascension > 0 ? MAX_LEVEL : this.player.level, slot); if (ok) this.refreshStats(); return ok; }
   unequipItem(slot: SlotId): boolean { const ok = this.inventory.unequip(slot); if (ok) this.refreshStats(); return ok; }
+
+  setQuick(key: 0 | 1 | 2, id: WeaponId): void {
+    const was = this.arsenal.current;
+    this.arsenal.setQuick(key, id);
+    if (this.arsenal.current !== was) this.refreshStats();
+  }
+
+  get canAscend(): boolean { return this.player.level >= MAX_LEVEL && this.hero.ascension < ASCENSION.max && this.player.state !== 'dead'; }
+  /** Volta ao nível 1 com um bônus permanente. Peças, materiais, missões, proficiência e habilidades ficam. */
+  ascend(): boolean {
+    if (!this.canAscend) return false;
+    const p = this.player;
+    this.hero.ascension++;
+    this.hero.spent = zeroAttributes();
+    p.level = 1; this.xp = 0; this.shopState = null;
+    if (this.perk('satchel')) this.inventory.size = BAG_SIZE + EXTRA_BAG;
+    this.refreshStats();
+    p.hp = p.maxHp; this.mana = this.maxMana;
+    this.emit({ type: 'ascend', ascension: this.hero.ascension });
+    return true;
+  }
 
   /* ---------- Moradores, papéis, missões e loja ---------- */
 
@@ -205,7 +253,7 @@ export class World {
 
   /** Vitrine do ferreiro, renovada de tempos em tempos. */
   get stock(): ShopState {
-    if (!this.shopState || isStale(this.shopState, this.player.level, this.hero.clock)) this.shopState = rollStock(this.rng, this.inventory, this.player.level, this.hero.clock);
+    if (!this.shopState || isStale(this.shopState, this.player.level, this.hero.clock)) this.shopState = rollStock(this.rng, this.inventory, this.player.level, this.hero.clock, this.arsenal.quick);
     return this.shopState;
   }
   buyItem(uid: number): boolean {
@@ -286,9 +334,11 @@ export class World {
   step(cmd: PlayerCommand): void {
     if (this.left) return;
     this.timeMs += STEP_MS; this.hero.clock += STEP_MS;
-    this.mana = Math.min(this.maxMana, this.mana + (this.stats.manaRegen * STEP_MS) / 1000);
+    this.mana = Math.min(this.maxMana, this.mana + ((this.stats.manaRegen + this.boost('mana')) * STEP_MS) / 1000);
     this.rest();
     this.tickPotions();
+    for (const [id, b] of this.buffs) if ((b.leftMs -= STEP_MS) <= 0) this.endBuff(id);
+    this.masterMs = Math.max(0, this.masterMs - STEP_MS); this.masterRestMs = Math.max(0, this.masterRestMs - STEP_MS);
     if (this.shield && (this.shield.leftMs -= STEP_MS) <= 0) this.dropShield();
     this.controller.readInput(cmd);
     this.tickStatus(this.player);
@@ -324,7 +374,8 @@ export class World {
     if (p.state !== 'dead') return;
     for (const q of [...this.projectiles.values()]) this.endProjectile(q, 'cleared');
     for (const id of [...this.areas.keys()]) this.endArea(id);
-    this.shield = null;
+    this.shield = null; this.masterMs = 0;
+    for (const id of [...this.buffs.keys()]) this.endBuff(id);
     Object.assign(p, { ...this.createPlayer(p.level), id: p.id });
     this.refreshStats();
     p.hp = p.maxHp;
@@ -356,9 +407,10 @@ export class World {
     }
     if (act.phase === 'active') {
       if (isMelee(act.def.effect)) this.meleeSweep(a);
-      else if (!act.fired) { act.fired = true; this.release(a, act.def, act.angle); }
+      else if (!act.fired && !landing(act.def)) { act.fired = true; this.release(a, act.def, act.angle); }
       if (act.phaseMs >= act.def.activeMs) {
         act.phaseMs -= act.def.activeMs;
+        if (landing(act.def)) this.release(a, act.def, act.angle);
         if (act.strike + 1 < (act.def.strikes ?? 1)) {
           act.strike++; act.fired = false; act.hitIds.clear();
           // Cada golpe da sequência volta a procurar o alvo.
@@ -374,6 +426,7 @@ export class World {
   private beginStrike(a: Actor): void {
     const act = a.action;
     if (!act) return;
+    if (act.def.shadow) this.shadowStep(a, act.def.shadow, act.strike);
     this.emit({ type: 'actionActive', actorId: a.id, actionId: act.def.id, angle: act.angle, strike: act.strike });
     if (a.kind === 'player') this.strikeProps(a, act.def, act.angle);
   }
@@ -384,7 +437,11 @@ export class World {
     if (e.kind === 'projectile') {
       const n = e.count ?? 1, spread = ((e.spreadDeg ?? 0) * Math.PI) / 180;
       for (let i = 0; i < n; i++) this.fire(a, def, angle + (n > 1 ? (i / (n - 1) - 0.5) * spread : spread ? this.rng.range(-0.5, 0.5) * spread : 0));
-    } else if (e.kind === 'area') this.openArea(a, def);
+    } else if (e.kind === 'area') this.openArea(a, def, angle);
+    else if (e.kind === 'buff') {
+      this.buffs.set(def.id, { def, leftMs: e.ms, totalMs: e.ms });
+      this.emit({ type: 'buff', id: def.id, on: true });
+    }
     else if (e.kind === 'summon') this.callAllies(a, e);
     else if (e.kind === 'shield') {
       const max = Math.round(a.maxHp * e.amount);
@@ -402,6 +459,26 @@ export class World {
     while (d > 0 && (this.collision.overlaps(at(d), a.radius))) d -= 8;
     a.pos = at(Math.max(0, d)); a.prev = { ...a.pos };
     this.emit({ type: 'blink', actorId: a.id, from, to: { ...a.pos } });
+  }
+
+  private endBuff(id: string): void { if (this.buffs.delete(id)) this.emit({ type: 'buff', id, on: false }); }
+
+  /** Surge às costas do alvo. Numa sequência, procura a cada golpe outro inimigo por perto. */
+  private shadowStep(a: Actor, range: number, strike: number): void {
+    const act = a.action, now = this.controller.targeting.current;
+    if (!act) return;
+    const near = this.targetsOf(a).filter((t) => dist(a.pos, t.pos) <= range && this.collision.lineOfSight(a.pos, t.pos)).sort((x, y) => x.id - y.id);
+    const t = (act.def.strikes ?? 1) > 1 && near.length > 1 ? near[strike % near.length] : near.find((x) => x === now) ?? near[0];
+    if (!t) return;
+    const from = { ...a.pos }, gap = t.radius + a.radius + 12;
+    for (const off of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4]) {
+      const ang = t.facing + Math.PI + off, to = { x: t.pos.x + Math.cos(ang) * gap, y: t.pos.y + Math.sin(ang) * gap };
+      if (this.collision.overlaps(to, a.radius) || !this.collision.lineOfSight(t.pos, to)) continue;
+      a.pos = to; a.prev = { ...to };
+      this.emit({ type: 'blink', actorId: a.id, from, to: { ...to } });
+      break;
+    }
+    a.facing = act.angle = angleTo(a.pos, t.pos);
   }
 
   private dropShield(): void { this.shield = null; this.emit({ type: 'shield', on: false }); }
@@ -485,12 +562,13 @@ export class World {
       id: this.nextId++, ownerId: a.id, visual: e.visual, pos, prev: { ...pos },
       vel: { x: Math.cos(angle) * e.speed, y: Math.sin(angle) * e.speed }, radius: e.radius, travelled: 0, def, hitIds: new Set(),
       targetId: a.kind === 'player' ? (this.controller.targeting.current?.id ?? null) : this.player.id, bouncesLeft: e.bounces ?? 0,
+      ricochetsLeft: e.ricochets ?? 0, rehitMs: e.rehitMs ?? 0, back: false,
     };
     this.projectiles.set(p.id, p);
     this.emit({ type: 'projectileSpawn', id: p.id, visual: p.visual, pos: { ...pos }, angle });
   }
 
-  applyHit(source: Actor, t: Actor, def: ActionDef, angle: number, melee: Actor | null): void {
+  applyHit(source: Actor, t: Actor, def: ActionDef, angle: number, melee: Actor | null, center: Vec2 = source.pos): void {
     const e = def.effect, pd = this.data.player;
     const targetIsPlayer = t.kind === 'player';
     if (t.state === 'dead') return;
@@ -515,14 +593,17 @@ export class World {
     const mine = source.kind === 'player' ? this.statsBy[weapon ?? this.arsenal.current] : null, basic = mine !== null && isBasic(def);
     const sure = e.sureCrit || (basic && mine.effects.has('openHand') && this.basicHits >= UNIQUE.openHand.every);
     if (basic) this.basicHits = sure ? 0 : this.basicHits + 1;
+    const foe = targetIsPlayer ? undefined : this.enemies.get(t.id);
+    const edge = mine ? this.edge(t, e) * (1 + this.boost('power')) * (this.masterMs > 0 ? 1 + WEAPON_MASTER.damage : 1) : 1;
+    if (mine) this.masterMs = 0;
     const { amount: raw, crit } = rollDamage({
-      power: mine ? mine.power * this.uniqueDamage(mine, t) : source.power, attackerLevel: source.level, defense: t.defense * (1 - (e.ignoreDefense ?? 0)),
+      power: mine ? mine.power * this.uniqueDamage(mine, t) * edge : source.power * (1 - (source.weak?.damage ?? 0)), attackerLevel: source.level, defense: t.defense * (1 - (e.ignoreDefense ?? 0)),
       multiplier: e.damage * (boosted ? pd.block.counterDamage : 1) * (weapon ? this.arsenal.bonus(weapon) : 1) * (1 + (e.execute ?? 0) * (1 - t.hp / t.maxHp)),
       critChance: !mine ? 0 : sure ? 1 : mine.crit, critMultiplier: mine?.critDamage ?? 1, variance: pd.damageVariance,
     }, this.rng);
     // Escudo de inimigo e resistências.
-    const foe = targetIsPlayer ? undefined : this.enemies.get(t.id), guarded = !!foe && !e.stunMs && foe.guards(source.pos), poise = foe?.def.poise ?? 1;
-    const spell = weapon === 'staff', soft = foe ? (1 - (spell ? foe.def.resist.magic : foe.def.resist.physical)) * (guarded ? 1 - (foe.def.guard?.reduction ?? 0) : 1) : 1;
+    const guarded = !!foe && !e.stunMs && foe.guards(source.pos), poise = foe?.def.poise ?? 1;
+    const spell = weapon !== null && SPELL_WEAPONS.includes(weapon), soft = foe ? (1 - (spell ? foe.def.resist.magic : foe.def.resist.physical)) * (guarded ? 1 - (foe.def.guard?.reduction ?? 0) : 1) * (1 + (t.exposed?.damage ?? 0)) : 1 - this.boost('guard');
     blocked ||= guarded;
     const thick = targetIsPlayer && this.has('thickSkin') && t.hp > t.maxHp * UNIQUE.thickSkin.above ? 1 - UNIQUE.thickSkin.reduction : 1;
     const amount = blocked || thick < 1 || soft !== 1 ? Math.max(1, Math.round(raw * (blocked && targetIsPlayer ? 1 - pd.block.reduction : 1) * thick * soft)) : raw;
@@ -532,6 +613,7 @@ export class World {
     if (targetIsPlayer) { this.sinceHurtMs = 0; if (source.kind === 'enemy') this.controller.targeting.onHurtBy(source); }
     t.hitstopMs = Math.max(t.hitstopMs, e.hitstopMs);
     if (melee) melee.hitstopMs = Math.max(melee.hitstopMs, e.hitstopMs);
+    if (mine && e.leech) this.heal(amount * e.leech);
     this.emit({
       type: 'hit', sourceId: source.id, targetId: t.id, amount, crit, blocked, countered: boosted, absorbed, angle,
       pos: { ...t.pos }, hitstopMs: e.hitstopMs, actionId: def.id,
@@ -542,29 +624,77 @@ export class World {
     if (t.hp === 0) { this.kill(t, angle, e.knockback); return; }
     if (basic && mine.effects.has('emberHits')) this.ignite(t, mine.power * UNIQUE.emberHits.damage, UNIQUE.emberHits.ms, weapon);
     if (targetIsPlayer) {
+      if (melee && this.boost('thorns') > 0) this.bite(melee, 'thorns', this.stats.power * this.boost('thorns'), this.arsenal.current);
       if (absorbed) return;
       if (blocked) this.push(t, angle, e.knockback * 0.35);
       else {
         this.stagger(t, pd.hitStaggerMs, angle, e.knockback, false); t.invulnerableMs = pd.hitGraceMs;
-        if (e.slow) t.slow = { scale: e.slow.scale, leftMs: e.slow.ms };
+        if (e.slow) t.slow = { scale: e.slow.scale, leftMs: e.slow.ms, by: def.id };
         if (e.burn) this.ignite(t, source.power * e.burn.damage, e.burn.ms, null);
       }
     } else {
       const brain = foe;
       brain?.onHurt();
+      if (mine && (e.bleed || (crit && mine.effects.has('bloodCrit'))) && !guarded) this.cut(t, mine.power * (weapon ? this.arsenal.bonus(weapon) : 1) * (e.bleed?.damage ?? UNIQUE.bloodCrit.damage), e.bleed?.ms ?? UNIQUE.bloodCrit.ms, weapon);
+      if (e.rend && t.bleed) {
+        const left = t.bleed.wounds.reduce((s, x) => s + x.perTick * x.ticksLeft, 0);
+        t.bleed = null;
+        this.bite(t, 'rend', left * e.rend, weapon);
+        if (t.hp === 0) return;
+      }
       if (guarded) { this.push(t, angle, e.knockback * 0.2); return; }
-      if (e.slow) t.slow = { scale: 1 - (1 - e.slow.scale) * poise, leftMs: e.slow.ms };
+      if (e.slow) t.slow = { scale: 1 - (1 - e.slow.scale) * poise, leftMs: e.slow.ms, by: def.id };
+      if (e.expose) t.exposed = { damage: e.expose.damage, leftMs: e.expose.ms };
+      if (e.weaken) t.weak = { damage: e.weaken.damage * (0.5 + 0.5 * poise), leftMs: e.weaken.ms };
       if (e.burn) this.ignite(t, (mine?.power ?? source.power) * e.burn.damage * (weapon ? this.arsenal.bonus(weapon) : 1), e.burn.ms, weapon);
       if (e.stunMs && (!brain || brain.canStun())) { this.stagger(t, e.stunMs * poise, angle, e.knockback * poise, true); brain?.staggered(); }
       else if ((boosted && poise >= 1) || !brain || brain.canStagger()) { this.stagger(t, e.staggerMs, angle, e.knockback, false); brain?.staggered(); }
       else this.push(t, angle, e.knockback * 0.3 * poise);
+      if (e.pull) this.drag(t, center, e.pull * poise, center === source.pos ? source.radius + t.radius + 14 : 10);
     }
+  }
+
+  /** Vantagem de posição: pelas costas, ou na ponta da arma. */
+  private edge(t: Actor, e: EffectDef): number {
+    const p = this.player, foe = this.enemies.get(t.id);
+    let k = 1;
+    if (e.behind && (t.stunned || !foe?.fighting || Math.abs(angleDiff(t.facing, angleTo(t.pos, p.pos))) > BACK_ANGLE)) k += e.behind;
+    if (e.tip && dist(p.pos, t.pos) >= e.tip.from) k += e.tip.damage;
+    return k;
+  }
+
+  /** Arrasta até `gap` do ponto, sem passar dele: a velocidade do empurrão some em exponencial, e a distância total é v / decaimento. */
+  private drag(t: Actor, to: Vec2, speed: number, gap: number): void {
+    const v = Math.min(speed, Math.max(0, dist(t.pos, to) - gap) * KNOCK_DECAY), ang = angleTo(t.pos, to);
+    t.knock = { x: Math.cos(ang) * v, y: Math.sin(ang) * v };
+  }
+
+  /** Abre mais uma ferida; com cinco abertas, a mais antiga fecha. */
+  private cut(t: Actor, total: number, ms: number, weapon: WeaponId | null): void {
+    const ticks = Math.max(1, Math.round(ms / BLEED_TICK_MS));
+    t.bleed ??= { wounds: [], nextMs: BLEED_TICK_MS, weapon };
+    t.bleed.weapon = weapon;
+    t.bleed.wounds.push({ perTick: total / ticks, ticksLeft: ticks });
+    if (t.bleed.wounds.length > MAX_WOUNDS) t.bleed.wounds.shift();
+  }
+
+  /** Dano que não vem de um golpe: sangue, feridas rasgadas, espinhos. */
+  private bite(t: Actor, kind: 'bleed' | 'rend' | 'thorns', power: number, weapon: WeaponId | null): void {
+    if (t.state === 'dead') return;
+    const k = 50 + 10 * this.player.level, amount = Math.max(1, Math.round(power * (k / (k + t.defense)) * (1 + (t.exposed?.damage ?? 0))));
+    this.hurt(t, amount, weapon);
+    this.enemies.get(t.id)?.onHurt();
+    this.emit({ type: 'bite', kind, targetId: t.id, amount, pos: { ...t.pos } });
+    if (t.hp === 0) this.kill(t, t.facing + Math.PI, 0);
   }
 
   private uniqueDamage(s: HeroStats, t: Actor): number {
     const p = this.player;
     let k = 1;
     if (s.effects.has('farShot') && dist(p.pos, t.pos) > UNIQUE.farShot.distance) k += UNIQUE.farShot.damage;
+    if (s.effects.has('stunPower') && t.stunned) k += UNIQUE.stunPower.damage;
+    if (s.effects.has('opener') && t.hp > t.maxHp * UNIQUE.opener.above) k += UNIQUE.opener.damage;
+    if (s.effects.has('crowdHeart')) k += Math.min(UNIQUE.crowdHeart.max, UNIQUE.crowdHeart.perFoe * this.targetsOf(p).filter((f) => dist(f.pos, p.pos) <= UNIQUE.crowdHeart.range).length);
     if (s.effects.has('lastFlame') && p.hp < p.maxHp * UNIQUE.lastFlame.below) k += UNIQUE.lastFlame.damage;
     return k;
   }
@@ -588,6 +718,9 @@ export class World {
 
   private tickStatus(a: Actor): void {
     if (a.slow && (a.slow.leftMs -= STEP_MS) <= 0) a.slow = null;
+    if (a.weak && (a.weak.leftMs -= STEP_MS) <= 0) a.weak = null;
+    if (a.exposed && (a.exposed.leftMs -= STEP_MS) <= 0) a.exposed = null;
+    this.tickBleed(a);
     const b = a.burn;
     if (!b) return;
     if (a.state === 'dead') { a.burn = null; return; }
@@ -600,6 +733,18 @@ export class World {
     this.enemies.get(a.id)?.onHurt();
     this.emit({ type: 'burn', targetId: a.id, amount, pos: { ...a.pos } });
     if (a.hp === 0) this.kill(a, a.facing + Math.PI, 0);
+  }
+
+  private tickBleed(a: Actor): void {
+    const b = a.bleed;
+    if (!b) return;
+    if (a.state === 'dead') { a.bleed = null; return; }
+    if ((b.nextMs -= STEP_MS) > 0) return;
+    b.nextMs += BLEED_TICK_MS;
+    const sum = b.wounds.reduce((s, w) => s + w.perTick, 0);
+    b.wounds = b.wounds.filter((w) => --w.ticksLeft > 0);
+    if (!b.wounds.length) a.bleed = null;
+    this.bite(a, 'bleed', sum, b.weapon);
   }
 
   private push(a: Actor, angle: number, speed: number): void {
@@ -635,8 +780,9 @@ export class World {
     for (const c of rollLoot(this.rng, brain.def, this.stats.find, this.inventory)) this.dropAt(a.pos, c);
   }
 
-  private gainXp(amount: number): void {
+  private gainXp(base: number): void {
     if (this.player.level >= MAX_LEVEL) return;
+    const amount = base * (1 + ASCENSION.xp * this.hero.ascension);
     this.xp += amount;
     this.emit({ type: 'xp', amount });
     while (this.xp >= this.xpToNext) {
@@ -727,9 +873,17 @@ export class World {
       const e = p.def.effect;
       if (e.kind !== 'projectile') continue;
       p.prev = { ...p.pos };
+      if (e.rehitMs && (p.rehitMs -= STEP_MS) <= 0) { p.rehitMs = e.rehitMs; p.hitIds.clear(); }
+      if (p.back) {
+        // Volta direto para a mão, por cima de tudo.
+        const home = this.ownerOf(p.ownerId), d = home ? dist(p.pos, home.pos) : 0;
+        if (!home || home.state === 'dead' || d <= home.radius + e.speed * dt) { this.endProjectile(p, 'cleared'); continue; }
+        const ang = angleTo(p.pos, home.pos);
+        p.vel = { x: Math.cos(ang) * e.speed, y: Math.sin(ang) * e.speed };
+      }
       if (e.homing) this.steer(p, (e.homing * Math.PI * dt) / 180);
       const next = { x: p.pos.x + p.vel.x * dt, y: p.pos.y + p.vel.y * dt };
-      const wall = this.collision.sweep(p.pos, next, p.radius * 0.5);
+      const wall = p.back ? null : this.collision.sweep(p.pos, next, p.radius * 0.5);
       const owner = this.ownerOf(p.ownerId);
       const hits: { t: number; target: Actor }[] = [];
       if (owner) for (const t of this.targetsOf(owner)) {
@@ -752,9 +906,13 @@ export class World {
         }
       }
       if (ended) continue;
+      if (wall !== null && p.ricochetsLeft > 0 && this.ricochet(p, along(p.pos, next, Math.max(0, wall - 0.05)))) continue;
+      if (wall !== null && e.returns) { this.turnBack(p); continue; }
       if (wall !== null) { p.pos = along(p.pos, next, wall); this.endProjectile(p, 'wall'); continue; }
       p.pos = next;
       p.travelled += e.speed * dt;
+      if (e.returns && !p.back && p.travelled >= e.range) { this.turnBack(p); continue; }
+      if (p.back) continue;
       if (p.travelled >= e.range || next.x < 0 || next.y < 0 || next.x > this.map.width || next.y > this.map.height) this.endProjectile(p, 'range');
     }
   }
@@ -764,6 +922,20 @@ export class World {
     if (!t || t.state === 'dead' || p.hitIds.has(t.id)) return;
     const now = Math.atan2(p.vel.y, p.vel.x), d = angleDiff(now, angleTo(p.pos, t.pos)), to = now + Math.max(-max, Math.min(max, d)), s = Math.hypot(p.vel.x, p.vel.y);
     p.vel = { x: Math.cos(to) * s, y: Math.sin(to) * s };
+  }
+
+  private turnBack(p: Projectile): void { p.back = true; p.hitIds.clear(); }
+
+  /** Rebate na parede: inverte o eixo que deixa o caminho livre. Quem já foi atingido pode ser de novo. */
+  private ricochet(p: Projectile, at: Vec2): boolean {
+    const { x, y } = p.vel, step = 24 / Math.hypot(x, y);
+    for (const v of [{ x: -x, y }, { x, y: -y }, { x: -x, y: -y }]) {
+      if (this.collision.sweep(at, { x: at.x + v.x * step, y: at.y + v.y * step }, p.radius * 0.5) !== null) continue;
+      p.pos = { ...at }; p.vel = v; p.ricochetsLeft--; p.hitIds.clear();
+      this.emit({ type: 'propHit', pos: { ...at }, angle: Math.atan2(y, x) });
+      return true;
+    }
+    return false;
   }
 
   /** Salta do alvo atingido para o mais próximo ainda não atingido. */
@@ -804,27 +976,42 @@ export class World {
   /* ---------- Áreas no chão ---------- */
 
   /** Atinge todos no círculo. `sure`: quem já foi tocado em cheio não depende de linha de visão. */
-  private strikeCircle(owner: Actor, at: Vec2, radius: number, def: ActionDef, sure?: Set<number>): void {
+  private strikeCircle(owner: Actor, at: Vec2, radius: number, def: ActionDef, sure?: Set<number>, once?: Set<number>): void {
     const far = def.effect.kind === 'area' ? groundDist : dist;
     for (const t of this.targetsOf(owner)) {
+      if (once?.has(t.id)) continue;
       if (far(at, t.pos) > radius + t.radius && !sure?.has(t.id)) continue;
       if (!sure?.has(t.id) && !this.collision.lineOfSight(at, t.pos)) continue;
-      this.applyHit(owner, t, def, dist(at, t.pos) > 1 ? angleTo(at, t.pos) : 0, null);
+      once?.add(t.id);
+      this.applyHit(owner, t, def, dist(at, t.pos) > 1 ? angleTo(at, t.pos) : 0, null, at);
     }
   }
 
   private ownerOf(id: number): Actor | undefined { return id === this.player.id ? this.player : this.enemies.get(id)?.actor; }
 
-  private openArea(a: Actor, def: ActionDef): void {
+  /** Fulmina só o inimigo mais próximo. */
+  private strikeNearest(owner: Actor, at: Vec2, radius: number, def: ActionDef, visual: string): void {
+    let best: Actor | null = null, low = radius;
+    for (const t of this.targetsOf(owner)) { const d = dist(at, t.pos) - t.radius; if (d <= low && this.collision.lineOfSight(at, t.pos)) { low = d; best = t; } }
+    if (!best) return;
+    this.emit({ type: 'beam', visual, from: { ...at }, to: { ...best.pos } });
+    this.applyHit(owner, best, def, angleTo(at, best.pos), null, at);
+  }
+
+  private openArea(a: Actor, def: ActionDef, angle: number): void {
     const e = def.effect, mine = a.kind === 'player';
     if (e.kind !== 'area') return;
     const center = e.at === 'self' ? { ...a.pos } : mine ? this.controller.castPoint(e.reach) : { ...this.player.pos };
+    const once = e.row ? new Set<number>() : undefined;
     for (let i = 0; i < (e.count ?? 1); i++) {
+      const inRow = e.row && { x: center.x + Math.cos(angle) * e.row.gap * (i + 1), y: center.y + Math.sin(angle) * e.row.gap * (i + 1) };
+      if (inRow && !this.collision.lineOfSight(center, inRow)) break;
       // As demais caem espalhadas, em volta da primeira.
       const ang = this.rng.range(0, Math.PI * 2), r = i ? this.rng.range(e.radius, e.scatter ?? 0) : 0;
       const area: Area = {
-        id: this.nextId++, ownerId: a.id, def, visual: e.visual, pos: i ? { x: center.x + Math.cos(ang) * r, y: center.y + Math.sin(ang) * r } : center, radius: e.radius,
-        ageMs: 0, ticksDone: 0, nextMs: e.delayMs, waiting: e.trapMs !== undefined, targetId: mine ? (this.controller.targeting.current?.id ?? null) : null,
+        id: this.nextId++, ownerId: a.id, def, visual: e.visual, pos: inRow ? inRow : i ? { x: center.x + Math.cos(ang) * r, y: center.y + Math.sin(ang) * r } : center, radius: e.radius,
+        ageMs: 0, ticksDone: 0, nextMs: e.delayMs + i * (e.row?.everyMs ?? 0), waiting: e.trapMs !== undefined, targetId: mine ? (this.controller.targeting.current?.id ?? null) : null,
+        ...(once ? { hit: once } : {}),
       };
       this.areas.set(area.id, area);
       this.emit({ type: 'areaStart', area });
@@ -838,7 +1025,11 @@ export class World {
       if (e.kind !== 'area') continue;
       a.ageMs += STEP_MS;
       const t = e.follows && a.targetId !== null ? this.enemies.get(a.targetId)?.actor : null;
-      if (t && t.state !== 'dead') {
+      const host = e.attached ? this.ownerOf(a.ownerId) : undefined;
+      if (host) a.pos = { ...host.pos };
+      // O que só explode uma vez está grudado no alvo; o que dura o persegue.
+      if (t && t.state !== 'dead' && e.ticks === 1) a.pos = { ...t.pos };
+      else if (t && t.state !== 'dead') {
         const d = dist(a.pos, t.pos), k = d > 1 ? Math.min(1, (FOLLOW_SPEED * STEP_MS) / 1000 / d) : 0;
         a.pos = { x: a.pos.x + (t.pos.x - a.pos.x) * k, y: a.pos.y + (t.pos.y - a.pos.y) * k };
       }
@@ -857,7 +1048,8 @@ export class World {
     a.nextMs += e.everyMs;
     this.emit({ type: 'areaTick', id: a.id, visual: a.visual, pos: { ...a.pos }, first: a.ticksDone === 0 });
     const owner = this.ownerOf(a.ownerId);
-    if (owner) this.strikeCircle(owner, a.pos, a.radius, a.def);
+    if (owner && e.single) this.strikeNearest(owner, a.pos, a.radius, a.def, a.visual);
+    else if (owner) this.strikeCircle(owner, a.pos, a.radius, a.def, undefined, a.hit);
     if (++a.ticksDone >= e.ticks) this.endArea(a.id);
   }
 
@@ -894,7 +1086,7 @@ export class World {
         timers[i] = (timers[i] ?? 0) - STEP_MS;
         if ((timers[i] ?? 0) > 0) continue;
         const pos = this.findSpawnPoint(area.x, area.y, area.radius, area.enemyId);
-        if (pos) { timers.splice(i, 1); this.spawnEnemy(scaleEnemy(this.enemyDef(area.enemyId), this.levelIn(area), this.data.player), pos, area); }
+        if (pos) { timers.splice(i, 1); this.spawnEnemy(this.maybeEcho(scaleEnemy(this.enemyDef(area.enemyId), this.levelIn(area), this.data.player)), pos, area); }
         else timers[i] = 500; // Jogador perto demais ou sem espaço: tenta de novo em meio segundo.
       }
     }
@@ -904,6 +1096,17 @@ export class World {
   private levelIn(area: SpawnArea): number {
     const own = this.enemyDef(area.enemyId).level, r = area.levels;
     return r ? Math.max(r.min, Math.min(r.max, this.player.level)) : own;
+  }
+
+  /** Depois de ascender, alguns inimigos voltam mais fortes e deixam mais. */
+  private maybeEcho(d: EnemyDef): EnemyDef {
+    const elite = d.rank === 'elite';
+    if (d.rank === 'boss' || !this.perk(elite ? 'greatEchoes' : 'echoes') || this.rng.next() >= (elite ? ECHO.eliteChance : ECHO.chance)) return d;
+    return {
+      ...d, name: `Eco de ${d.name}`, hp: Math.round(d.hp * (elite ? 1 + (ECHO.hp - 1) / 2 : ECHO.hp)), power: d.power * ECHO.power, xp: d.xp * ECHO.xp,
+      look: { scale: (d.look?.scale ?? 1) * ECHO.scale, tint: ECHO.tint },
+      loot: [...d.loot, { id: `${d.id}.eco`, chance: 1, min: 1, max: 1, drop: { kind: 'gear', pool: ECHO_POOL, rarity: elite ? 'rare' : 'uncommon' } }],
+    };
   }
 
   private enemyDef(id: string): EnemyDef {
@@ -928,6 +1131,9 @@ export class World {
 /** Golpe sem custo nem recarga: a sequência básica da arma. */
 function isBasic(d: ActionDef): boolean { return d.manaCost === 0 && d.cooldownMs === 0; }
 
+/** O efeito sai no fim do golpe, onde o corpo cair. */
+function landing(d: ActionDef): boolean { return d.effect.kind === 'area' && !!d.effect.lands; }
+
 function isMelee(e: EffectDef): e is Extract<EffectDef, { kind: 'arc' | 'line' }> { return e.kind === 'arc' || e.kind === 'line'; }
 
 function along(a: Vec2, b: Vec2, t: number): Vec2 { return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; }
@@ -936,6 +1142,6 @@ function blankActor(pos: Vec2) {
   return {
     pos: { ...pos }, prev: { ...pos }, vel: { x: 0, y: 0 }, knock: { x: 0, y: 0 }, facing: Math.PI / 2,
     state: 'idle' as const, stateMs: 0, stateDurationMs: 0, action: null, invulnerableMs: 0, hitstopMs: 0, stunned: false, running: false,
-    slow: null, burn: null,
+    slow: null, burn: null, bleed: null, weak: null, exposed: null,
   };
 }
