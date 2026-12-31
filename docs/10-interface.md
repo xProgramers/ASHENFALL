@@ -159,27 +159,32 @@ Quase a tela toda. À esquerda, uma coluna de 17,5rem com `Lugares` e `Seus pont
 
 ## Mochila
 
-![Mochila com a comparação](interface/inventario-1080.webp)
+![Mochila com a comparação](interface/mochila-comparar-1080.webp)
 
-![Mochila sem o cursor em cima de um item](interface/inventario-livre-1080.webp)
+![Mochila sem o cursor em cima de um item](interface/mochila-1080.webp)
 
-**À esquerda, o personagem.** No centro, o desenho do jogo, parado, 3 vezes ampliado (2 em janela baixa), com a arma da mão. Arrastar na horizontal gira. De um lado: Cabeça, Pescoço, Peito, Mãos. Do outro: Anel 1, Anel 2, Pernas, Pés. Embaixo, Poder, Vida e Defesa, e as oito armas; as que estão nas teclas levam a etiqueta `1`, `2` ou `3`.
+Estas duas são do jogo. A maquete `inventario.html` mostra a ideia anterior, em que as fichas cobriam o personagem.
+
+**À esquerda, o personagem.** No centro, o desenho do jogo, respirando (parado, com movimento reduzido), 3 vezes ampliado, ou 2 em janela com menos de 980 px de altura, com a arma da mão. Arrastar na horizontal gira; com o foco nele, as setas para os lados também. De um lado: Cabeça, Pescoço, Peito, Mãos. Do outro: Anel 1, Anel 2, Pernas, Pés. Embaixo, as oito armas em duas linhas de quatro, com a etiqueta `1`, `2` ou `3` nas que estão nas teclas, e ao lado Poder, Vida e Defesa.
 
 O desenho do personagem muda com o gênero e a arma, não com a armadura. Por isso as peças ficam em casas próprias em volta dele, e nenhuma parece desenhada no corpo. A tela não precisa explicar isso.
 
-**À direita, a mochila.** Oito casas por linha. Cinco linhas; com o Alforje são oito, e a grade rola a partir da quinta. Acima, `Tudo`, `Armas`, `Armaduras`, `Joias` e a ordem `Recentes`, `Melhores`, `Raridade`, `Nível`. Abaixo, poções e materiais, moedas e o botão de desmontar.
+**À direita, a mochila.** Oito casas por linha. Cinco linhas; com o Alforje são oito, e a grade rola a partir da quinta. Acima, `Tudo`, `Armas`, `Armaduras`, `Joias` e a ordem `Recentes`, `Melhores`, `Raridade`, `Nível`. Abaixo, poções e materiais, o botão de desmontar e as moedas. Com mais de nove materiais eles ocupam duas linhas, e a grade cede uma: o painel não muda de tamanho.
 
 Cada casa mostra o ícone, o nível, a joia da raridade, uma seta verde se melhora algo, ou um cadeado se o nível é alto demais.
 
 ### Comparar
 
 - Passar o cursor ou o foco do teclado abre duas fichas: a peça e, ao lado, `Vestido agora`. A casa correspondente no personagem acende.
-- As fichas ficam encostadas na mochila, por cima do personagem, e nunca cobrem a mochila. Para um item vestido, abrem do outro lado. Se faltar altura, sobem até caber.
+- **As fichas nunca cobrem o personagem nem a mochila.** Elas têm um lugar reservado à direita do painel, sobre o cenário. Por isso o painel fica deslocado para a esquerda e não se mexe quando elas abrem ou fecham. As de itens vestidos abrem no mesmo lugar.
+- Em janela larga (1920x1080, 2560x1440), as duas ficam lado a lado, a peça encostada na mochila. Nas outras, uma embaixo da outra, com a peça em cima, numa coluna de 19rem.
+- Começam na altura do painel e sobem se faltar espaço. Se ainda não couberem, encolhem nesta ordem: a vestida mais justa; só nome e valor dela; um anel só; a segunda troca resumida (`E mais 5 diferenças.`); e só a peça.
+- Sem item escolhido, o lugar mostra uma ajuda curta: como comparar e como vestir.
 - Em `Trocando pelo que você veste`, só o que muda, com Poder primeiro, depois o que melhora e o que piora: seta, nome e valor com sinal.
 - Casa vazia: `Você não veste nada aqui.` e todos os valores como ganho.
-- Anel compara com os dois. A melhor troca vem primeiro, com o título `Melhor troca: no lugar do Anel 2`; a outra vem abaixo, menor. `Vestir` faz a melhor; o segundo botão é `Pôr no Anel 1`.
+- Anel compara com os dois. A melhor troca vem primeiro, com o título `Melhor troca: no lugar do Anel 2`; a outra vem abaixo, menor. Dedo livre: `Melhor troca: no Anel 2, que está vazio`. `Vestir` faz a melhor; o segundo botão é `Pôr no Anel 1`.
 - Nível alto demais: `Precisa do nível 15. Você está no 12.` e `Vestir` desligado.
-- As fichas aparecem 80 ms depois de o cursor parar e trocam na hora entre casas vizinhas.
+- As fichas aparecem 80 ms depois de o cursor parar e trocam na hora entre casas vizinhas. Ao sair, esperam 140 ms, para dar tempo de levar o cursor até elas.
 
 ### Vestir
 
@@ -189,10 +194,13 @@ Cada casa mostra o ícone, o nível, a joia da raridade, uma seta verde se melho
 | Vestir | Clique duplo, botão direito, `Vestir`, ou arrastar até a casa | `Enter` de novo |
 | Tirar | Clique duplo ou botão direito na casa, ou arrastar até a mochila | `Enter` duas vezes |
 | Desmontar | Botão na ficha; o segundo clique confirma | `Delete` duas vezes |
+| Andar pelas casas | | Setas, para a casa ou o botão mais próximo; `Tab` segue a ordem da tela |
 | Pôr arma numa tecla | Botões `1`, `2` e `3` na ficha da arma | `1`, `2` ou `3` com a arma em foco |
 
 - Arrastando, as casas onde a peça serve pulsam em brasa. Soltar fora não faz nada. O arrasto começa depois de 6 px.
-- Mochila cheia ao tirar: a peça fica no lugar e aparece `A mochila está cheia.`
+- Mochila cheia ao tirar: a peça fica no lugar e a ficha dela mostra `A mochila está cheia.`
+- Armas não são tiradas, só trocadas.
+- Peça de nível alto demais não pode ser arrastada.
 - Os botões de tecla vêm sob o título `Levar para a luta na tecla`.
 - Filtro sem resultado: `Nada deste tipo na mochila.`
 - Desmontar em grupo pergunta antes, no lugar do botão: `Desmontar 7 itens por 96 moedas?`, com `Desmontar` e `Manter`.

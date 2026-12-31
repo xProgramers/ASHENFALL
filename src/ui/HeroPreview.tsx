@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { CharacterManifest, ClassId, ClipId, ClipMeta, Dir8, Gender, WeaponId } from '../shared/types';
 import { DIRS } from '../shared/types';
 import { Icon } from './pecas';
@@ -80,22 +80,54 @@ const SHOW: Record<ClassId, Show> = {
 };
 const STRIKE_FRAME_MS = 48, AIM_MS = 2600;
 
-export function HeroPreview({ gender, classId }: { gender: Gender; classId: ClassId }) {
-  const [heroes, setHeroes] = useState<Partial<Record<Gender, Hero | 'missing'>>>({});
-  const [turn, setTurn] = useState(0);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const still = useReducedMotion();
-  const loaded = heroes[gender];
-  const hero = typeof loaded === 'object' ? loaded : null;
-  const dir = DIRS[(DIRS.indexOf(SHOW[classId].from) + turn) % DIRS.length] ?? 'S';
+/** Folhas já abertas: reabrir a mochila mostra o personagem na hora. */
+const LOADED: Partial<Record<Gender, Hero>> = {};
 
+/** Folhas do personagem, carregadas uma vez por gênero. 'missing' se o arquivo não abrir. */
+function useHero(gender: Gender): Hero | 'missing' | undefined {
+  const [heroes, setHeroes] = useState<Partial<Record<Gender, Hero | 'missing'>>>({ ...LOADED });
+  const loaded = heroes[gender];
   useEffect(() => {
     if (loaded) return;
     let alive = true;
-    const store = (value: Hero | 'missing') => { if (alive) setHeroes((all) => ({ ...all, [gender]: value })); };
+    const store = (value: Hero | 'missing') => { if (value !== 'missing') LOADED[gender] = value; if (alive) setHeroes((all) => ({ ...all, [gender]: value })); };
     loadHero(gender).then(store, () => store('missing'));
     return () => { alive = false; };
   }, [gender, loaded]);
+  return loaded;
+}
+
+function HeroCanvas({ hero, gender, weapon, dir, at }: { hero: Hero; gender: Gender; weapon: WeaponId; dir: Dir8; at: RefObject<HTMLCanvasElement | null> }) {
+  const { frameSize, anchor } = hero.manifest;
+  return <canvas ref={at} width={frameSize} height={frameSize} style={{ translate: `${-anchor.x * 100}% ${-anchor.y * 100}%` }} role="img" aria-label={`Personagem ${gender === 'male' ? 'masculino' : 'feminino'} com ${WEAPON_NAME[weapon]}, ${facing[dir]}`} />;
+}
+
+/** Personagem parado, respirando, com a arma na mão. `turn` conta oitavos de volta a partir da frente; o ponto do chão fica no canto de cima à esquerda do lugar dado pelo CSS. */
+export function HeroFigure({ gender, weapon, turn }: { gender: Gender; weapon: WeaponId; turn: number }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const still = useReducedMotion();
+  const loaded = useHero(gender);
+  const hero = typeof loaded === 'object' ? loaded : null;
+  const dir = DIRS[((turn % DIRS.length) + DIRS.length) % DIRS.length] ?? 'S';
+  useEffect(() => {
+    const ctx = canvas.current?.getContext('2d');
+    if (!ctx || !hero) return;
+    let i = 0;
+    drawHero(ctx, hero, weapon, 'idle', dir, 0);
+    if (still || hero.idle.frames < 2) return;
+    const timer = window.setInterval(() => drawHero(ctx, hero, weapon, 'idle', dir, (i = (i + 1) % hero.idle.frames)), 1000 / hero.idle.fps);
+    return () => clearInterval(timer);
+  }, [hero, weapon, dir, still]);
+  return hero ? <HeroCanvas hero={hero} gender={gender} weapon={weapon} dir={dir} at={canvas} /> : loaded === 'missing' ? <Silhouette female={gender === 'female'} /> : null;
+}
+
+export function HeroPreview({ gender, classId }: { gender: Gender; classId: ClassId }) {
+  const [turn, setTurn] = useState(0);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const still = useReducedMotion();
+  const loaded = useHero(gender);
+  const hero = typeof loaded === 'object' ? loaded : null;
+  const dir = DIRS[(DIRS.indexOf(SHOW[classId].from) + turn) % DIRS.length] ?? 'S';
 
   const shownClass = useRef(classId);
   useEffect(() => {
@@ -139,16 +171,7 @@ export function HeroPreview({ gender, classId }: { gender: Gender; classId: Clas
       }}
     >
       <div className="hero-stage">
-        {hero && (
-          <canvas
-            ref={canvas}
-            width={hero.manifest.frameSize}
-            height={hero.manifest.frameSize}
-            style={{ translate: `${-hero.manifest.anchor.x * 100}% ${-hero.manifest.anchor.y * 100}%` }}
-            role="img"
-            aria-label={`Personagem ${gender === 'male' ? 'masculino' : 'feminino'} com ${WEAPON_NAME[SHOW[classId].look]}, ${facing[dir]}`}
-          />
-        )}
+        {hero && <HeroCanvas hero={hero} gender={gender} weapon={SHOW[classId].look} dir={dir} at={canvas} />}
         {loaded === 'missing' && <Silhouette female={gender === 'female'} />}
         <svg className="hero-plinth" viewBox="0 0 320 70" aria-hidden="true">
           <path d="M22 22 60 8 262 6 300 20 296 52 250 66 66 66 24 54Z" fill="#3d4d45" />
