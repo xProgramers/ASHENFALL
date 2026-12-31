@@ -12,3 +12,4 @@ Pedidos anotados, fora da ordem das etapas. Marcar quando entrar numa versão.
 - [x] **Movimentação** (0.3.0): trote ereto, sem agachar nem levantar o joelho até o peito.
 - [ ] **Ladino:** já usa um par de adagas (0.3.0). Falta dar golpes e habilidades próprios (Etapa 6) e rever a aparência junto com o usuário.
 - [ ] **Arco parado:** no mapa, com o personagem parado, o arco aparece de lado e quase some. Rever a pose de espera.
+- [x] **Greenfall completo** (0.4.0): vila, campos, gruta e forte; moradores, missões, lojas e o primeiro chefe.

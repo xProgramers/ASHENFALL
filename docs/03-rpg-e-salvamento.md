@@ -32,12 +32,12 @@ Três pontos por nível, gastos na tela **C**. A classe só muda os valores inic
 ## Saque
 
 - Itens caem no chão com nome na cor da raridade e são recolhidos ao passar perto. Com a mochila cheia (40 peças), a peça fica no chão por três minutos. Moedas, poções e materiais não ocupam espaço.
-- Ainda não há lojas (Etapa 5). Desmontar rende moedas, para que nada recolhido seja inútil.
+- Lojas: veja [Greenfall](04-greenfall.md). Desmontar rende moedas, para que nada recolhido seja inútil.
 - Poções: teclas 4 e 5, com efeito aos poucos e recarga.
 
 ## Inimigos
 
-Cada área tem uma faixa de níveis, e os inimigos acompanham o jogador dentro dela: santuário 1–3, bosque 1–6, acampamento 3–10. Morrer não tira nada.
+Cada área tem uma faixa de níveis, e os inimigos acompanham o jogador dentro dela. Morrer não tira nada.
 
 ## Salvamento
 
