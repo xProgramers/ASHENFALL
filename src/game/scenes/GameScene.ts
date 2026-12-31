@@ -450,14 +450,14 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
-  /** O que a música acompanha: quem persegue o jogador por perto. Vencido ou despistado, acabou a luta. */
+  /** O que a música acompanha: mini boss ou chefe perseguindo o jogador por perto. Vencido ou despistado, acabou a luta. */
   private fight(): Fight {
     let found: Fight = 'none';
     if (this.sim.player.state === 'dead') return found;
     for (const e of this.sim.awake) {
-      if (!e.fighting || e.actor.state === 'dead' || !this.sim.enemies.has(e.actor.id) || Phaser.Math.Distance.BetweenPoints(e.actor.pos, this.sim.player.pos) > BOSS_BAR_RANGE) continue;
+      if (e.def.rank === 'normal' || !e.fighting || e.actor.state === 'dead' || !this.sim.enemies.has(e.actor.id) || Phaser.Math.Distance.BetweenPoints(e.actor.pos, this.sim.player.pos) > BOSS_BAR_RANGE) continue;
       if (e.def.rank === 'boss') return 'boss';
-      found = 'combat';
+      found = 'elite';
     }
     return found;
   }

@@ -12,14 +12,14 @@ describe('troca de música', () => {
     const m = new MusicMix();
     run(m, 'none', 4000);
     expect(m.levels).toEqual({ ambiente: 1, combate: 0, chefe: 0 });
-    run(m, 'combat', 1000);
+    run(m, 'elite', 1000);
     expect(m.levels).toEqual({ ambiente: 0, combate: 1, chefe: 0 });
   });
   it('vencida a luta, a música some aos poucos e o ambiente volta', () => {
-    for (const fight of ['combat', 'boss'] as const) {
+    for (const fight of ['elite', 'boss'] as const) {
       const m = new MusicMix(), t = fight === 'boss' ? 'chefe' : 'combate';
       run(m, fight, 2000);
-      run(m, 'none', (fight === 'boss' ? 1200 : 4000) + 1000);
+      run(m, 'none', 1200 + 1000);
       expect(m.levels[t]).toBeGreaterThan(0.4);
       expect(m.levels[t]).toBeLessThan(0.9);
       expect(m.levels.ambiente).toBe(0);
@@ -27,17 +27,17 @@ describe('troca de música', () => {
       expect(m.levels).toEqual({ ambiente: 1, combate: 0, chefe: 0 });
     }
   });
-  it('não vai e volta entre um grupo e outro', () => {
+  it('não pula se o inimigo some da vista por um instante', () => {
     const m = new MusicMix();
-    run(m, 'combat', 2000);
-    for (let i = 0; i < 5; i++) { run(m, 'none', 3000); expect(m.levels.combate).toBe(1); run(m, 'combat', 500); }
+    run(m, 'elite', 2000);
+    for (let i = 0; i < 5; i++) { run(m, 'none', 1000); expect(m.levels.combate).toBe(1); run(m, 'elite', 500); }
   });
-  it('o chefe toma a música na hora e não a perde para os capangas de imediato', () => {
+  it('o chefe toma a música na hora e não a perde de imediato para um mini boss', () => {
     const m = new MusicMix();
-    run(m, 'combat', 2000); run(m, 'boss', 1000);
+    run(m, 'elite', 2000); run(m, 'boss', 1000);
     expect(m.levels).toEqual({ ambiente: 0, combate: 0, chefe: 1 });
-    run(m, 'combat', 500); expect(m.playing).toBe('chefe');
-    run(m, 'combat', 2000); expect(m.playing).toBe('combate');
+    run(m, 'elite', 500); expect(m.playing).toBe('chefe');
+    run(m, 'elite', 2000); expect(m.playing).toBe('combate');
   });
 });
 

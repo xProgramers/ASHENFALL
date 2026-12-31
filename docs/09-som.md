@@ -13,14 +13,15 @@
 
 Três faixas: ambiente, combate e chefe. As regras estão em `src/game/effects/musicMix.ts`.
 
-- Luta é ter um inimigo perseguindo o jogador a menos de 950 px. Só inimigos de categoria chefe chamam a música de chefe; elites usam a de combate.
-- A luta entra em 0,6 s. Sem inimigos por 4 s (1,2 s contra chefe), a música some em 2,8 s e o ambiente volta em 3,5 s, de onde tinha parado.
+- Inimigos comuns não mudam a música: com vários grupos no mapa, ela trocaria o tempo todo. Só o ambiente e os sons dos golpes.
+- Mini bosses (categoria elite, os que têm nome próprio) chamam a de combate; chefes, a de chefe. Vale enquanto perseguem o jogador a menos de 950 px.
+- A luta entra em 0,6 s. Vencido o inimigo, espera 1,2 s, a música some em 2,8 s e o ambiente volta em 3,5 s, de onde tinha parado.
 - Despistar o inimigo ou morrer também encerra a música da luta.
 - Volume próprio em Configurações; pausado, cai para 40%.
 
 **Faltam os arquivos.** As faixas foram geradas no Suno, mas a conta gratuita não tem downloads. Enquanto `musicas.json` estiver vazio, o jogo segue sem música.
 
-| Faixa | Sugerida | Outra opção | Trecho sugerido |
+| Faixa | Escolhida | Reserva | Trecho sugerido |
 |---|---|---|---|
 | ambiente | 61b9f70b-a3ab-462a-b0b6-7d867ce62bbc | bc32c94d-6350-402d-919c-7e563bed164e | 6,5 a 133,5 s |
 | combate | be731374-dc3a-4c09-a476-e93451263e61 | 0030c255-0725-4281-9d38-bcd4da655d74 | 0 a 99,8 s |
