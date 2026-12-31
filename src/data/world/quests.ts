@@ -56,7 +56,7 @@ export const QUESTS: Record<string, QuestDef> = Object.fromEntries(([
     id: 'q-bandits', title: 'O homem de capuz', level: 13, giver: 'rowan', requires: ['q-goblins'], where: { map: 'greenfall-02', place: 'covil' },
     objectives: [{ kind: 'kill', target: 'bandit', count: 12, text: 'Bandidos derrotados' }, { kind: 'read', document: 'd-ordens', text: 'Encontrar as ordens do bando' }],
     offer: 'Bandidos com o mesmo selo, na mesma estrada, há um mês. Alguém paga por isso. Quero saber quem.',
-    during: 'O covil fica a leste dos campos. Os arqueiros fogem se você chegar perto; aproveite as árvores.', done: 'Um cavaleiro que não tira o elmo, no forte velho. Eu esperava que fosse outra coisa.',
+    during: 'O covil fica a leste dos campos, no pé da serra. Os arqueiros fogem se você chegar perto; aproveite as árvores.', done: 'Um cavaleiro que não tira o elmo, no forte velho. Eu esperava que fosse outra coisa.',
     reward: { coins: 160, xp: 0.5, gear: { kinds: ['helmet', 'ring'], rarity: 'rare' } },
   },
   {
@@ -112,14 +112,14 @@ export const QUESTS: Record<string, QuestDef> = Object.fromEntries(([
     id: 'q-toads', title: 'O que coaxa à noite', level: 22, giver: 'nessa', requires: ['q-rift'], where: { map: 'mourning-01', place: 'brejo' },
     objectives: [{ kind: 'kill', target: 'toad', count: 10, text: 'Sapos bexiguentos derrotados' }],
     offer: 'Os sapos incharam depois que a água subiu. Pegam barco pela corda, com a língua. Se um deles abrir a boca na sua direção, saia da linha.',
-    during: 'O brejo fica ao sul do cais, dos dois lados da estrada.', done: 'Contei dez a menos no coro. Obrigada.',
+    during: 'O brejo fica a sudoeste do cais, saindo da estrada.', done: 'Contei dez a menos no coro. Obrigada.',
     reward: { coins: 300, xp: 0.45, potions: 2, gear: { kinds: ['boots', 'gloves'], rarity: 'rare' } },
   },
   {
     id: 'q-king', title: 'Papo-Velho', level: 24, giver: 'dalva', requires: ['q-toads'], where: { map: 'mourning-01', place: 'brejo' },
     objectives: [{ kind: 'kill', target: 'toad-king', count: 1, text: 'Papo-Velho derrotado' }],
     offer: 'Tem um sapo que engoliu minha bigorna. Não estou brincando. Traga a paz de volta ao meu ofício e eu faço por merecer.',
-    during: 'No fim do brejo, perto da lagoa grande. Quando ele inchar, afaste-se.', done: 'A bigorna está inteira. Fede, mas está inteira.',
+    during: 'No fundo do brejo, a oeste da estrada. Quando ele inchar, afaste-se.', done: 'A bigorna está inteira. Fede, mas está inteira.',
     reward: { coins: 340, xp: 0.4, gear: { kinds: 'weapon', rarity: 'rare' } },
   },
   {
@@ -154,7 +154,7 @@ export const QUESTS: Record<string, QuestDef> = Object.fromEntries(([
     id: 'q-urda', title: 'O caldo de Urda', level: 32, giver: 'osmar', requires: ['q-graves'], where: { map: 'mourning-03', place: 'cabana' },
     objectives: [{ kind: 'read', document: 'd-receita', text: 'Encontrar a receita de Urda' }, { kind: 'kill', target: 'urda', count: 1, text: 'Anciã Urda derrotada' }],
     offer: 'Urda vende veneno a quem pede remédio, e Morvana é a melhor freguesa. Se soubermos o que ela prepara, saberemos o que há na cripta. A poça no chão ferve antes de queimar: olhe onde pisa.',
-    during: 'A cabana fica no sul da mata das teias.', done: 'Algo que faça os filhos dormirem. Ela não quer um exército. Quer silêncio.',
+    during: 'A cabana fica no sul da mata das teias, depois do poço.', done: 'Algo que faça os filhos dormirem. Ela não quer um exército. Quer silêncio.',
     reward: { coins: 560, xp: 0.45, potions: 5, gear: { kinds: ['amulet', 'helmet'], rarity: 'epic' } },
   },
   {
