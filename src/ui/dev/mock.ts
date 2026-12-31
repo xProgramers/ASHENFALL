@@ -1,4 +1,4 @@
-import type { HudState, SkillSlot } from '../store';
+import type { HudState, RadarView, SkillSlot } from '../store';
 import { useUi } from '../store';
 
 /**
@@ -9,7 +9,7 @@ const skill = (key: SkillSlot['key'], rest: Partial<SkillSlot> = {}): SkillSlot 
   ({ key, id: null, name: '', description: '', icon: 'lock', manaCost: 0, cooldownMs: 0, cooldownLeftMs: 0, ...rest });
 
 const sampleHud = (): HudState => ({
-  hp: 96, maxHp: 120, mana: 44, maxMana: 60, level: 7, xp: 1340, xpToNext: 2100, ascension: 2, coins: 1284, kills: 23,
+  hp: 96, maxHp: 120, mana: 44, maxMana: 60, level: 7, xp: 1340, xpToNext: 2100, ascension: 2, coins: 1284,
   weapon: { id: 'sword', name: 'Espada de recruta', icon: 'sword', level: 4, xp: 60, xpToNext: 137 },
   arms: [{ id: 'sword', icon: 'sword', held: true }, { id: 'hammer', icon: 'hammer', held: false }, { id: 'bow', icon: 'bow', held: false }],
   freePoints: 3, potions: [{ id: 'potion-health', key: '4', name: 'Poção de vida', icon: 'potion-health', amount: 3, leftMs: 0, totalMs: 15000 }, { id: 'potion-mana', key: '5', name: 'Poção de mana', icon: 'potion-mana', amount: 0, leftMs: 0, totalMs: 15000 }],
@@ -23,6 +23,13 @@ const sampleHud = (): HudState => ({
     { id: 'counter', name: 'Contra-ataque', icon: 'counter', leftMs: 6000, totalMs: 6000, harmful: false },
     { id: 'poison', name: 'Veneno', icon: 'poison', leftMs: 75000, totalMs: 90000, harmful: true },
   ],
+});
+
+const sampleRadar = (t = 0): RadarView => ({
+  map: 'greenfall-01', name: 'Vila de Greenfall', width: 10240, height: 8192, x: 0.158 + Math.sin(t / 4000) * 0.02, y: 0.78, facing: Math.cos(t / 4000) > 0 ? 0 : Math.PI,
+  pins: [{ kind: 'npc', name: 'Maeve', x: 0.156, y: 0.767 }, { kind: 'quest', name: 'Água turva', x: 0.156, y: 0.767 }, { kind: 'npc', name: 'Bram', x: 0.134, y: 0.752 }, { kind: 'stone', name: 'Marco da Vila', x: 0.167, y: 0.87 }, { kind: 'marker', name: 'Cogumelos raros', x: 0.3, y: 0.65, marker: { id: 1, kind: 'herb' } }],
+  foes: [{ x: 0.24, y: 0.73, rank: 'normal' }, { x: 0.25, y: 0.75, rank: 'elite' }, { x: 0.23, y: 0.84, rank: 'boss' }],
+  guide: { name: 'Cogumelos raros', x: 0.3, y: 0.65, distance: 1810, via: null },
 });
 
 function tick(h: HudState, t: number, low: boolean): HudState {
@@ -48,7 +55,7 @@ export function startMock(): void {
   const low = mode === 'low';
   paintGround();
 
-  const enter = () => useUi.setState({ screen: 'game', hud: sampleHud(), paused: mode === 'pause', dead: mode === 'dead', devPanel: mode !== 'flow', fps: 60 });
+  const enter = () => useUi.setState({ screen: 'game', hud: sampleHud(), radar: sampleRadar(), paused: mode === 'pause', dead: mode === 'dead', devPanel: mode !== 'flow', fps: 60 });
   const hero = { name: 'Aldren', gender: 'male', classId: 'warrior' } as const;
 
   if (mode === 'create') useUi.setState({ screen: 'create' });
@@ -71,7 +78,7 @@ export function startMock(): void {
       if (s.loadingProgress >= 1) enter();
       else useUi.setState({ loadingProgress: Math.min(1, s.loadingProgress + 0.04) });
     } else if (s.screen === 'game' && s.hud && !s.paused && !s.dead) {
-      useUi.setState({ hud: tick(s.hud, performance.now(), low), fps: 58 + Math.random() * 3 });
+      useUi.setState({ hud: tick(s.hud, performance.now(), low), radar: sampleRadar(performance.now()), fps: 58 + Math.random() * 3 });
     }
   }, 66);
 }

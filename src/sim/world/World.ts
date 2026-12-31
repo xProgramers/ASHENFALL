@@ -43,7 +43,8 @@ const PLAYER_SPACING = 1.3;
 const BODY_OFFSETS = [-22, -4, 14] as const;
 /** Fração do empurrão perdida por segundo (decaimento exponencial). */
 const KNOCK_DECAY = 9;
-const BURN_TICK_MS = 500, BLEED_TICK_MS = 500, POISON_TICK_MS = 1000, MAX_WOUNDS = 5;
+export const BURN_TICK_MS = 500, POISON_TICK_MS = 1000;
+const BLEED_TICK_MS = 500, MAX_WOUNDS = 5;
 /** Atacar de fora deste ângulo (para cada lado da frente do alvo) é atacar pelas costas. */
 const BACK_ANGLE = 2;
 /** Alcance do salto do raio, e velocidade da nuvem que persegue o alvo (unidades/s). */

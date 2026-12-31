@@ -70,7 +70,7 @@ export interface MapPin { kind: 'player' | 'npc' | 'place' | 'portal' | 'quest' 
 export interface MapView { id: string; name: string; levels: string; known: boolean; here: boolean; ratio: number; /** Em px do mundo; 32 px são um passo. */ width: number; height: number; pins: MapPin[]; /** Destino seguido, quando fica neste mapa. */ guide: { x: number; y: number; name: string; marker: number | null } | null }
 /** O que o minimapa mostra, atualizado junto com o HUD. Posições de 0 a 1; distâncias em px do mundo. */
 export interface RadarView {
-  map: string; name: string; width: number; height: number;
+  map: string; /** Lugar onde o jogador está; fora de todos, o nome do mapa. */ name: string; width: number; height: number;
   x: number; y: number; /** Para onde o personagem olha, em radianos (0 = leste, sentido horário). */ facing: number;
   pins: MapPin[]; foes: { x: number; y: number; rank: 'normal' | 'elite' | 'boss' }[];
   /** Para onde andar agora: o destino, ou a passagem que leva até ele (`via` = nome do próximo mapa). */
@@ -91,8 +91,8 @@ export interface HudState {
   skills: SkillSlot[];
   potions: PotionSlot[];
   freePoints: number;
+  /** Os nocivos vêm no fim. */
   effects: StatusEffect[];
-  kills: number;
   mapName: string;
   /** Chefe ou elite em luta. */
   boss: { name: string; level: number; hp: number; maxHp: number; marks: number[]; elite: boolean } | null;
@@ -101,7 +101,8 @@ export interface HudState {
   tracker: { id: string; title: string; ready: string | null; goals: GoalView[] }[];
 }
 
-export interface Settings { volume: number; music: number; screenShake: boolean; damageNumbers: boolean }
+export interface Settings { volume: number; music: number; screenShake: boolean; damageNumbers: boolean; /** Aproximação do minimapa. */ minimapZoom: MinimapZoom }
+export type MinimapZoom = 0 | 1 | 2;
 
 export interface UiStore {
   screen: Screen;
@@ -126,6 +127,9 @@ export interface UiStore {
   heroRequest: HeroRequest | null;
   request(r: HeroRequest): void;
   setPanel(panel: Panel | null): void;
+  /** Tela pedida por um clique no HUD: o jogo a abre como faria pela tecla, com os dados em dia. */
+  panelRequest: Panel | null;
+  openPanel(panel: Panel): void;
   notify(title: string, text: string): void;
   /** Erro fatal legível; a interface mostra uma tela com opção de recarregar. */
   fatalError: string | null;
@@ -146,7 +150,7 @@ export interface UiStore {
 }
 
 const SETTINGS_KEY = 'ashenfall.settings';
-const defaults: Settings = { volume: 0.6, music: 0.5, screenShake: true, damageNumbers: true };
+const defaults: Settings = { volume: 0.6, music: 0.5, screenShake: true, damageNumbers: true, minimapZoom: 1 };
 
 function loadSettings(): Settings {
   try {
@@ -157,6 +161,7 @@ function loadSettings(): Settings {
       music: typeof s.music === 'number' && s.music >= 0 && s.music <= 1 ? s.music : defaults.music,
       screenShake: typeof s.screenShake === 'boolean' ? s.screenShake : defaults.screenShake,
       damageNumbers: typeof s.damageNumbers === 'boolean' ? s.damageNumbers : defaults.damageNumbers,
+      minimapZoom: s.minimapZoom === 0 || s.minimapZoom === 2 ? s.minimapZoom : defaults.minimapZoom,
     };
   } catch {
     return defaults;
@@ -164,7 +169,7 @@ function loadSettings(): Settings {
 }
 
 /** Nada de um personagem passa para o seguinte. */
-const FRESH = { character: null, session: null, loadingProgress: 0, paused: false, dead: false, hud: null, radar: null, panel: null, arsenal: null, heroView: null, talk: null, document: null, journal: null, maps: [], heroRequest: null, notice: null };
+const FRESH = { character: null, session: null, loadingProgress: 0, paused: false, dead: false, hud: null, radar: null, panel: null, arsenal: null, heroView: null, talk: null, document: null, journal: null, maps: [], heroRequest: null, panelRequest: null, notice: null };
 
 export { saves };
 
@@ -186,6 +191,7 @@ export const useUi = create<UiStore>((set, get) => ({
   arsenal: null,
   notice: null,
   heroRequest: null,
+  panelRequest: null,
   fatalError: null,
   devPanel: false,
   fps: 0,
@@ -197,6 +203,7 @@ export const useUi = create<UiStore>((set, get) => ({
   // Uma tela por vez: pausar (ou perder o foco da janela) fecha as outras.
   setPaused: (paused) => set(paused ? { paused, panel: null } : { paused }),
   setPanel: (panel) => set({ panel }),
+  openPanel: (panelRequest) => set({ panelRequest }),
   request: (heroRequest) => set({ heroRequest }),
   notify: (title, text) => set({ notice: { id: (get().notice?.id ?? 0) + 1, title, text } }),
   requestRespawn: () => set({ respawnRequest: get().respawnRequest + 1 }),

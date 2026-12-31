@@ -95,7 +95,7 @@ export function buildHeroView(w: World): HeroView {
     level: p.level, freePoints: w.freePoints, spent: ATTRIBUTES.reduce((s, a) => s + h.spent[a], 0), current, quick: [...w.arsenal.quick], coins: w.inventory.coins, bagSize: w.inventory.size,
     ascension: { count: h.ascension, max: ASCENSION.max, ready: w.canAscend, attributes: ASCENSION.attributes, xp: ASCENSION.xp, perks: PERKS.map(({ name, text }) => ({ name, text })) },
     attributes: ATTRIBUTES.map((id) => { const base = ATTRIBUTE.start + points[id]; return { id, ...ATTRIBUTE_TEXT[id], total: stats.attributes[id], base, gear: stats.attributes[id] - base }; }),
-    stats: STATS.filter((s) => !s.rare || s.get(stats) > 0).map((s) => ({ label: s.label, value: s.show(s.get(stats)) })),
+    stats: STATS.filter((s) => !s.rare || s.get(stats) > 0).map((s) => ({ label: s.label, value: s.show(s.get(stats)) })).concat({ label: 'Abates', value: n0.format(w.kills) }),
     gear: Object.fromEntries(SLOTS.flatMap((s) => { const i = gear[s]; return i ? [[s, view(i, true)]] : []; })),
     bag: w.inventory.bag.map((i) => view(i, false)),
     stacks: Object.entries(w.inventory.stacks).flatMap(([id, amount]) => stackView(id, amount)),

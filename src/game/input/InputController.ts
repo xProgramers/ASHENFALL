@@ -4,7 +4,7 @@ import { NO_COMMAND, type PlayerCommand } from '../../sim/types';
 
 export type GameAction =
   | 'up' | 'down' | 'left' | 'right' | 'skill1' | 'skill2' | 'skill3' | 'skill4' | 'dodge' | 'block' | 'attack' | 'target'
-  | 'weapon1' | 'weapon2' | 'weapon3' | 'potionHealth' | 'potionMana' | 'skills' | 'bag' | 'hero' | 'quests' | 'map' | 'interact' | 'menu' | 'tuning' | 'metrics';
+  | 'weapon1' | 'weapon2' | 'weapon3' | 'potionHealth' | 'potionMana' | 'skills' | 'bag' | 'hero' | 'quests' | 'map' | 'interact' | 'menu' | 'zoomIn' | 'zoomOut' | 'tuning' | 'metrics';
 
 /** Teclas por posição física (code), para funcionar em qualquer layout. Remapear = trocar esta tabela. */
 export const DEFAULT_BINDINGS: Record<GameAction, readonly string[]> = {
@@ -14,6 +14,7 @@ export const DEFAULT_BINDINGS: Record<GameAction, readonly string[]> = {
   weapon1: ['Digit1', 'Numpad1'], weapon2: ['Digit2', 'Numpad2'], weapon3: ['Digit3', 'Numpad3'], potionHealth: ['Digit4', 'Numpad4'], potionMana: ['Digit5', 'Numpad5'],
   skills: ['KeyK'], bag: ['KeyI', 'KeyB'], hero: ['KeyC'],
   quests: ['KeyJ'], map: ['KeyM'], interact: ['KeyG'],
+  zoomIn: ['Equal', 'NumpadAdd'], zoomOut: ['Minus', 'NumpadSubtract'],
   menu: ['Escape'], tuning: ['F1'], metrics: ['F3'],
 };
 
@@ -26,6 +27,8 @@ export class InputController {
   onMenu: () => void = () => {};
   onPanel: (p: Panel) => void = () => {};
   onInteract: () => void = () => {};
+  /** Aproxima (1) ou afasta (-1) o minimapa. */
+  onZoom: (step: 1 | -1) => void = () => {};
   onTuning: () => void = () => {};
   onMetrics: () => void = () => {};
   /** Com a interface por cima (pausa, morte), o jogo ignora comandos, mas segue anotando as teclas seguradas. */
@@ -49,6 +52,8 @@ export class InputController {
       if (e.target instanceof HTMLInputElement) return;
       if (a === 'interact') { if (!e.repeat) this.onInteract(); return; }
       if (a === 'skills' || a === 'bag' || a === 'hero' || a === 'quests' || a === 'map') { if (!e.repeat) this.onPanel(a); return; }
+      // Com uma tela aberta, estas teclas são dela (o mapa as usa).
+      if (a === 'zoomIn' || a === 'zoomOut') { if (this.enabled) this.onZoom(a === 'zoomIn' ? 1 : -1); return; }
       if (this.enabled) e.preventDefault();
       if (!e.repeat) this.down(e.code);
     }, opt);

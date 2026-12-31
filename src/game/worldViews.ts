@@ -6,9 +6,10 @@ import { NPCS } from '../data/world/npcs';
 import { QUESTS, type QuestDef } from '../data/world/quests';
 import type { MapIndex } from '../shared/types';
 import { priceOf } from '../sim/items/shop';
-import type { World } from '../sim/world/World';
+import { BURN_TICK_MS, POISON_TICK_MS, type World } from '../sim/world/World';
+import type { Actor } from '../sim/types';
 import { heading } from '../sim/world/Compass';
-import type { DocumentView, JournalView, MapPin, MapView, QuestView, RadarView, ShopView, TalkView } from '../ui/store';
+import type { DocumentView, JournalView, MapPin, MapView, QuestView, RadarView, ShopView, StatusEffect, TalkView } from '../ui/store';
 import { itemViewer, stackView } from './heroView';
 
 const KIND: Record<string, string> = { sword: 'uma espada', dagger: 'um par de adagas', hammer: 'um martelo', spear: 'uma lança', bow: 'um arco', crossbow: 'uma besta', staff: 'um cajado', book: 'um livro mágico', helmet: 'um elmo', chest: 'uma peça de peito', gloves: 'luvas', pants: 'calças', boots: 'botas', ring: 'um anel', amulet: 'um amuleto' };
@@ -95,10 +96,27 @@ export function mapViews(w: World, load: Load): MapView[] {
 }
 
 export function radarView(w: World, load: Load): RadarView {
-  const { width, height, id, name } = w.map, p = w.player, g = w.compass.guide, to = g && heading(g, id, load);
+  const { width, height, id } = w.map, p = w.player, g = w.compass.guide, to = g && heading(g, id, load);
+  // O menor lugar em volta: um pode ficar dentro de outro.
+  const place = w.map.places.filter((l) => !l.stone && Math.hypot(l.x - p.pos.x, l.y - p.pos.y) <= l.radius).sort((a, b) => a.radius - b.radius)[0];
   return {
-    map: id, name, width, height, x: p.pos.x / width, y: p.pos.y / height, facing: p.facing, pins: pinsOf(w, id, w.map),
+    map: id, name: place?.name ?? w.map.name, width, height, x: p.pos.x / width, y: p.pos.y / height, facing: p.facing, pins: pinsOf(w, id, w.map),
     foes: w.awake.filter((e) => e.actor.state !== 'dead' && w.enemies.has(e.actor.id) && Math.hypot(e.actor.pos.x - p.pos.x, e.actor.pos.y - p.pos.y) < RADAR_RANGE).map((e) => ({ x: e.actor.pos.x / width, y: e.actor.pos.y / height, rank: e.def.rank })),
     guide: g && to ? { name: g.name, x: to.x / width, y: to.y / height, distance: Math.hypot(to.x - p.pos.x, to.y - p.pos.y), via: to.via && (MAPS[to.via as MapId]?.name ?? to.via) } : null,
   };
+}
+
+/** O que está ferindo ou atrasando o personagem. `totals` guarda com quanto cada efeito começou, para a barra. */
+export function harmView(p: Actor, totals: Map<string, number>): StatusEffect[] {
+  const now = [
+    { id: 'poison', name: 'Veneno', icon: 'poison', leftMs: p.poison ? (Math.max(0, ...p.poison.doses.map((d) => d.ticksLeft)) - 1) * POISON_TICK_MS + p.poison.nextMs : 0 },
+    { id: 'burn', name: 'Queimadura', icon: 'flames', leftMs: p.burn ? (p.burn.ticksLeft - 1) * BURN_TICK_MS + p.burn.nextMs : 0 },
+    { id: 'slow', name: 'Lentidão', icon: 'frostArrow', leftMs: p.slow?.leftMs ?? 0 },
+  ];
+  return now.flatMap((e) => {
+    if (e.leftMs <= 0 || p.state === 'dead') { totals.delete(e.id); return []; }
+    const totalMs = Math.max(e.leftMs, totals.get(e.id) ?? 0);
+    totals.set(e.id, totalMs);
+    return [{ ...e, totalMs, harmful: true }];
+  });
 }
