@@ -34,7 +34,7 @@ Notas de 31/12/2026. **Nada aqui foi implementado nem decidido.** É material pa
 | Bloqueio | Tira 70% do dano, sem custo, mas prende no lugar. Na janela de 150 ms, atordoa e fortalece a resposta | **Bom** |
 | Esquiva | 320 ms, invulnerável em 200 deles. Não dá para atacar durante ela | **Falta** a ligação com o ataque |
 | Quebrar a guarda de chefes | Não há barra. Golpes comuns não interrompem elites e chefes, e o atordoamento dura menos neles | **Falta** |
-| Elites | Fixos e com nome, sempre com os mesmos golpes | **Falta** surpresa para o grind |
+| Elites | Fixos e com nome, sempre com os mesmos golpes. Os Ecos (inimigos comuns mais fortes) só surgem depois da primeira ascensão e não têm poderes novos | **Falta** surpresa para o grind |
 | Combinar efeitos | Fogo, gelo, veneno e sangue existem, mas quase nunca reagem entre si | **Falta** |
 | Segurar para carregar | Não existe | **Falta**, menos urgente |
 
@@ -57,7 +57,7 @@ Em ordem de quanto muda a luta pelo trabalho que dá. Cada item é independente.
 
 1. **Golpe de esquiva.** Atacar durante a esquiva sai como um golpe próprio de cada arma e encerra a invulnerabilidade.
 2. **Barra de quebra em elites e chefes.** Todo golpe enche um pouco; martelo, bloqueio na hora certa e atordoamentos enchem muito. Cheia, o inimigo cai por alguns segundos e sofre mais dano. Exige refazer o equilíbrio dos chefes.
-3. **Elites sorteados.** Um inimigo comum surge às vezes mais forte, com um ou dois poderes visíveis (muro, teleporte, rastro de fogo, escudo para os aliados) e prêmio melhor. É o que mais combina com mapas grandes e grind.
+3. **Elites sorteados.** Um inimigo comum surge às vezes mais forte, com um ou dois poderes visíveis (muro, teleporte, rastro de fogo, escudo para os aliados) e prêmio melhor. Aproveita o que já existe nos Ecos, desde o começo do jogo. É o que mais combina com mapas grandes e grind.
 4. **Sons de impacto.** Já está na lista de afazeres; a pesquisa sugere adiantar.
 5. **Reações entre efeitos.** Poucas e claras: gelo e depois martelo estilhaça; fogo no veneno explode.
 6. **Risco para quem luta de longe,** em Greenfall. Mais inimigos que avancem ou cerquem, em vez de tirar dano do arco.
