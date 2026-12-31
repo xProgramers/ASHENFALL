@@ -1,5 +1,6 @@
 import type { EnemyDef } from '../schema';
-import { boneLoot, drownedLoot, goblinLoot, richer, spiderLoot, toadLoot, wolfLoot } from '../loot';
+import { banditLoot, boneLoot, drownedLoot, goblinLoot, richer, spiderLoot, toadLoot, wolfLoot } from '../loot';
+import { banditShield } from './bandits';
 import { impact } from './base';
 import { bite as wolfBite, leap, wolf } from './beasts';
 import { goblin, smash } from './goblin';
@@ -64,4 +65,9 @@ export const spiderBlack: EnemyDef = {
     { action: { ...fangs, id: 'spider.venom', effect: { kind: 'arc', range: 66, angleDeg: 90, poison: { damage: 0.85, ms: 5000 }, ...impact({ damage: 0.55, knockback: 110, staggerMs: 200, hitstopMs: 40 }) } }, minRange: 0, range: 78, weight: 3, cooldownMs: 0, phase: 0 },
     { action: { ...pounce, id: 'spider.hunt', windupMs: 580, lunge: 260 }, minRange: 120, range: 300, weight: 3, cooldownMs: 3000, phase: 0 },
   ],
+};
+
+/** Ainda guarda a sala que mandaram guardar. Mais duro que os renegados; os que Aldric chama são só sombras dele. */
+export const oathGuard: EnemyDef = {
+  ...banditShield, id: 'oath-guard', name: 'Jurado de guarda', family: 'oathbound', hp: 112, power: 17, xp: 20, loot: richer(banditLoot), look: { scale: 1.08, tint: 0x8f9cff },
 };

@@ -5,7 +5,7 @@ Gerado por `npm run balance`. Um jogador automático do mesmo nível, com peças
 | Inimigo | Nível | Arma | Segundos | Vitórias | Vida perdida | Poções |
 | --- | --- | --- | --- | --- | --- | --- |
 | Casco-Rachado | 8 | Espada | 17,8 | 100% | 37% | 0,1 |
-| Casco-Rachado | 8 | Adagas | 18,9 | 100% | 15% | 0,0 |
+| Casco-Rachado | 8 | Adagas | 18,9 | 100% | 17% | 0,0 |
 | Casco-Rachado | 8 | Martelo | 16,8 | 100% | 35% | 0,1 |
 | Casco-Rachado | 8 | Lança | 24,0 | 100% | 28% | 0,1 |
 | Casco-Rachado | 8 | Arco | 20,2 | 100% | 27% | 0,0 |
@@ -29,7 +29,7 @@ Gerado por `npm run balance`. Um jogador automático do mesmo nível, com peças
 | Lobo negro | 14 | Cajado | 3,3 | 100% | 0% | 0,0 |
 | Lobo negro | 14 | Livro mágico | 3,0 | 100% | 5% | 0,0 |
 | Vesna, a Caçadora | 16 | Espada | 19,7 | 100% | 43% | 0,1 |
-| Vesna, a Caçadora | 16 | Adagas | 24,7 | 100% | 48% | 0,1 |
+| Vesna, a Caçadora | 16 | Adagas | 23,3 | 100% | 45% | 0,1 |
 | Vesna, a Caçadora | 16 | Martelo | 17,0 | 100% | 25% | 0,0 |
 | Vesna, a Caçadora | 16 | Lança | 25,6 | 100% | 47% | 0,2 |
 | Vesna, a Caçadora | 16 | Arco | 17,3 | 100% | 30% | 0,1 |
@@ -44,6 +44,14 @@ Gerado por `npm run balance`. Um jogador automático do mesmo nível, com peças
 | Coração de Cristal | 17 | Besta | 15,9 | 100% | 36% | 0,2 |
 | Coração de Cristal | 17 | Cajado | 12,1 | 100% | 31% | 0,2 |
 | Coração de Cristal | 17 | Livro mágico | 10,5 | 100% | 34% | 0,2 |
+| Jurado de guarda | 20 | Espada | 4,1 | 100% | 30% | 0,0 |
+| Jurado de guarda | 20 | Adagas | 4,3 | 100% | 36% | 0,0 |
+| Jurado de guarda | 20 | Martelo | 3,3 | 100% | 19% | 0,0 |
+| Jurado de guarda | 20 | Lança | 5,0 | 100% | 17% | 0,0 |
+| Jurado de guarda | 20 | Arco | 5,8 | 100% | 0% | 0,0 |
+| Jurado de guarda | 20 | Besta | 5,7 | 100% | 0% | 0,0 |
+| Jurado de guarda | 20 | Cajado | 6,0 | 100% | 0% | 0,0 |
+| Jurado de guarda | 20 | Livro mágico | 4,3 | 100% | 0% | 0,0 |
 | O Marechal do Selo Rubro | 21 | Espada | 25,9 | 100% | 54% | 0,2 |
 | O Marechal do Selo Rubro | 21 | Adagas | 24,6 | 100% | 59% | 0,3 |
 | O Marechal do Selo Rubro | 21 | Martelo | 16,7 | 100% | 34% | 0,1 |
@@ -51,7 +59,7 @@ Gerado por `npm run balance`. Um jogador automático do mesmo nível, com peças
 | O Marechal do Selo Rubro | 21 | Arco | 19,8 | 100% | 53% | 0,4 |
 | O Marechal do Selo Rubro | 21 | Besta | 19,6 | 100% | 51% | 0,3 |
 | O Marechal do Selo Rubro | 21 | Cajado | 21,6 | 100% | 25% | 0,2 |
-| O Marechal do Selo Rubro | 21 | Livro mágico | 16,6 | 100% | 62% | 0,5 |
+| O Marechal do Selo Rubro | 21 | Livro mágico | 16,5 | 100% | 62% | 0,5 |
 | Geleia de musgo | 2 | Espada | 3,8 | 100% | 31% | 0,0 |
 | Geleia de musgo | 2 | Adagas | 3,6 | 100% | 21% | 0,0 |
 | Geleia de musgo | 2 | Martelo | 3,2 | 100% | 7% | 0,0 |
@@ -85,7 +93,7 @@ Gerado por `npm run balance`. Um jogador automático do mesmo nível, com peças
 | Javali do brejo | 8 | Cajado | 3,3 | 100% | 0% | 0,0 |
 | Javali do brejo | 8 | Livro mágico | 3,2 | 100% | 6% | 0,0 |
 | Lobo cinzento | 10 | Espada | 3,7 | 100% | 29% | 0,0 |
-| Lobo cinzento | 10 | Adagas | 3,9 | 100% | 31% | 0,0 |
+| Lobo cinzento | 10 | Adagas | 3,9 | 100% | 29% | 0,0 |
 | Lobo cinzento | 10 | Martelo | 3,0 | 100% | 35% | 0,0 |
 | Lobo cinzento | 10 | Lança | 3,7 | 100% | 4% | 0,0 |
 | Lobo cinzento | 10 | Arco | 3,2 | 100% | 0% | 0,0 |
@@ -93,7 +101,7 @@ Gerado por `npm run balance`. Um jogador automático do mesmo nível, com peças
 | Lobo cinzento | 10 | Cajado | 3,3 | 100% | 0% | 0,0 |
 | Lobo cinzento | 10 | Livro mágico | 3,3 | 100% | 10% | 0,0 |
 | Presa-Cinza, o alfa | 12 | Espada | 17,6 | 100% | 44% | 0,2 |
-| Presa-Cinza, o alfa | 12 | Adagas | 20,3 | 100% | 48% | 0,3 |
+| Presa-Cinza, o alfa | 12 | Adagas | 19,8 | 100% | 46% | 0,2 |
 | Presa-Cinza, o alfa | 12 | Martelo | 13,4 | 100% | 18% | 0,0 |
 | Presa-Cinza, o alfa | 12 | Lança | 20,7 | 100% | 31% | 0,0 |
 | Presa-Cinza, o alfa | 12 | Arco | 20,5 | 100% | 24% | 0,0 |
@@ -140,19 +148,19 @@ Gerado por `npm run balance`. Um jogador automático do mesmo nível, com peças
 | Corvo, o Cobrador | 14 | Besta | 12,9 | 100% | 24% | 0,0 |
 | Corvo, o Cobrador | 14 | Cajado | 18,5 | 100% | 35% | 0,2 |
 | Corvo, o Cobrador | 14 | Livro mágico | 17,3 | 100% | 31% | 0,1 |
-| Mãe Musgo | 15 | Espada | 26,2 | 100% | 53% | 0,3 |
-| Mãe Musgo | 15 | Adagas | 29,4 | 100% | 64% | 0,4 |
+| Mãe Musgo | 15 | Espada | 26,1 | 100% | 53% | 0,3 |
+| Mãe Musgo | 15 | Adagas | 29,6 | 100% | 64% | 0,4 |
 | Mãe Musgo | 15 | Martelo | 19,4 | 100% | 36% | 0,0 |
 | Mãe Musgo | 15 | Lança | 34,9 | 100% | 64% | 0,3 |
 | Mãe Musgo | 15 | Arco | 30,2 | 100% | 53% | 0,1 |
 | Mãe Musgo | 15 | Besta | 17,5 | 100% | 31% | 0,0 |
 | Mãe Musgo | 15 | Cajado | 14,8 | 100% | 30% | 0,0 |
 | Mãe Musgo | 15 | Livro mágico | 15,6 | 100% | 37% | 0,0 |
-| Sir Aldric, o Juramento Partido | 20 | Espada | 131,2 | 100% | 203% | 1,5 |
+| Sir Aldric, o Juramento Partido | 20 | Espada | 131,6 | 100% | 215% | 1,8 |
 | Sir Aldric, o Juramento Partido | 20 | Adagas | 126,5 | 100% | 201% | 1,2 |
 | Sir Aldric, o Juramento Partido | 20 | Martelo | 119,9 | 100% | 217% | 2,2 |
 | Sir Aldric, o Juramento Partido | 20 | Lança | 165,4 | 100% | 268% | 2,2 |
 | Sir Aldric, o Juramento Partido | 20 | Arco | 138,1 | 92% | 297% | 2,9 |
 | Sir Aldric, o Juramento Partido | 20 | Besta | 129,3 | 92% | 306% | 4,1 |
 | Sir Aldric, o Juramento Partido | 20 | Cajado | 154,5 | 92% | 206% | 1,7 |
-| Sir Aldric, o Juramento Partido | 20 | Livro mágico | 121,1 | 92% | 266% | 3,0 |
+| Sir Aldric, o Juramento Partido | 20 | Livro mágico | 121,0 | 92% | 265% | 2,8 |

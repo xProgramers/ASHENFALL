@@ -6,7 +6,7 @@ import { WEAPON_IDS } from '../../src/shared/types';
 import { duel, type Fight } from './bot';
 
 const REGIONS: Record<string, { name: string; levels: Record<string, number> }> = {
-  greenfall: { name: 'Greenfall', levels: { 'boar-old': 8, 'goblin-brute': 11, 'wolf-black': 14, 'bandit-huntress': 16, 'crystal-heart': 17, 'bandit-marshal': 21, slime: 2, goblin: 5, 'goblin-captain': 7, boar: 8, wolf: 10, 'wolf-alpha': 12, 'slime-spitter': 12, bandit: 12, 'bandit-archer': 13, 'bandit-shield': 16, 'bandit-collector': 14, 'slime-mother': 15, aldric: 20 } },
+  greenfall: { name: 'Greenfall', levels: { 'boar-old': 8, 'goblin-brute': 11, 'wolf-black': 14, 'bandit-huntress': 16, 'crystal-heart': 17, 'oath-guard': 20, 'bandit-marshal': 21, slime: 2, goblin: 5, 'goblin-captain': 7, boar: 8, wolf: 10, 'wolf-alpha': 12, 'slime-spitter': 12, bandit: 12, 'bandit-archer': 13, 'bandit-shield': 16, 'bandit-collector': 14, 'slime-mother': 15, aldric: 20 } },
   mourning: { name: 'Mourning', levels: { 'toad-bloated': 26, 'drowned-hulk': 28, 'pale-weaver': 28, 'bone-raider': 31, 'bell-ringer': 33, 'spider-black': 34, 'drowned-bride': 37, 'grave-warden': 38, 'bog-toad': 22, 'bog-spider': 24, 'web-spinner': 25, 'toad-king': 24, drowned: 27, bonewalker: 29, 'bone-archer': 29, 'bog-witch': 31, ferryman: 30, urda: 32, widow: 34, 'bone-guard': 38, 'bone-captain': 37, morvana: 40 } },
 };
 /** Metas do documento de visão, em segundos. */

@@ -74,21 +74,21 @@ INIMIGOS = [
     # forte: frente e ala oeste
     ("portao", "bandit-shield", 2210, 2170, 80, 3, (16, 17), 16),
     ("patio", "bandit-shield", 2010, 1720, 130, 3, (16, 18), 16), ("patio-leste", "bandit-shield", 2480, 1760, 120, 3, (16, 18), 16), ("patio-arco", "bandit-archer", 2240, 1580, 100, 3, (16, 18), 16),
-    ("quartel", "bandit", 860, 2080, 110, 3, (16, 18), 14), ("quartel-leste", "bandit", 1130, 2030, 90, 3, (16, 18), 14), ("quartel-guarda", "oathbound", 1010, 2180, 60, 1, (18, 18), 240),
+    ("quartel", "bandit", 860, 2080, 110, 3, (16, 18), 14), ("quartel-leste", "bandit", 1130, 2030, 90, 3, (16, 18), 14), ("quartel-guarda", "oath-guard", 1010, 2180, 60, 1, (18, 18), 240),
     ("refeitorio", "bandit", 1000, 1610, 110, 3, (17, 18), 14), ("refeitorio-leste", "bandit-shield", 1400, 1600, 100, 3, (17, 18), 16), ("cozinhas", "bandit", 900, 1210, 80, 3, (17, 18), 14),
     ("despensa", "goblin-brute", 1035, 850, 70, 2, (17, 19), 16), ("ameia-oeste", "bandit-archer", 766, 830, 60, 2, (18, 19), 16),
     ("jardim", "wolf-black", 1440, 1130, 110, 3, (17, 19), 14), ("jardim-norte", "wolf-black", 1720, 960, 90, 3, (17, 19), 14),
     ("vigia", "bandit-archer", 880, 400, 110, 3, (18, 20), 16), ("vigia-escudo", "bandit-shield", 860, 470, 80, 2, (18, 20), 16),
-    ("biblioteca", "bandit", 1480, 440, 100, 3, (18, 19), 14), ("biblioteca-arco", "bandit-archer", 1950, 400, 100, 3, (18, 19), 16), ("biblioteca-guarda", "oathbound", 1720, 430, 90, 2, (19, 19), 240),
+    ("biblioteca", "bandit", 1480, 440, 100, 3, (18, 19), 14), ("biblioteca-arco", "bandit-archer", 1950, 400, 100, 3, (18, 19), 16), ("biblioteca-guarda", "oath-guard", 1720, 430, 90, 2, (19, 19), 240),
     # forte: ala leste e fundo
-    ("galeria", "bandit-shield", 2180, 1170, 110, 3, (18, 20), 16), ("galeria-leste", "bandit-shield", 2780, 1150, 100, 3, (18, 20), 16), ("galeria-guarda", "oathbound", 2490, 1180, 90, 2, (19, 20), 240),
-    ("antessala-guarda", "oathbound", 2596, 770, 100, 2, (19, 20), 240), ("salao", "aldric", 2596, 408, 30, 1, (20, 20), 600),
-    ("capela", "bandit-shield", 3270, 1330, 100, 3, (18, 20), 16), ("capela-altar", "bandit", 3250, 1080, 90, 3, (18, 20), 14), ("capela-guarda", "oathbound", 3270, 1190, 60, 1, (20, 20), 240),
+    ("galeria", "bandit-shield", 2180, 1170, 110, 3, (18, 20), 16), ("galeria-leste", "bandit-shield", 2780, 1150, 100, 3, (18, 20), 16), ("galeria-guarda", "oath-guard", 2490, 1180, 90, 2, (19, 20), 240),
+    ("antessala-guarda", "oath-guard", 2596, 770, 100, 2, (19, 20), 240), ("salao", "aldric", 2596, 408, 30, 1, (20, 20), 600),
+    ("capela", "bandit-shield", 3270, 1330, 100, 3, (18, 20), 16), ("capela-altar", "bandit", 3250, 1080, 90, 3, (18, 20), 14), ("capela-guarda", "oath-guard", 3270, 1190, 60, 1, (20, 20), 240),
     ("forja", "goblin-brute", 3000, 1790, 100, 3, (18, 19), 16), ("forja-leste", "bandit", 3260, 1820, 80, 3, (18, 19), 14),
     ("estrebarias", "bandit", 2790, 2170, 80, 3, (17, 18), 14), ("estrebarias-lobos", "wolf-black", 3090, 2170, 70, 2, (17, 18), 14),
     ("poco", "goblin-brute", 3790, 1560, 110, 3, (18, 20), 16), ("poco-arco", "bandit-archer", 3760, 1380, 80, 2, (18, 20), 16),
     ("ameia-leste", "bandit-archer", 3825, 1000, 60, 2, (19, 20), 16), ("ameia-leste-escudo", "bandit-shield", 3825, 760, 60, 2, (19, 21), 16),
-    ("marechal", "bandit-marshal", 3500, 390, 40, 1, (21, 21), 300), ("marechal-escolta", "bandit-shield", 3230, 440, 90, 3, (20, 21), 20), ("marechal-arco", "bandit-archer", 3730, 430, 90, 3, (20, 21), 20), ("marechal-guarda", "oathbound", 3490, 510, 60, 1, (22, 22), 240),
+    ("marechal", "bandit-marshal", 3500, 390, 40, 1, (21, 21), 300), ("marechal-escolta", "bandit-shield", 3230, 440, 90, 3, (20, 21), 20), ("marechal-arco", "bandit-archer", 3730, 430, 90, 3, (20, 21), 20), ("marechal-guarda", "oath-guard", 3490, 510, 60, 1, (22, 22), 240),
 ]
 _SOSSEGO = [(880, 400), (900, 850), (900, 1200), (1100, 1600), (900, 2060), (1515, 2100), (1560, 1070), (1700, 400), (2210, 2170), (2200, 1720), (2600, 1720), (2300, 1160), (2800, 1160), (2596, 500), (3480, 400), (3270, 1170), (3100, 1770), (3825, 900), (3780, 1550),
             (3590, 2190), (2920, 2150)]

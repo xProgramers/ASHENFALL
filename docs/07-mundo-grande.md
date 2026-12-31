@@ -39,6 +39,7 @@ O elite sempre dá uma peça, ao menos incomum; a rara da tabela sai em 35% das 
 | Sapo inchado | Cospe veneno em leque e estoura de perto |
 | Afogado colosso | Quase nada o interrompe |
 | Ossada saqueadora | Vem correndo e já chega estocando |
+| Jurado de guarda | Escudeiro mais duro, sozinho ou em par nas salas do Forte |
 | Aranha negra | Veneno mais longo e um bote atrás do outro |
 
 Eles deixam peças com chance 35% maior e o resto com chance 20% maior. As metas de duração de luta são as mesmas: 3 a 5 s para os comuns, 15 a 25 s para os elites. Medidas em [lutas-greenfall.md](lutas-greenfall.md) e [lutas-mourning.md](lutas-mourning.md).
