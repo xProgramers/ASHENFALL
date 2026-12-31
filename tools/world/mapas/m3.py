@@ -2,7 +2,6 @@
 ID, NOME, AMBIENTE = "greenfall-03", "Gruta da Nascente", "gruta"
 COLS, LINS = 56, 46
 INICIO = (380, 1370)
-PONTE, LAJES, RIACHO = None, None, None
 LAGOS = [(1400, 300, 190, 74), (420, 560, 74, 34)]
 CAMINHOS = {
     "entrada": ([(380, 1520), (380, 1400), (400, 1260), (520, 1160), (680, 1120), (860, 1100)], 26),

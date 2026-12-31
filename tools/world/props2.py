@@ -201,6 +201,38 @@ def fenda():
     return {"camadas": [t], "pe": pe - 4, "cx": cx, "tipo": "fixo", "sombra": None, "brilho": ("#6fe0c8", 96, 0.42, 36)}
 
 
+def marco():
+    """Arco de pedra com a passagem acesa: liga os marcos já descobertos."""
+    r = rng(91)
+    t = Tela(116, 128)
+    cx, pe = 58, 116
+    for i, (lw, lh) in enumerate([(100, 9), (84, 8)]):
+        y, x = pe - 8 * (i + 1), cx - lw / 2
+        while x < cx + lw / 2 - 2:
+            w = min(int(r.integers(13, 22)), int(cx + lw / 2 - x))
+            _bloco(t, x, y, w, lh, r)
+            x += w
+    base = pe - 16
+    for y in range(base - 72, base + 1):  # a passagem: anéis que giram para dentro
+        for x in range(cx - 26, cx + 27):
+            u, v = (x - cx) / 25, (y - (base - 34)) / 38
+            d = math.hypot(u, v)
+            if d < 1 or (y > base - 34 and abs(u) < 1):
+                giro = math.sin(d * 9 + math.atan2(v, u) * 2)
+                t.ponto(x, y, "runa", 1.2 + giro * 0.9 + max(0, 1 - d) * 2.4)
+    for lado in (-1, 1):
+        for k in range(5):
+            _bloco(t, cx + lado * 33 - 9 + int(r.integers(-1, 2)), base - 13 * (k + 1) + 2, 18, 13, r)
+        t.ret(cx + lado * 33 - 1, base - 50, 2, 8, "runa", 4)
+        t.ret(cx + lado * 33 - 4, base - 47, 8, 2, "runa", 3)
+    for k in range(7):  # aduelas do arco
+        a0 = math.pi * (k + 0.5) / 7
+        _bloco(t, cx - math.cos(a0) * 33 - 9, base - 64 - math.sin(a0) * 26 - 7, 18, 15, r)
+    t.ret(cx - 3, base - 95, 6, 7, "runa", 4)
+    t.contorno("pedra", 0)
+    return {"camadas": [t], "pe": pe - 6, "cx": cx, "tipo": "fixo", "ret": (92, 24), "sombra": (54, 12), "brilho": ("#6fe0c8", 120, 0.45, 44)}
+
+
 def papel():
     """Folha solta: marca um documento no chão."""
     t = Tela(26, 24)

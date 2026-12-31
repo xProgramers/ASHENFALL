@@ -2,7 +2,6 @@
 ID, NOME, AMBIENTE = "mourning-04", "Cripta do Segundo Santuário", "cripta"
 COLS, LINS = 58, 62
 INICIO = (928, 1880)
-PONTE, RIACHO = None, None
 LAJES = (928, 372, 188)
 LAGOS = [(450, 1120, 78, 46), (1420, 1130, 84, 48)]
 CAMINHOS = {"sul": ([(928, 2060), (928, 1960), (915, 1840), (935, 1730), (928, 1620)], 26)}

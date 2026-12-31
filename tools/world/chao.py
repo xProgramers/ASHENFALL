@@ -4,7 +4,7 @@ import math
 import numpy as np
 from scipy import ndimage as ndi
 
-from tracado import H, INICIO, M, W
+from tracado import AREA, H, INICIO, M, W
 from util import ARR, Tela, rng, ruido
 
 MATS = ["relva", "terra", "agua", "pedra", "runa", "carvalho", "outono", "rocha"]
@@ -52,6 +52,7 @@ class Chao:
 
 def _sorteia(r, n, prob):
     """n pontos aceitos com probabilidade dada pelo campo."""
+    n = int(n * AREA)
     x, y = r.integers(0, W, n), r.integers(0, H, n)
     ok = r.uniform(0, 1, n) < prob[y, x]
     return x[ok], y[ok]
@@ -63,7 +64,7 @@ def piso(ch, c, terra, r):
     if not zona.any():
         return
     n, fina = ruido(H, W, 34, r, 3), ruido(H, W, 5, r, 2)
-    yy, xx = np.mgrid[0:H, 0:W]
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.int32)
     if M.ZONA[0] == "rocha":
         ch.mat[zona] = ID["rocha"]
         ch.tom[zona] = np.rint(3.5 + (n - 0.5) * 2.6 + (fina - 0.5) * 1.5)[zona]
@@ -101,7 +102,7 @@ def paredes(ch, c, r):
         return
     mat = "rocha" if M.ZONA[0] == "rocha" else "pedra"
     n, fina = ruido(H, W, 15, r, 3), ruido(H, W, 5, r, 2)
-    yy, xx = np.mgrid[0:H, 0:W]
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.int32)
     ch.mat[p] = ID["rocha"]
     ch.tom[p] = np.rint(1.7 - np.clip(c["mata"] / 46, 0, 1.5) + (n - 0.5) * 1.6)[p]
     k = np.zeros((H, W), int)
@@ -138,7 +139,7 @@ def lajes(ch, r):
     if not M.LAJES:
         return
     cx, cy, R = M.LAJES
-    yy, xx = np.mgrid[0:H, 0:W]
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.int32)
     dx, dy = xx - cx, (yy - cy) / 0.70
     d = np.hypot(dx, dy) / R
     a = np.arctan2(dy, dx) + math.pi
@@ -179,7 +180,7 @@ def pintar(c, props):
     r = rng(99)
     ch = Chao()
     g200, g45 = ruido(H, W, 210, r, 2), ruido(H, W, 44, r, 3)
-    chuvisco = ndi.gaussian_filter(r.standard_normal((H, W)), 0.8)
+    chuvisco = ndi.gaussian_filter(r.standard_normal((H, W), dtype=np.float32), 0.8)
     chuvisco /= chuvisco.std()
     mata, rio, cam = c["mata"], c["rio"], c["cam"]
 
@@ -203,7 +204,7 @@ def pintar(c, props):
 
     # borda entre manchas: as lâminas da mais clara sobem sobre a mais escura
     acima = desloca(plano, 1, 0)
-    ys, xs = np.where((plano > acima) & (ch.mat == ID["relva"]) & (np.mgrid[0:H, 0:W][0] > 4))
+    ys, xs = np.where((plano > acima) & (ch.mat == ID["relva"]) & (np.arange(H)[:, None] > 4))
     k = r.uniform(0, 1, len(xs)) < 0.42
     xs, ys = xs[k], ys[k]
     t0 = plano[ys, xs]
@@ -275,7 +276,7 @@ def pintar(c, props):
     ch.mat[agua] = ID["agua"]
     prof = np.clip(-rio / 34, 0, 1)
     nx = ruido(H, W, 26, r, 2)
-    onda = np.sin(np.mgrid[0:H, 0:W][0] * 0.33 + (nx - 0.5) * 16) * 0.28
+    onda = np.sin(np.arange(H, dtype=np.float32)[:, None] * 0.33 + (nx - 0.5) * 16) * 0.28
     ch.tom[agua] = np.rint((4.9 - prof ** 0.7 * 3.0 + (nx - 0.5) * 1.6 + onda + chuvisco * 0.10)[agua])
     # leito raso: seixos
     x, y = _sorteia(r, 60000, np.where(agua & (rio > -15), 0.13, np.where(agua, 0.015, 0)))
@@ -475,7 +476,7 @@ def brilho_agua(c):
         return segs
     r = rng(321)
     rio = c["rio"]
-    n = 1500
+    n = int(1500 * len(eixo) / 800)
     i0 = r.integers(0, len(eixo) - 40, n)
     lado = r.uniform(-1, 1, n)
     fase = r.integers(0, QUADROS_AGUA, n)
@@ -515,6 +516,8 @@ def brilho_agua(c):
     for y0 in range(0, H, ALT_SEG):
         a = np.any([t.a[y0:y0 + ALT_SEG] for t in quadros], axis=0)
         xs = np.where(a.any(0))[0]
+        if not len(xs):  # o rio não passa por esta faixa
+            continue
         x0, x1 = int(xs.min()), int(xs.max() + 1)
         fr = []
         for t in quadros:

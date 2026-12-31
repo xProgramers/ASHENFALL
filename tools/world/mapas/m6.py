@@ -2,7 +2,6 @@
 ID, NOME, AMBIENTE = "mourning-02", "Vila Submersa", "pantano"
 COLS, LINS = 64, 52
 INICIO = (1000, 1540)
-PONTE, LAJES, RIACHO = None, None, None
 LAGOS = [(1010, 960, 130, 76), (320, 1180, 170, 100), (1660, 1240, 180, 100), (300, 380, 140, 80), (1300, 620, 110, 56)]
 CAMINHOS = {
     "sul": ([(1000, 1740), (1000, 1620), (985, 1480), (1015, 1330), (1000, 1180), (1000, 1090)], 24),
@@ -39,7 +38,7 @@ def povoar(s):
     for j in range(5):
         for i in range(5):
             x, y = 330 + i * 78 + (j % 2) * 20, 610 + j * 68
-            if s.c["mata"][y, x] < -24 and s.c["cam"][y, x] > 22 and (i * 3 + j * 5) % 7:
+            if s.em("mata", x, y) < -24 and s.em("cam", x, y) > 22 and (i * 3 + j * 5) % 7:
                 s.por(f"lapide{1 + (i + j * 2) % 3}", x, y)
     for nome, x, y in (("carpideira", 560, 610), ("velas", 540, 650), ("carpideira", 900, 330), ("carpideira", 1104, 330), ("coluna1", 860, 460), ("coluna2", 1150, 480), ("velas", 940, 350), ("velas", 1064, 350), ("muro2", 800, 560), ("muro1", 1190, 380),
                        ("caldeirao", 1660, 560), ("velas", 1710, 580)):

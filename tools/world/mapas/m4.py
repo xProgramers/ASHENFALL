@@ -2,7 +2,6 @@
 ID, NOME, AMBIENTE = "greenfall-04", "Forte da Ordem da Brasa", "ruinas"
 COLS, LINS = 56, 60
 INICIO = (896, 1810)
-PONTE, RIACHO = None, None
 LAJES = (896, 372, 176)
 LAGOS = []
 CAMINHOS = {

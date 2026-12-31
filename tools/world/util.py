@@ -16,20 +16,35 @@ def rng(semente):
 
 
 def ruido(h, w, escala, r, oitavas=1):
-    """Ruído suave em 0..1, sem malha visível (gaussiano normalizado)."""
-    total = np.zeros((h, w))
+    """Ruído suave em 0..1, sem malha visível: uma grade miúda ampliada por curva cúbica."""
+    total = np.zeros((h, w), np.float32)
     amp = 1.0
     for _ in range(oitavas):
-        ph, pw = int(h / escala * 3) + 8, int(w / escala * 3) + 8
-        g = ndi.gaussian_filter(r.standard_normal((ph, pw)), 1.5, mode="wrap")
-        yy, xx = np.mgrid[0:h, 0:w]
-        amostra = ndi.map_coordinates(g, [yy * 3 / escala + 3, xx * 3 / escala + 3], order=3, mode="wrap")
-        amostra = (amostra - amostra.mean()) / (amostra.std() + 1e-9)
-        total += amostra * amp
+        k = 3 / escala
+        ph, pw = int(h * k) + 8, int(w * k) + 8
+        g = ndi.gaussian_filter(r.standard_normal((ph, pw)), 1.5, mode="wrap").astype(np.float32)
+        am = np.asarray(Image.fromarray(g).resize((w, h), Image.BICUBIC, box=(2.5, 2.5, 2.5 + w * k, 2.5 + h * k)))
+        total += (am - am.mean()) / (am.std() + 1e-9) * amp
         amp *= 0.5
         escala = max(2.0, escala / 2)
     total /= total.std() + 1e-9
     return np.clip(0.5 + total * 0.2, 0, 1)
+
+
+class Postos:
+    """Pontos já ocupados, em grade: procurar vizinhos não olha o mapa inteiro. `lado`: maior distância que interessa."""
+
+    def __init__(self, lado):
+        self.lado, self.cel = lado, {}
+
+    def por(self, x, y, q=0):
+        self.cel.setdefault((x // self.lado, y // self.lado), []).append((x, y, q))
+
+    def perto(self, x, y):
+        i, j = x // self.lado, y // self.lado
+        for a in (i - 1, i, i + 1):
+            for b in (j - 1, j, j + 1):
+                yield from self.cel.get((a, b), ())
 
 
 class Tela:

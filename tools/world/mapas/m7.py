@@ -2,7 +2,6 @@
 ID, NOME, AMBIENTE = "mourning-03", "Ninho da Viúva", "brenha"
 COLS, LINS = 60, 52
 INICIO = (110, 1180)
-PONTE, LAJES, RIACHO = None, None, None
 LAGOS = [(900, 1330, 180, 80), (1580, 1130, 120, 74), (430, 420, 130, 80), (1000, 620, 100, 56)]
 CAMINHOS = {
     "oeste": ([(-60, 1180), (40, 1180), (180, 1170), (340, 1130), (500, 1090), (660, 1040)], 20),

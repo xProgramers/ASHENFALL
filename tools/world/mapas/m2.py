@@ -2,7 +2,6 @@
 ID, NOME, AMBIENTE = "greenfall-02", "Campos e Mata do Norte", "mata"
 COLS, LINS = 64, 50
 INICIO = (1000, 1490)
-PONTE, LAJES, RIACHO = None, None, None
 LAGOS = [(1330, 1240, 96, 52)]
 CAMINHOS = {
     "sul": ([(1000, 1660), (1000, 1560), (985, 1430), (1000, 1290), (1015, 1130), (1000, 960), (980, 800), (1005, 640), (1000, 470)], 24),
@@ -37,7 +36,7 @@ def povoar(s):
         for j in range(m):
             for i in range(n):
                 x, y = x0 + i * 20 + (j % 2) * 9, y0 + j * 17
-                if s.c["mata"][y, x] < -10 and s.c["cam"][y, x] > 14:
+                if s.em("mata", x, y) < -10 and s.em("cam", x, y) > 14:
                     s.por(f"trigo{1 + (i * 7 + j * 3) % 3}", x, y)
     for x, y in ((790, 836), (856, 836), (1160, 832), (1226, 832), (1150, 1218), (1216, 1218)):
         s.por("cerca1", x, y)
