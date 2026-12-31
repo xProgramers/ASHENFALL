@@ -28,7 +28,7 @@ export const QUESTS: Record<string, QuestDef> = Object.fromEntries(([
     id: 'q-slimes', title: 'Água turva', level: 2, giver: 'maeve', where: { map: 'greenfall-01', place: 'santuario' },
     objectives: [{ kind: 'kill', target: 'slime', count: 6, text: 'Geleias de musgo derrotadas' }],
     offer: 'As geleias subiram o riacho e estão no santuário. Limpe o lugar antes que cheguem ao poço. É um bom começo para quem acabou de chegar.',
-    during: 'Siga o caminho a oeste, até as pedras antigas.', done: 'Sem um arranhão? Quase. Fique com isto.',
+    during: 'Siga o caminho que sobe da vila para o norte, até as pedras antigas.', done: 'Sem um arranhão? Quase. Fique com isto.',
     reward: { coins: 30, xp: 0.5, potions: 2, gear: { kinds: ['chest'], rarity: 'common' } },
   },
   {

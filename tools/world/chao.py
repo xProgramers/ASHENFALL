@@ -468,9 +468,23 @@ def brilho_lago(c, lago, i):
     return (x0, y0, quadros)
 
 
+def brilho_lagos(c):
+    """Um lago pequeno tem reflexos próprios. Num mapa de muita água, poucos ladrilhos se repetem: o atlas não cresce com a lagoa."""
+    if sum(rx * ry for _, _, rx, ry in M.LAGOS) < 160_000:
+        return [brilho_lago(c, lago, i) for i, lago in enumerate(M.LAGOS)]
+    lw, lh, tudo = 96, 48, {"rio": np.full((H, W), -99.0, np.float32)}
+    tipos = [brilho_lago(tudo, (200, 200, lw / 2 - 12, lh / 2 - 12), i)[2] for i in range(8)]
+    r, segs = rng(777), []
+    for y in range(0, H - lh, lh):
+        for x in range(0, W - lw, lw):
+            if c["rio"][y:y + lh, x:x + lw].max() < -7 and (c["eixo_rio"] is None or any(math.hypot((x + lw / 2 - cx) / rx, (y + lh / 2 - cy) / ry) < 1 for cx, cy, rx, ry in M.LAGOS)):
+                segs.append((x, y, tipos[int(r.integers(8))]))
+    return segs
+
+
 def brilho_agua(c):
     """Quadros transparentes de reflexos que descem a correnteza, em faixas de 128 px."""
-    segs = [brilho_lago(c, lago, i) for i, lago in enumerate(M.LAGOS)]
+    segs = brilho_lagos(c)
     eixo = c["eixo_rio"]
     if eixo is None:
         return segs

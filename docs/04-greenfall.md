@@ -6,12 +6,13 @@ Dados em `src/data/world` (mapas, moradores, missões, papéis) e `src/data/enem
 
 | Mapa | Níveis | O que tem |
 |---|---|---|
-| Vale de Greenfall | 1 a 8 | Vila com ferreiro e boticária, santuário, bosque, acampamento goblin |
-| Campos e Mata do Norte | 7 a 14 | Lavouras, toca dos lobos, covil dos bandidos, posto da estrada |
-| Gruta da Nascente | 10 a 16 | Caverna escura, lago, mineração abandonada |
-| Forte da Ordem da Brasa | 14 a 20 | Acampamento do cerco, pátio, alas, antessala e salão do chefe |
+| Vale de Greenfall | 1 a 10 | Vila com ferreiro e boticária, santuário, bosque, acampamento goblin |
+| Campos e Mata do Norte | 7 a 16 | Lavouras, toca dos lobos, covil dos bandidos, posto da estrada |
+| Gruta da Nascente | 10 a 18 | Caverna escura, lago, mineração abandonada |
+| Forte da Ordem da Brasa | 14 a 22 | Acampamento do cerco, pátio, alas, antessala e salão do chefe |
 
-- Atravessar uma passagem salva o jogo já do outro lado. Cair em luta leva ao início do mapa em que se está, sem perder nada.
+Na 0.7.0 estes mapas foram refeitos muito maiores. Passagens, marcos de viagem, retorno depois da queda e elites escondidos: [07-mundo-grande.md](07-mundo-grande.md).
+
 - **M** mostra os mapas visitados, com moradores, passagens, missões e lugares descobertos.
 - Elites voltam em alguns minutos e o chefe em dez, contados em tempo de jogo, mesmo que se saia do mapa.
 
@@ -49,4 +50,4 @@ Dados em `src/data/world` (mapas, moradores, missões, papéis) e `src/data/enem
 
 ## Salvamento
 
-O formato passou a 2. Personagens da 0.3.0 abrem normalmente, no início do vale, com tudo o que tinham.
+Ver [07-mundo-grande.md](07-mundo-grande.md).

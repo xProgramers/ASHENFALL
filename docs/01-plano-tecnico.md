@@ -114,7 +114,7 @@ Valores iniciais para o protótipo, a ajustar no teste:
 
 Armas, habilidades, monstros, itens, drops e mapas têm identificador único e formato validado. Uma habilidade combina **efeitos reutilizáveis** (golpe em arco, avanço, projétil, área, atordoamento). Mecânicas inéditas ganham um efeito novo em código. Um teste recusa habilidades com composição idêntica, atendendo à diretriz 20.4.
 
-Mapas serão feitos no editor Tiled, com camadas de chão, colisão, objetos, spawns e transições. Cada área de spawn tem população máxima, tempo de respawn e distância mínima do jogador.
+Mapas serão feitos no editor Tiled, com camadas de chão, colisão, objetos, spawns e transições. Só um mapa fica carregado por vez ([07-mundo-grande.md](07-mundo-grande.md)). Cada área de spawn tem população máxima, tempo de respawn e distância mínima do jogador.
 
 ## 5. Arte: a decisão de maior risco
 

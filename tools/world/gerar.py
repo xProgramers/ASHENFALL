@@ -317,13 +317,11 @@ def soltos(c):
 
 
 # ------------------------------------------------------------------ colisão
-def colisoes(cat, c, itens):
-    """Lista de formas em px de arte: (tipo, nome, x, y, a, b, bloqueia_projetil)."""
-    f = []
-    mata, rio = c["mata"], c["rio"]
-    # borda da mata: círculos tangentes ao limite, para o jogador deslizar sem enroscar
+def cobrir(f, dist, nome, proj):
+    """Cobre uma massa (mata ou lagoa) de formas. `dist`: px para dentro dela."""
+    # borda: círculos tangentes ao limite, para o jogador deslizar sem enroscar
     R = 34
-    faixa = (mata > R - 1.5) & (mata < R + 1.5)
+    faixa = (dist > R - 1.5) & (dist < R + 1.5)
     faixa[:R // 2], faixa[-R // 2:], faixa[:, :R // 2], faixa[:, -R // 2:] = 0, 0, 0, 0
     ys, xs = np.where(faixa)
     pts = np.c_[xs, ys].astype(float)
@@ -335,7 +333,7 @@ def colisoes(cat, c, itens):
         # percorre o contorno pelo vizinho mais próximo ainda vivo
         atual = pts[i]
         while True:
-            f.append(("elipse", "mata", atual[0], atual[1], R, R, True))
+            f.append(("elipse", nome, atual[0], atual[1], R, R, proj))
             viz = np.array(arvore.query_ball_point(atual, 40))
             d = np.hypot(*(pts[viz] - atual).T)
             vivos[viz[d < 27]] = False
@@ -345,7 +343,7 @@ def colisoes(cat, c, itens):
             atual = pts[viz[resta][np.argmin(d[resta])]]
     # miolo: células cheias, fundidas em retângulos
     cel = 16
-    cheio = ndi.minimum_filter(mata, cel + 1)[cel // 2::cel, cel // 2::cel] > R - 13
+    cheio = ndi.minimum_filter(dist, cel + 1)[cel // 2::cel, cel // 2::cel] > R - 13
     ch, cw = cheio.shape
     usado = np.zeros_like(cheio)
     for j in range(ch):
@@ -359,7 +357,14 @@ def colisoes(cat, c, itens):
             while j + h < ch and cheio[j + h, i:i + w].all() and not usado[j + h, i:i + w].any():
                 h += 1
             usado[j:j + h, i:i + w] = True
-            f.append(("ret", "mata", i * cel, j * cel, w * cel, h * cel, True))
+            f.append(("ret", nome, i * cel, j * cel, w * cel, h * cel, proj))
+
+
+def colisoes(cat, c, itens):
+    """Lista de formas em px de arte: (tipo, nome, x, y, a, b, bloqueia_projetil)."""
+    f = []
+    mata, rio = c["mata"], c["rio"]
+    cobrir(f, mata, "mata", True)
     # riacho: círculos ao longo do eixo; bloqueia passo, não projétil
     eixo = [] if c["eixo_rio"] is None else c["eixo_rio"]
     ult = None
@@ -387,12 +392,26 @@ def colisoes(cat, c, itens):
         # guarda-corpos: um pouco além da água, para não haver fresta
         f.append(("ret", "ponte", px - 84, py - 42, 168, 6, False))
         f.append(("ret", "ponte", px - 84, py + 38, 168, 6, False))
-    for cx, cy, rx, ry in M.LAGOS:  # lago: círculos ao longo do comprimento
-        for x in np.arange(cx - rx + 14, cx + rx - 13, 14):
-            col = np.where(rio[int(cy - ry - 12):int(cy + ry + 12), int(x)] < 2)[0]
-            if len(col):
-                q = (col[-1] - col[0]) / 2
-                f.append(("elipse", "agua", x, cy - ry - 12 + col[0] + q, q, q, False))
+    if M.LAGOS:
+        # numa lagoa funda, círculos do tamanho dela passariam da margem: o contorno dela leva círculos miúdos, como o da mata
+        dentro = np.zeros((H, W), bool)
+        for cx, cy, rx, ry in M.LAGOS:
+            x0, x1, y0, y1 = max(0, int(cx - rx - 12)), min(W, int(cx + rx + 12)), max(0, int(cy - ry - 12)), min(H, int(cy + ry + 12))
+            yy, xx = np.ogrid[y0:y1, x0:x1]
+            dentro[y0:y1, x0:x1] |= (np.hypot((xx - cx) / rx, (yy - cy) / ry) < 1.15) & (rio[y0:y1, x0:x1] < 2)
+        lab, _ = ndi.label(dentro)
+        fundo = ndi.distance_transform_edt(np.pad(dentro, 1, mode="edge"))[1:-1, 1:-1].astype(np.float32)
+        funda = np.r_[0, ndi.maximum(fundo, lab, np.arange(1, lab.max() + 1))] >= 62
+        cobrir(f, np.where(funda[lab], fundo, -1), "agua", False)
+        for cx, cy, rx, ry in M.LAGOS:  # rasa e larga: círculos ao longo do comprimento
+            if funda[lab[min(H - 1, int(cy)), int(cx)]]:
+                continue
+            for x in np.arange(cx - rx + 14, cx + rx - 13, 14):
+                topo = max(0, int(cy - ry - 12))
+                col = np.where(rio[topo:int(cy + ry + 12), int(x)] < 2)[0]
+                if len(col):
+                    q = (col[-1] - col[0]) / 2
+                    f.append(("elipse", "agua", x, topo + col[0] + q, q, q, False))
     # objetos
     for it in itens:
         p = cat[it["nome"]]
@@ -493,6 +512,11 @@ def salvar_png(im, caminho):
     p.save(caminho, optimize=True, **({"transparency": bytes(cores[:, 3])} if transp else {}))
 
 
+def quadros_agua(agua):
+    """As sequências de reflexos, sem repetir a que serve a vários trechos."""
+    return list({id(fr): fr for _, _, fr in agua}.values())
+
+
 def montar_atlas(cat, agua):
     """Atlas do jogo (camadas e quadros separados, aparados) e folha composta para o Tiled."""
     quadros, meta, compostos = {}, {}, {}
@@ -515,7 +539,7 @@ def montar_atlas(cat, agua):
             comp.colar(rec[1], 0, 0)
         compostos[nome] = comp
         p["ancora"], p["tam"], p["n"], p["origem"] = ancora, (w, h), len(p.get("quadros", [])), (x0, y0)
-    for i, (_, _, fr) in enumerate(agua):
+    for i, fr in enumerate(quadros_agua(agua)):
         for q, t in enumerate(fr):
             if not t.a.any():
                 t.ponto(0, 0, "agua", 3)
@@ -692,8 +716,9 @@ def main():
             ef.append(obj(name="chamine", type="fumaca", x=round(x0 + p["fumaca"][0]), y=round(y0 + p["fumaca"][1]), point=True))
     for x, y, esc in M.SOIS:
         ef.append(obj(name="sol", type="feixe", x=x, y=y, point=True, properties=[prop("escala", "float", esc)]))
-    for i, (x, y, fr) in enumerate(agua):
-        ef.append(obj(name=f"agua{i}", type="agua", x=x, y=y, width=fr[0].w, height=fr[0].h, properties=[prop("quadros", "int", QUADROS_AGUA)]))
+    qual_agua = {id(fr): i for i, fr in enumerate(quadros_agua(agua))}
+    for x, y, fr in agua:
+        ef.append(obj(name=f"agua{qual_agua[id(fr)]}", type="agua", x=x, y=y, width=fr[0].w, height=fr[0].h, properties=[prop("quadros", "int", QUADROS_AGUA)]))
 
     def grupo(i, n, objs):
         return {"id": i, "name": n, "type": "objectgroup", "draworder": "topdown", "objects": objs, "opacity": 1, "visible": True, "x": 0, "y": 0}

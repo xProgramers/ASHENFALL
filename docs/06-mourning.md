@@ -12,10 +12,12 @@ Pela fenda atrás do obelisco, no salão do forte. Ela fica aberta desde o iníc
 
 | Mapa | Níveis | O que tem |
 |---|---|---|
-| Cais do Pranto | 20 a 26 | O último posto habitado, com curandeiro e ferreira; brejo dos sapos, mata dos fios |
-| Vila Submersa | 25 a 31 | Praça alagada, cemitério aberto, casa do barqueiro, entrada da cripta |
-| Ninho da Viúva | 28 a 34 | Mata fechada de teias, cabana da bruxa, covil da Viúva |
+| Cais do Pranto | 20 a 30 | O último posto habitado, com curandeiro e ferreira; brejo dos sapos, mata dos fios |
+| Vila Submersa | 25 a 35 | Praça alagada, cemitério aberto, casa do barqueiro, entrada da cripta |
+| Ninho da Viúva | 28 a 38 | Mata fechada de teias, cabana da bruxa, covil da Viúva |
 | Cripta do Segundo Santuário | 34 a 40 | Masmorra: degraus, nave, ossário, antecâmara e altar |
+
+Na 0.7.0 estes mapas foram refeitos muito maiores: [07-mundo-grande.md](07-mundo-grande.md).
 
 A névoa passa pelos quatro mapas no lugar da sombra das nuvens. A mata e a cripta são mais escuras.
 
@@ -64,4 +66,4 @@ Premissa: cada elemento vale de 3% a 5% do dano de quem ataca sem parar, o mesmo
 
 ## Salvamento
 
-O formato não mudou: personagens das versões 0.3.0 a 0.5.0 abrem normalmente. Personagens salvos na 0.6.0 com peças de Mourning não abrem em versões anteriores.
+Personagens salvos na 0.6.0 com peças de Mourning não abrem em versões anteriores.
