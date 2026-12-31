@@ -12,7 +12,7 @@ const TOP = 80000;
 /** Círculos de runas: acima do chão, abaixo de sombras e corpos. */
 const FLOOR = -1.5;
 /** Lentidão que vem do frio ou do tempo parado mostra gelo nos pés. */
-const COLD = /^staff|^bow\.frost|^book\.time/;
+export const COLD = /^staff|^bow\.frost|^book\.time/;
 const rand = Phaser.Math.FloatBetween;
 
 /** Preparação de cada habilidade: círculo sob os pés e energia que se junta na arma. */

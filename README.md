@@ -2,7 +2,7 @@
 
 RPG de ação medieval, 2D top-down, offline, para rodar no computador do jogador.
 
-**Estado:** jogável (Etapas 1 a 5 do plano): a primeira região completa, com quatro mapas, missões, lojas e o primeiro chefe; três armas, atributos, equipamento e personagens salvos no computador.
+**Estado:** jogável (Etapas 1 a 6 do plano): a primeira região completa, com quatro mapas, missões, lojas e o primeiro chefe; oito armas com dez habilidades cada, ascensão, atributos, equipamento e personagens salvos no computador.
 
 ## Jogar
 
@@ -15,11 +15,11 @@ Baixe e abra `Ashenfall-Portatil-<versão>.exe` (Windows, 64 bits). Não precisa
 | Botão direito ou Espaço | Bloquear; no momento exato do golpe, contra-atacar |
 | Shift | Esquivar (parado, recua do alvo) |
 | Tab | Trocar de alvo; atacar com o cursor sobre um inimigo também o escolhe |
-| 1 / 2 / 3 | Espada / arco / cajado |
+| 1 / 2 / 3 | As três armas escolhidas na mochila |
 | Q / E / R / F | As quatro habilidades equipadas da arma |
 | 4 / 5 | Beber poção de vida / de mana |
 | I | Mochila e equipamento |
-| C | Atributos |
+| C | Atributos e ascensão |
 | K | Escolher as habilidades |
 | G | Falar com moradores, ler papéis |
 | J | Missões e papéis lidos |
@@ -55,4 +55,4 @@ Requer Node 22 ou mais novo. `npm install` e depois:
 - `src/sim`: regras do jogo, sem gráficos. `src/data`: números de armas, inimigos e jogador.
 - `src/game`: desenho, efeitos, som e controles. `src/ui`: telas e HUD.
 - `tools/art` e `tools/world`: geram personagens, efeitos e cenário.
-- `docs`: [requisitos](docs/00-prd.md), [plano técnico](docs/01-plano-tecnico.md), [armas](docs/02-armas.md), [dano medido](docs/balanceamento.md), [itens, atributos e salvamento](docs/03-rpg-e-salvamento.md), [progressão medida](docs/progressao.md), [Greenfall](docs/04-greenfall.md), [lutas medidas](docs/lutas-greenfall.md), [afazeres](docs/afazeres.md) e [execução do protótipo](docs/superpowers/plans/2026-12-30-fundacao-e-prototipo.md).
+- `docs`: [requisitos](docs/00-prd.md), [plano técnico](docs/01-plano-tecnico.md), [armas](docs/02-armas.md), [dano medido](docs/balanceamento.md), [itens, atributos e salvamento](docs/03-rpg-e-salvamento.md), [progressão medida](docs/progressao.md), [Greenfall](docs/04-greenfall.md), [ascensão](docs/05-ascensao.md), [lutas medidas](docs/lutas-greenfall.md), [afazeres](docs/afazeres.md) e [execução do protótipo](docs/superpowers/plans/2026-12-30-fundacao-e-prototipo.md).

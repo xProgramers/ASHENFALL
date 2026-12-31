@@ -5,7 +5,7 @@ Tudo é gerado por código: não há arquivo `.blend` nem material de terceiros.
 | Arquivo | O que faz |
 |---|---|
 | `heroi.py` | Forma, cores e panos de `hero-m` e `hero-f`, e a espada |
-| `armas.py` | Arco e cajado, e quais clipes cada arma usa |
+| `armas.py` | As outras sete armas, e quais clipes cada uma usa |
 | `efeitos.py` | Efeitos das habilidades (`public/assets/effects`), sem Blender: `efeitos.py public/assets/effects previa.png` |
 | `modelos.py` | Forma, cores e panos do `goblin`; `constroi(id)` escolhe o personagem |
 | `tipos.py`, `bichos.py`, `gente.py` | Geleia, lobo e javali; bandidos, cavaleiro e moradores; clipes de cada um |

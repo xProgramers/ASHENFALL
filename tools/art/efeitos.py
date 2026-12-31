@@ -269,10 +269,13 @@ def _ondas():
     return L
 poe('shockwave', _ondas())
 def fumaca(i, n):
-    g = np.random.default_rng(31); W, H = 150, 104; X, Y = grade(W, H); f = i / n * 2 * PI; v = np.zeros((H, W)); luz = np.zeros((H, W))
-    for _ in range(20):
-        a, r, R, ph = g.uniform(0, 2 * PI), np.sqrt(g.uniform(0, 1)), g.uniform(13, 21), g.uniform(0, 2 * PI); x, y = np.cos(a) * r * 52 + np.sin(f + ph) * 3, np.sin(a) * r * 30 + np.cos(f + ph) * 2; q = 1 - np.hypot(X - x, Y - y) / R; m = q > v; v = np.maximum(v, q); luz[m] = (.55 - (Y - y) / R * .32 - (X - x) / R * .15)[m]
-    v += (rd(N2, X, Y) - .5) * .25 * (v > 0); o = rampa(np.clip(luz, .02, .99), 'fumo', v > .06); o[..., 3] = np.where(o[..., 3] > 0, np.where(v > .22, 205, 120), 0); return o
+    # Rolos somados e só depois iluminados: sem emendas retas entre um e outro.
+    g = np.random.default_rng(31); W, H = 150, 104; X, Y = grade(W, H); f = i / n * 2 * PI; v = np.zeros((H, W))
+    for _ in range(42):
+        a, r, R, ph = g.uniform(0, 2 * PI), np.sqrt(g.uniform(0, 1)), g.uniform(12, 22), g.uniform(0, 2 * PI); x, y = np.cos(a) * r * 58 + np.sin(f + ph) * 3, np.sin(a) * r * 34 + np.cos(f + ph) * 2
+        v += np.exp(-((X - x) ** 2 + (Y - y) ** 2) / (R * .55) ** 2)
+    v += (rd(N2, X, Y) - .5) * .5 * (v > .1); gy, gx = np.gradient(v); luz = .5 + np.clip(gy * 2.6 + gx * 1.3, -.32, .34) + (np.clip(v, 0, 2) - 1) * .1
+    o = rampa(np.clip(luz, .02, .99), 'fumo', v > .28); o[..., 3] = np.where(o[..., 3] > 0, np.where(v > .7, 190, np.where(v > .45, 130, 70)), 0); return o
 poe('smoke', [fumaca(i, 10) for i in range(10)])
 def espigao(i, n, pedra):
     W, H = (46, 100) if pedra else (20, 74); im, d = tela(W, H); t = i / (n - 1); k = suave(t * 5) if t < .7 else 1 - ((t - .7) / .3) ** 2; b = H - 6; cx = W / 2

@@ -412,7 +412,7 @@ export class GameScene extends Phaser.Scene {
     useUi.setState({
       fps: Math.round(this.game.loop.actualFps),
       hud: {
-        hp: Math.ceil(p.hp), maxHp: p.maxHp, mana: Math.floor(w.mana), maxMana: w.maxMana, level: p.level, xp: w.xp, xpToNext: w.xpToNext,
+        hp: Math.ceil(p.hp), maxHp: p.maxHp, mana: Math.floor(w.mana), maxMana: w.maxMana, level: p.level, xp: w.xp, xpToNext: Number.isFinite(w.xpToNext) ? w.xpToNext : 0,
         ascension: w.hero.ascension, coins: w.inventory.coins, freePoints: w.freePoints,
         potions: POTIONS.map((id, i) => ({ id, key: String(4 + i), name: STACKS[id]?.name ?? id, icon: id, amount: w.inventory.stacks[id] ?? 0, leftMs: w.potionLeftMs(id), totalMs: STACKS[id]?.potion?.cooldownMs ?? 1 })),
         weapon: { id: held.id, name: arm ? itemName(arm) : held.title, icon: arm ? baseOf(arm).icon : held.icon, level: prof.level, xp: prof.xp, xpToNext: Number.isFinite(next) ? next : 0 }, arms: w.arsenal.quick.map((id) => ({ id, icon: w.data.weapons[id].icon, held: id === w.arsenal.current })), skills, effects, kills: w.kills, mapName: w.map.name,

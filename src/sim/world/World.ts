@@ -196,7 +196,9 @@ export class World {
   setQuick(key: 0 | 1 | 2, id: WeaponId): void {
     const was = this.arsenal.current;
     this.arsenal.setQuick(key, id);
-    if (this.arsenal.current !== was) this.refreshStats();
+    if (this.arsenal.current === was) return;
+    this.controller.endCombo();
+    this.refreshStats();
   }
 
   get canAscend(): boolean { return this.player.level >= MAX_LEVEL && this.hero.ascension < ASCENSION.max && this.player.state !== 'dead'; }
@@ -1001,7 +1003,7 @@ export class World {
   private openArea(a: Actor, def: ActionDef, angle: number): void {
     const e = def.effect, mine = a.kind === 'player';
     if (e.kind !== 'area') return;
-    const center = e.at === 'self' ? { ...a.pos } : mine ? this.controller.castPoint(e.reach) : { ...this.player.pos };
+    const center = e.at === 'self' ? { x: a.pos.x + Math.cos(a.facing) * e.reach, y: a.pos.y + Math.sin(a.facing) * e.reach } : mine ? this.controller.castPoint(e.reach) : { ...this.player.pos };
     const once = e.row ? new Set<number>() : undefined;
     for (let i = 0; i < (e.count ?? 1); i++) {
       const inRow = e.row && { x: center.x + Math.cos(angle) * e.row.gap * (i + 1), y: center.y + Math.sin(angle) * e.row.gap * (i + 1) };

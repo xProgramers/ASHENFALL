@@ -1,4 +1,4 @@
-# RPG e salvamento (Etapa 4)
+# RPG e salvamento
 
 Números em `src/data/balance/{attributes,items}.ts`, `src/data/items` e `src/data/loot`. Efeito medido em [progressao.md](progressao.md), refeito por `npm run balance`.
 
@@ -8,11 +8,11 @@ Três pontos por nível, gastos na tela **C**. A classe só muda os valores inic
 
 | Atributo | Serve para |
 |---|---|
-| Força | Dano da espada, um pouco do arco, defesa |
-| Destreza | Dano do arco, um pouco da espada, crítico, velocidade de ataque |
-| Inteligência | Dano do cajado, mana e sua regeneração |
-| Vitalidade | Vida e defesa |
-| Agilidade | Velocidade de movimento e recarga da esquiva |
+| Força | Dano de espada e martelo, metade da lança, um pouco de besta e arco, defesa |
+| Destreza | Dano de arco e besta, metade de adagas e lança, crítico, velocidade de ataque |
+| Inteligência | Dano de cajado e livro, mana e sua regeneração |
+| Vitalidade | Vida, defesa, um pouco de martelo e livro |
+| Agilidade | Metade das adagas, velocidade de movimento e recarga da esquiva |
 | Sorte | Crítico, qualidade do saque, um pouco do cajado |
 
 - Acima de 18 + 1,2 por nível, cada ponto vale metade, para que um atributo só não resolva tudo.
@@ -21,9 +21,8 @@ Três pontos por nível, gastos na tela **C**. A classe só muda os valores inic
 
 ## Equipamento
 
-- Onze lugares: espada, arco, cajado, cabeça, peito, mãos, pernas, pés, pescoço e dois anéis. Cada tipo de arma tem o próprio lugar, e 1, 2 e 3 sacam o que está nele. Só a arma na mão conta.
-- Adagas ocupam o lugar da espada até ganharem golpes próprios, na Etapa 6.
-- Qualquer classe veste qualquer peça. A única exigência é o nível do item.
+- Dezesseis lugares: um para cada um dos oito tipos de arma, cabeça, peito, mãos, pernas, pés, pescoço e dois anéis. As teclas 1, 2 e 3 sacam as três armas escolhidas na mochila. Só a arma na mão conta.
+- Qualquer classe veste qualquer peça. A única exigência é o nível do item, que deixa de valer depois da primeira [ascensão](05-ascensao.md).
 - Raridades: comum, incomum, raro, épico, lendário (0, 1, 2, 3 e 3 propriedades). Um conjunto lendário completo vale perto de 26% a mais que um comum do mesmo nível. Todo lendário tem um efeito próprio.
 - Cada nível de item vale 2,5% a mais que o anterior.
 - Depois de 30 equipamentos sem um épico, a chance cresce a cada novo item.

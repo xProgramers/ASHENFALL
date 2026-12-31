@@ -1,3 +1,4 @@
+import { COLD } from '../effects/Effects';
 import Phaser from 'phaser';
 import type { CharacterManifest, WeaponId } from '../../shared/types';
 import type { Effects } from '../effects/Effects';
@@ -71,7 +72,7 @@ export class ActorView {
       if (!s) continue;
       if (!part || !s.texture.has(part.name)) { s.setVisible(false); continue; }
       s.setFrame(part.name).setVisible(true).setFlipX(part.flip).setPosition(x + shake + dx, y + dy).setDepth(depth + above).setAlpha(fade);
-      if (this.flashMs <= 0 && a.slow) { s.setTint(0x16345c).setTintMode(Phaser.TintModes.ADD); continue; }
+      if (this.flashMs <= 0 && a.slow && COLD.test(a.slow.by)) { s.setTint(0x16345c).setTintMode(Phaser.TintModes.ADD); continue; }
       if (this.flashMs > 0) s.setTint(this.flashColor).setTintMode(Phaser.TintModes.ADD);
       else if (this.tint !== null) s.setTint(this.tint).setTintMode(Phaser.TintModes.MULTIPLY);
       else s.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);

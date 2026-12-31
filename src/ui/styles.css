@@ -222,7 +222,7 @@ kbd {
 .weapon:not(.held) + .skill, .weapon.held + .skill { margin-left: 0.5rem; }
 .weapon > svg { width: 1.6rem; height: 1.6rem; color: #c3ccc1; }
 .weapon.held > svg { width: 2rem; height: 2rem; color: var(--ash); }
-.weapon > kbd { position: absolute; left: 0.3rem; top: 0.15rem; font: 700 0.85rem/1 'Alegreya Sans', sans-serif; color: #c3ccc1; }
+.weapon > kbd { position: absolute; left: 0.15rem; top: 0.15rem; min-width: 0; padding: 0.1rem 0.25rem; font: 700 0.9rem/1 'Alegreya Sans', sans-serif; color: var(--ash); background: none; box-shadow: none; }
 .skill::before { content: ''; position: absolute; inset: 0; background: var(--moss); clip-path: var(--chip-small); z-index: -1; }
 .skill { isolation: isolate; background: none; }
 .skill kbd { position: absolute; left: 50%; bottom: -0.45rem; translate: -50% 0; font-size: 0.95rem; line-height: 1.3; }
@@ -299,7 +299,7 @@ kbd {
 .quick-keys p { flex-basis: 100%; font-weight: 500; }
 #ui .quick-keys [aria-pressed='true'] { background: var(--ember); color: var(--ink); }
 .ascend { grid-column: 1 / -1; width: 100%; padding: 1rem 1.3rem 1.1rem; background: #16201b; }
-.ascend ol { list-style: none; width: 100%; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.9rem; }
+.ascend ol { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.9rem; }
 .ascend li { padding-top: 0.45rem; border-top: 4px solid #45574e; }
 .ascend li.lit { border-color: var(--ember); }
 .ascend li strong, .ascend li small { display: block; }

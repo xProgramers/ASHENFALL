@@ -189,6 +189,9 @@ export class PlayerController {
     return this.w.startAction(p, def, angleTo(p.pos, t?.pos ?? aim));
   }
 
+  /** A sequência de golpes é da arma: outra na mão recomeça do primeiro. */
+  endCombo(): void { this.comboIndex = 0; this.comboLeftMs = 0; }
+
   private checkSkill(slot: Slot): boolean {
     const def = this.w.arsenal.equipped(slot);
     const deny = (reason: 'mana' | 'cooldown' | 'locked' | 'block') => { this.w.emit({ type: 'denied', reason, slot }); return false; };

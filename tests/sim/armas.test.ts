@@ -61,6 +61,19 @@ describe('arsenal', () => {
     a.setQuick(2, 'sword'); expect(a.quick).toEqual(['staff', 'hammer', 'sword']);
     a.setQuick(2, 'book'); expect(a.current).toBe('book');
   });
+  it('trocar a arma da tecla no meio da sequência recomeça os golpes do primeiro', () => {
+    for (const next of WEAPON_IDS) {
+      const r = rig('spear'), acting = (): string | undefined => r.p.action?.def.id;
+      dummy(r, 60);
+      // Para com a sequência aberta: o próximo golpe seria o segundo.
+      for (let i = 0; i < 200 && acting() !== all.weapons.spear.basicCombo[0]?.id; i++) r.step({ attack: true, attackPressed: i === 0 });
+      for (let i = 0; i < 100 && r.p.action; i++) r.step({});
+      r.world.setQuick(0, next);
+      if (r.world.arsenal.current !== next) continue;
+      r.step({ attackPressed: true });
+      if (next !== 'spear') expect(acting()).toBe(all.weapons[next].basicCombo[0]?.id);
+    }
+  });
   it('só equipa o que foi liberado, e trocar duas teclas mantém as duas', () => {
     const a = rig('sword').world.arsenal;
     expect(a.equip('sword', 0, 'sword.execution')).toBe(false);

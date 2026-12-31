@@ -60,7 +60,7 @@ export const crossbow: WeaponDef = {
       id: 'crossbow.turret', name: 'Sentinela', icon: 'turret', clip: 'cast', fx: 'plantIron',
       description: 'Monta uma besta no chão, que atira sozinha no inimigo mais próximo por 9 segundos.',
       windupMs: 220, activeMs: 50, recoveryMs: 180, moveScale: 0.4, manaCost: 20, cooldownMs: 15000,
-      effect: { kind: 'area', visual: 'turret', at: 'self', reach: 0, radius: 390, delayMs: 400, ticks: 14, everyMs: 620, single: true, damage: 0.46, ...light },
+      effect: { kind: 'area', visual: 'turret', at: 'self', reach: 52, radius: 390, delayMs: 400, ticks: 14, everyMs: 620, single: true, damage: 0.46, ...light },
     }),
     action({
       id: 'crossbow.repeater', name: 'Repetição', icon: 'repeater', clip: 'aim', fx: 'crank',

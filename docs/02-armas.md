@@ -1,20 +1,33 @@
-# Etapa 3: três armas
+# Armas
 
-Espada, arco e cajado, cada um com ataque básico, animações, dez habilidades e proficiência próprios. Os números ficam em `src/data/weapons`.
+Oito tipos, cada um com ataque básico, animações, dez habilidades e proficiência próprios. Os números ficam em `src/data/weapons`.
+
+## O que cada uma tem de próprio
+
+| Arma | Como se joga | Mecânica que só ela tem |
+|---|---|---|
+| Espada | Bloquear na hora certa e responder | Contra-ataque |
+| Adagas | Golpes rápidos, entrar e sair, ir para as costas | Sangramento que acumula até cinco e pode ser arrancado de uma vez; dano extra pelas costas |
+| Martelo | Poucos golpes, lentos e pesados | Quebra a defesa (o alvo recebe mais dano), tremores e fúria que devolve dano |
+| Lança | Manter a distância certa | A ponta fere mais que o cabo; puxa, derruba e segura uma fileira |
+| Arco | Mirar de longe e andar atirando | Flechas que perfuram, armadilha, chuva |
+| Besta | Tiros fortes e engenhocas no chão | Ricochete, rede, bomba, estrepes e torreta |
+| Cajado | Escolher o elemento para cada situação | Fogo que queima, gelo que freia, raio que salta |
+| Livro mágico | Controlar o campo e gastar vida ou mana | Puxa para um vórtice, amaldiçoa, rouba vida, para o tempo |
 
 ## Decisões
 
-- **Troca de arma:** teclas 1, 2 e 3. Provisório: quando houver inventário (etapa 4), a arma virá do equipamento.
-- **Classe:** define só a arma inicial. O Ladino usa a espada até as adagas existirem (etapa 6).
+- **Teclas 1, 2 e 3:** todo personagem tem um lugar para cada um dos oito tipos, mas leva três para a luta. A escolha é feita na mochila e vale fora de combate ou dentro dele.
+- **Classe:** define só a arma inicial e as três teclas. O Ladino começa com adagas de verdade.
 - **Proficiência:** vai de 1 a 20 por arma. A XP do inimigo é dividida conforme o dano que cada arma causou, e não por quem deu o golpe final. Cada nível soma 1% de dano.
 - **Liberação:** as dez habilidades abrem nos níveis 1, 1, 2, 3, 5, 7, 9, 12, 15 e 18. Uma recém-liberada ocupa sozinha uma tecla vazia.
 - **Recarga:** pertence à habilidade. Trocar de arma ou de tecla não a zera.
 - **Mana:** só o ataque básico devolve.
 - **Áreas no chão:** são ovais, como o chão é visto, e atingem exatamente o que o desenho mostra.
-- **Nada é salvo** até a etapa 4.
 
 ## Garantias automáticas
 
-- Nenhuma habilidade é outra com números diferentes (`tests/sim/armas.test.ts`).
+- Nenhuma habilidade é outra com números diferentes (`tests/sim/armas.test.ts`, 80 habilidades).
 - O melhor dano possível de cada arma num alvo único fica a até 15% da média (`npm run balance`; resultado em [balanceamento.md](balanceamento.md)).
-- As 30 habilidades são usadas em sequência por dez minutos simulados, sem acumular objetos nem memória (`npm run test:e2e`).
+- As oito armas vencem cada tipo de inimigo de Greenfall, e Sir Aldric entre dois e quatro minutos ([lutas-greenfall.md](lutas-greenfall.md)).
+- As 80 habilidades são usadas em sequência, sem acumular objetos nem memória (`npm run test:e2e`).

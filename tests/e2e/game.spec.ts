@@ -80,7 +80,8 @@ test('ataque, esquiva, bloqueio, habilidade e disparo de arco respondem', async 
   await page.mouse.down({ button: 'right' }); await seen('blocking'); await page.mouse.up({ button: 'right' }); await seen('idle');
   await page.keyboard.press('ShiftLeft'); await seen('dodging'); await seen('idle');
   await page.keyboard.press('KeyQ'); await seen('attacking'); await seen('idle');
-  await page.keyboard.press('Digit2');
+  // O guerreiro leva espada, martelo e arco.
+  await page.keyboard.press('Digit3');
   await page.mouse.down();
   await expect.poll(async () => (await read(page)).projectiles, { intervals: [20] }).toBe(1);
   await page.mouse.up();
@@ -192,7 +193,7 @@ test('a criação de personagem funciona em janela baixa', async ({ page }) => {
 test('dez minutos de luta simulada, sem desenhar, não acumulam objetos nem memória', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   await enter(page);
-  // Roda pelas 30 habilidades: cada uma cria e tem de devolver seus efeitos.
+  // Roda pelas 80 habilidades: cada uma cria e tem de devolver seus efeitos.
   await page.evaluate(() => (window.__game.scene.getScene('game') as GameScene).sim.arsenal.unlockAll());
   const run = (steps: number) => page.evaluate((steps) => {
     const g = window.__game, s = g.scene.getScene('game') as GameScene, w = s.sim;
@@ -209,7 +210,7 @@ test('dez minutos de luta simulada, sem desenhar, não acumulam objetos nem mem�
       w.player.hp = w.player.maxHp; w.mana = w.maxMana;
       // As oito armas passam, uma de cada vez, pela tecla 1.
       const ids = Object.keys(w.data.weapons) as WeaponId[], turn = Math.floor(i / 90), weapon = ids[turn % ids.length] ?? 'sword', skill = w.data.weapons[weapon].skills[Math.floor(turn / ids.length) % 10]?.action.id;
-      if (i % 90 === 0 && w.arsenal.quick[0] !== weapon) w.arsenal.setQuick(0, weapon);
+      if (i % 90 === 0 && w.arsenal.quick[0] !== weapon) w.setQuick(0, weapon);
       const cast = i % 90 === 10 && w.arsenal.current === weapon && !!skill;
       if (cast && skill) { w.arsenal.equip(weapon, 0, skill); w.controller.onBlocked(); }
       const foe = [...w.enemies.values()].find((e) => e.actor.state !== 'dead' && Math.hypot(e.actor.pos.x - w.player.pos.x, e.actor.pos.y - w.player.pos.y) < 110);
@@ -219,11 +220,11 @@ test('dez minutos de luta simulada, sem desenhar, não acumulam objetos nem mem�
     }
     return { objects: s.children.length, kills: w.kills, heapMb: (performance as unknown as { memory: { usedJSHeapSize: number } }).memory.usedJSHeapSize / 1048576 };
   }, steps);
-  await run(5400);
+  await run(1800);
   const cdp = await page.context().newCDPSession(page);
   const heap = async () => { await cdp.send('HeapProfiler.collectGarbage'); return ((await cdp.send('Runtime.getHeapUsage')) as { usedSize: number }).usedSize / 1048576; };
-  // Ciclos inteiros: as duas medidas são no mesmo ponto do mapa.
-  const before = await run(1800), h0 = await heap();
+  // As 80 habilidades levam 7200 passos: as duas medidas terminam na mesma habilidade e no mesmo ponto do mapa.
+  const before = await run(7200), h0 = await heap();
   const after = await run(28800), h1 = await heap();
   console.log(`abates ${after.kills}, objetos ${before.objects} → ${after.objects}, memória ${h0.toFixed(1)} → ${h1.toFixed(1)} MB`);
   expect(after.kills).toBeGreaterThan(before.kills + 10);

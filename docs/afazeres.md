@@ -10,6 +10,7 @@ Pedidos anotados, fora da ordem das etapas. Marcar quando entrar numa versão.
 - [ ] Objetos do cenário quebráveis (oferecido, sem resposta).
 - [x] **Arma na tela de seleção** (0.3.0): muda com a classe, com um golpe de demonstração; o arqueiro espera mirando.
 - [x] **Movimentação** (0.3.0): trote ereto, sem agachar nem levantar o joelho até o peito.
-- [ ] **Ladino:** já usa um par de adagas (0.3.0). Falta dar golpes e habilidades próprios (Etapa 6) e rever a aparência junto com o usuário.
+- [ ] **Ladino:** golpes e habilidades próprios entraram na 0.5.0. Falta rever a aparência junto com o usuário.
 - [ ] **Arco parado:** no mapa, com o personagem parado, o arco aparece de lado e quase some. Rever a pose de espera.
 - [x] **Greenfall completo** (0.4.0): vila, campos, gruta e forte; moradores, missões, lojas e o primeiro chefe.
+- [x] **Oito armas e ascensão** (0.5.0): martelo, lança, besta, livro e adagas com dez habilidades cada; até cinco ascensões.
