@@ -50,7 +50,9 @@ export interface DocumentSpot { id: string; x: number; y: number }
 /** Passagem para outro mapa. Quem chega por ela aparece em `exit`, fora do retângulo. */
 export interface Portal { id: string; x: number; y: number; w: number; h: number; to: string; door: string; exit: Vec2 }
 /** Lugar com nome: anuncia-se na primeira visita e aparece no mapa. */
-export interface Place { id: string; name: string; x: number; y: number; radius: number }
+export interface Place { id: string; name: string; x: number; y: number; radius: number; /** Marco: arco de viagem, e onde se renasce. O ponto é o da chegada. */ stone?: boolean }
+/** O que se sabe de um mapa sem carregá-lo: `assets/world/<id>.lugares.json`. */
+export interface MapIndex { id: string; width: number; height: number; places: Place[]; portals: Pick<Portal, 'id' | 'x' | 'y' | 'w' | 'h' | 'to'>[]; npcs: Pick<NpcSpot, 'id' | 'x' | 'y'>[] }
 export type Ambience = 'vale' | 'mata' | 'gruta' | 'ruinas' | 'pantano' | 'brenha' | 'cripta';
 
 export interface MapDef {

@@ -56,7 +56,7 @@ export function parseMap(tmj: unknown): MapDef {
     if (!inside(p.exit) || obstacles.some((o) => contains(o, p.exit))) throw new MapError(`a saída da passagem "${p.id}" está fora do mapa ou dentro de um obstáculo.`);
     if (p.exit.x >= p.x && p.exit.x <= p.x + p.w && p.exit.y >= p.y && p.exit.y <= p.y + p.h) throw new MapError(`a saída da passagem "${p.id}" fica dentro dela mesma.`);
   }
-  const places = layer('places').map((o) => ({ ...at(o), name: str(o, 'nome'), radius: num(o, 'radius') * ART_SCALE }));
+  const places = layer('places').map((o) => ({ ...at(o), name: str(o, 'nome'), radius: num(o, 'radius') * ART_SCALE, ...(o.props.get('marco') === true ? { stone: true } : {}) }));
   return { id, name, width, height, playerSpawn, obstacles, spawnAreas, ambience, npcs, documents, portals, places };
 }
 

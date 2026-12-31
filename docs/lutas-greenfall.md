@@ -4,6 +4,54 @@ Gerado por `npm run balance`. Um jogador automático do mesmo nível, com peças
 
 | Inimigo | Nível | Arma | Segundos | Vitórias | Vida perdida | Poções |
 | --- | --- | --- | --- | --- | --- | --- |
+| Casco-Rachado | 8 | Espada | 17,8 | 100% | 37% | 0,1 |
+| Casco-Rachado | 8 | Adagas | 18,9 | 100% | 15% | 0,0 |
+| Casco-Rachado | 8 | Martelo | 16,8 | 100% | 35% | 0,1 |
+| Casco-Rachado | 8 | Lança | 24,0 | 100% | 28% | 0,1 |
+| Casco-Rachado | 8 | Arco | 20,2 | 100% | 27% | 0,0 |
+| Casco-Rachado | 8 | Besta | 18,8 | 100% | 23% | 0,0 |
+| Casco-Rachado | 8 | Cajado | 17,2 | 100% | 25% | 0,0 |
+| Casco-Rachado | 8 | Livro mágico | 16,8 | 100% | 24% | 0,1 |
+| Goblin brutamontes | 11 | Espada | 4,4 | 100% | 63% | 0,4 |
+| Goblin brutamontes | 11 | Adagas | 4,0 | 100% | 40% | 0,2 |
+| Goblin brutamontes | 11 | Martelo | 3,8 | 100% | 50% | 0,2 |
+| Goblin brutamontes | 11 | Lança | 4,7 | 100% | 21% | 0,0 |
+| Goblin brutamontes | 11 | Arco | 3,5 | 100% | 0% | 0,0 |
+| Goblin brutamontes | 11 | Besta | 3,6 | 100% | 0% | 0,0 |
+| Goblin brutamontes | 11 | Cajado | 3,6 | 100% | 0% | 0,0 |
+| Goblin brutamontes | 11 | Livro mágico | 3,4 | 100% | 0% | 0,0 |
+| Lobo negro | 14 | Espada | 3,8 | 100% | 21% | 0,0 |
+| Lobo negro | 14 | Adagas | 4,0 | 100% | 29% | 0,0 |
+| Lobo negro | 14 | Martelo | 3,1 | 100% | 33% | 0,2 |
+| Lobo negro | 14 | Lança | 4,7 | 100% | 25% | 0,0 |
+| Lobo negro | 14 | Arco | 3,1 | 100% | 0% | 0,0 |
+| Lobo negro | 14 | Besta | 3,3 | 100% | 0% | 0,0 |
+| Lobo negro | 14 | Cajado | 3,3 | 100% | 0% | 0,0 |
+| Lobo negro | 14 | Livro mágico | 3,0 | 100% | 5% | 0,0 |
+| Vesna, a Caçadora | 16 | Espada | 19,7 | 100% | 43% | 0,1 |
+| Vesna, a Caçadora | 16 | Adagas | 24,7 | 100% | 48% | 0,1 |
+| Vesna, a Caçadora | 16 | Martelo | 17,0 | 100% | 25% | 0,0 |
+| Vesna, a Caçadora | 16 | Lança | 25,6 | 100% | 47% | 0,2 |
+| Vesna, a Caçadora | 16 | Arco | 17,3 | 100% | 30% | 0,1 |
+| Vesna, a Caçadora | 16 | Besta | 15,6 | 100% | 37% | 0,1 |
+| Vesna, a Caçadora | 16 | Cajado | 17,8 | 100% | 44% | 0,1 |
+| Vesna, a Caçadora | 16 | Livro mágico | 16,0 | 100% | 39% | 0,2 |
+| Coração de Cristal | 17 | Espada | 22,0 | 100% | 44% | 0,1 |
+| Coração de Cristal | 17 | Adagas | 24,8 | 100% | 47% | 0,1 |
+| Coração de Cristal | 17 | Martelo | 17,9 | 100% | 47% | 0,3 |
+| Coração de Cristal | 17 | Lança | 27,0 | 100% | 54% | 0,3 |
+| Coração de Cristal | 17 | Arco | 16,7 | 100% | 25% | 0,0 |
+| Coração de Cristal | 17 | Besta | 15,9 | 100% | 36% | 0,2 |
+| Coração de Cristal | 17 | Cajado | 12,1 | 100% | 31% | 0,2 |
+| Coração de Cristal | 17 | Livro mágico | 10,5 | 100% | 34% | 0,2 |
+| O Marechal do Selo Rubro | 21 | Espada | 25,9 | 100% | 54% | 0,2 |
+| O Marechal do Selo Rubro | 21 | Adagas | 24,6 | 100% | 59% | 0,3 |
+| O Marechal do Selo Rubro | 21 | Martelo | 16,7 | 100% | 34% | 0,1 |
+| O Marechal do Selo Rubro | 21 | Lança | 32,3 | 100% | 74% | 0,5 |
+| O Marechal do Selo Rubro | 21 | Arco | 19,8 | 100% | 53% | 0,4 |
+| O Marechal do Selo Rubro | 21 | Besta | 19,6 | 100% | 51% | 0,3 |
+| O Marechal do Selo Rubro | 21 | Cajado | 21,6 | 100% | 25% | 0,2 |
+| O Marechal do Selo Rubro | 21 | Livro mágico | 16,6 | 100% | 62% | 0,5 |
 | Geleia de musgo | 2 | Espada | 3,8 | 100% | 31% | 0,0 |
 | Geleia de musgo | 2 | Adagas | 3,6 | 100% | 21% | 0,0 |
 | Geleia de musgo | 2 | Martelo | 3,2 | 100% | 7% | 0,0 |

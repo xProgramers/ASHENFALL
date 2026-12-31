@@ -8,22 +8,20 @@ import { WEAPON_IDS } from '../../shared/types';
 import { createEffectTextures } from '../effects/Effects';
 import { createDropTextures } from '../views/DropsView';
 import { FX } from '../effects/Sprites';
-import { crispTexture, WorldView } from '../world/WorldView';
+import { crispTexture } from '../world/WorldView';
 
-export const mapKey = (id: string): string => `map-${id}`;
+/** Resumo de cada mapa (lugares, passagens e moradores): é tudo o que se sabe de um mapa sem entrar nele. */
+export const indexKey = (id: string): string => `lugares-${id}`;
 const PEOPLE = [...new Set(Object.values(ENEMIES).map((e) => e.sprite)), ...Object.values(NPCS).map((n) => n.sprite)];
 
+/** O que vale para o jogo inteiro. Os mapas ficam para a `MapScene`, um de cada vez. */
 export class PreloadScene extends Phaser.Scene {
   constructor() { super('preload'); }
 
   preload(): void {
-    this.load.on('progress', (p: number) => useUi.setState({ loadingProgress: p }));
-    this.load.on('loaderror', (f: Phaser.Loader.File) => {
-      useUi.setState({ fatalError: `Não foi possível carregar o arquivo "${f.url}". Reinstale o jogo se o problema continuar.` });
-    });
-    const maps = Object.keys(MAPS);
-    for (const m of maps) this.load.json(mapKey(m), `assets/world/${m}.tmj`);
-    WorldView.preload(this, maps);
+    this.load.on('progress', (p: number) => useUi.setState({ loadingProgress: p * COMMON_SHARE }));
+    this.load.on('loaderror', loadFailed);
+    for (const m of Object.keys(MAPS)) this.load.json(indexKey(m), `assets/world/${m}.lugares.json`);
     preloadCharacter(this, heroId());
     for (const id of PEOPLE) preloadCharacter(this, id);
     this.load.atlas(FX, 'assets/effects/fx.png', 'assets/effects/fx.json');
@@ -38,8 +36,15 @@ export class PreloadScene extends Phaser.Scene {
     crispTexture(this, FX);
     createEffectTextures(this);
     createDropTextures(this);
-    this.scene.start('game');
+    this.scene.start('map', { from: COMMON_SHARE });
   }
+}
+
+/** Parte da barra que cabe ao que é comum; o resto é o mapa. */
+const COMMON_SHARE = 0.6;
+
+export function loadFailed(f: Phaser.Loader.File): void {
+  useUi.setState({ fatalError: `Não foi possível carregar o arquivo "${f.url}". Reinstale o jogo se o problema continuar.` });
 }
 
 export function heroId(): string {

@@ -76,9 +76,9 @@ describe('caminho no mapa real', () => {
     for (const spawn of map.spawnAreas) spawn.maxAlive = 0;
     const r = new Rig(map), w = r.world;
     // Um ponto livre a oeste e outro a leste do riacho, longe da ponte.
-    const free = (x: number, y: number) => { for (let i = 0; i < 200; i++) { const p = { x: x + (i % 14) * 24, y: y + Math.floor(i / 14) * 24 }; if (!w.collision.overlaps(p, 24) && w.nav.next(p, map.playerSpawn, 17)) return p; } throw new Error('sem ponto livre'); };
-    w.player.pos = free(1200, 1900);
-    const g = unaware(r, free(2500, 1900));
+    const free = (x: number, y: number) => { for (let i = 0; i < 200; i++) { const p = { x: x + (i % 14) * 24, y: y + Math.floor(i / 14) * 24 }; if (!w.collision.overlaps(p, 24) && w.nav.next(p, { x: 1700, y: 6300 }, 17)) return p; } throw new Error('sem ponto livre'); };
+    w.player.pos = free(2200, 5600);
+    const g = unaware(r, free(3000, 5600));
     expect(w.nav.clear(g.actor.pos, w.player.pos, 17)).toBe(false);
     g.onHurt();
     let near = Infinity;
@@ -105,14 +105,22 @@ describe('caminho no mapa real', () => {
     }
     let tested = 0;
     const lost: Vec2[] = [];
-    seen.forEach((ok, c) => { if (ok && c % 23 === 0) { tested++; if (!w.nav.next(at(c), map.playerSpawn, 17)) lost.push(at(c)); } });
+    // O campo cobre só a vizinhança do destino: cada ponto procura o caminho até um destino da própria quadra.
+    const goals = new Map<string, Vec2>(), B = 1100;
+    const block = (p: Vec2) => `${Math.floor(p.x / B)}:${Math.floor(p.y / B)}`;
+    const picked: number[] = [];
+    seen.forEach((ok, c) => { if (ok && c % 193 === 0) picked.push(c); });
+    for (const c of picked) if (!goals.has(block(at(c)))) goals.set(block(at(c)), at(c));
+    picked.sort((a, b) => block(at(a)).localeCompare(block(at(b))));
+    for (const c of picked) { tested++; if (!w.nav.next(at(c), goals.get(block(at(c))) as Vec2, 17)) lost.push(at(c)); }
     expect(tested).toBeGreaterThan(1000);
     expect(lost).toEqual([]);
   });
   it('calcular caminhos não pesa no quadro', () => {
     const map = real(), w = new Rig(map).world;
     const t = performance.now();
-    for (let i = 0; i < 40; i++) w.nav.next({ x: 2860, y: 1220 }, { x: 672 + i * 33, y: 2236 }, 17);
+    // O pior caso comum: o alvo muda de quadra o tempo todo, do outro lado do riacho.
+    for (let i = 0; i < 40; i++) w.nav.next({ x: 3300, y: 5600 }, { x: 2200, y: 4900 + i * 33 }, 17);
     const each = (performance.now() - t) / 40;
     console.log(`campo de caminho: ${each.toFixed(2)} ms`);
     expect(each).toBeLessThan(8);

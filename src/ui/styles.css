@@ -469,8 +469,11 @@ kbd {
 .map-tabs { display: grid; gap: 0.35rem; }
 #ui .legend { list-style: none; margin-top: 0.8rem; display: grid; gap: 0.3rem; }
 .legend li { display: flex; align-items: center; gap: 0.6rem; }
-.map-view { display: grid; place-items: center; background: #0f1613; padding: 0.6rem; }
-.map-view figure { position: relative; margin: 0; }
+.map-side { display: grid; gap: 0.5rem; min-width: 0; }
+.map-tools { display: flex; align-items: center; gap: 0.5rem; }
+.map-tools p { flex: 1; }
+.map-view { background: #0f1613; height: 68vh; overflow: auto; scrollbar-width: thin; display: grid; }
+.map-view figure { position: relative; margin: auto; flex: none; }
 .map-view img { display: block; width: 100%; height: 100%; }
 .pin { --c: var(--ash); display: block; width: 0.8rem; height: 0.8rem; background: var(--c); box-shadow: 0 0 0 3px #1a2621; rotate: 45deg; }
 .map-view .pin { position: absolute; margin: -0.4rem 0 0 -0.4rem; }
@@ -480,7 +483,13 @@ kbd {
 .map-view .pin.portal em { padding-top: 2.6rem; }
 .pin.player { --c: #7fd0ff; border-radius: 50%; }
 .map-view .pin.player { animation: here 1.1s ease-in-out infinite alternate; z-index: 2; }
-.pin.quest { --c: var(--ember); }
+.pin.quest { --c: var(--ember); z-index: 1; }
+.pin.stone { --c: #8ff0d8; }
+/* De longe, só os nomes dos lugares e das passagens; de perto, todos. */
+.map-view:not(.close) .pin:is(.npc, .stone):not(.warp, :hover) em { display: none; }
+.map-view:not(.close) .pin.npc { scale: 0.6; }
+#ui button.pin { border: 0; padding: 0; cursor: pointer; z-index: 3; width: 1.1rem; height: 1.1rem; margin: -0.55rem 0 0 -0.55rem; }
+#ui button.pin:is(:hover, :focus-visible) { --c: #fff; outline: 3px solid var(--ember); outline-offset: 4px; }
 .pin.npc { --c: #cfe6c4; border-radius: 50%; }
 .pin.portal { --c: #d9a7ff; }
 @keyframes here { to { box-shadow: 0 0 0 3px #1a2621, 0 0 0 7px rgb(127 208 255 / 0.5); } }

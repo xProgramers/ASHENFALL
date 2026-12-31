@@ -3,7 +3,7 @@ import { eliteLoot, goblinLoot } from '../loot';
 import { impact, strike, summon } from './base';
 
 /** Todos os números são do nível 1; `scaleEnemy` leva cada um ao nível da área. */
-const smash = strike({
+export const smash = strike({
   id: 'goblin.smash', name: 'Pancada', clip: 'attack1', windupMs: 500, activeMs: 100, recoveryMs: 400, lunge: 34,
   effect: { kind: 'arc', range: 80, angleDeg: 90, ...impact({ damage: 1, knockback: 240, hitstopMs: 55 }) },
 });

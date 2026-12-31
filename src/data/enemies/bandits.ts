@@ -2,11 +2,11 @@ import type { EnemyDef } from '../schema';
 import { banditLoot, eliteLoot } from '../loot';
 import { impact, strike, summon } from './base';
 
-const cut = strike({
+export const cut = strike({
   id: 'bandit.cut', name: 'Corte duplo', clip: 'attack1', windupMs: 460, activeMs: 170, recoveryMs: 420, strikes: 2, lunge: 34,
   effect: { kind: 'arc', range: 84, angleDeg: 100, ...impact({ damage: 0.7, knockback: 130, staggerMs: 200, hitstopMs: 45 }) },
 });
-const stab = strike({
+export const stab = strike({
   id: 'bandit.stab', name: 'Estocada', clip: 'attack2', windupMs: 560, activeMs: 120, recoveryMs: 460, lunge: 90, telegraph: true,
   effect: { kind: 'line', length: 96, width: 34, ...impact({ damage: 1.25, knockback: 260, hitstopMs: 60 }) },
 });

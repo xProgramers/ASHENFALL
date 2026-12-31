@@ -2,16 +2,16 @@ import type { EnemyDef } from '../schema';
 import { eliteLoot, spiderLoot } from '../loot';
 import { impact, strike, summon } from './base';
 
-const bite = strike({
+export const bite = strike({
   id: 'spider.bite', name: 'Ferroada', clip: 'attack1', windupMs: 380, activeMs: 100, recoveryMs: 380, lunge: 40,
   effect: { kind: 'arc', range: 62, angleDeg: 80, poison: { damage: 0.55, ms: 4000 }, ...impact({ damage: 0.6, knockback: 110, staggerMs: 200, hitstopMs: 40 }) },
 });
-const pounce = strike({
+export const pounce = strike({
   id: 'spider.pounce', name: 'Bote', clip: 'attack2', windupMs: 640, activeMs: 240, recoveryMs: 500, lunge: 210, telegraph: true,
   effect: { kind: 'line', length: 56, width: 50, poison: { damage: 0.55, ms: 4000 }, ...impact({ damage: 0.95, knockback: 220, hitstopMs: 55 }) },
 });
 /** Não fere quase nada, mas quem fica preso vira presa das outras. */
-const web = strike({
+export const web = strike({
   id: 'spider.web', name: 'Jato de teia', clip: 'cast', windupMs: 620, activeMs: 80, recoveryMs: 460,
   effect: { kind: 'projectile', visual: 'web', speed: 380, radius: 16, range: 500, pierce: 0, slow: { scale: 0.45, ms: 2000 }, ...impact({ damage: 0.6, knockback: 40, staggerMs: 140, hitstopMs: 30 }) },
 });

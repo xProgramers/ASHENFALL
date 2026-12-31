@@ -1,6 +1,8 @@
 import { WEAPON_IDS, type ClassId, type QuickSlots, type WeaponId } from '../shared/types';
 import { enemySchema, playerSchema, weaponSchema, type EnemyDef, type PlayerDef, type WeaponDef } from './schema';
 import { aldric, oathbound } from './enemies/aldric';
+import { banditHuntress, banditMarshal, bellRinger, boarOld, crystalHeart, drownedBride, graveWarden, paleWeaver } from './enemies/champions';
+import { boneRaider, drownedHulk, goblinBrute, spiderBlack, toadBloated, wolfBlack } from './enemies/variants';
 import { bandit, banditArcher, banditCollector, banditShield } from './enemies/bandits';
 import { boar, wolf, wolfAlpha } from './enemies/beasts';
 import { goblin, goblinCaptain } from './enemies/goblin';
@@ -34,7 +36,8 @@ export const CLASS_WEAPON: Record<ClassId, WeaponId> = { warrior: 'sword', rogue
 export const CLASS_QUICK: Record<ClassId, QuickSlots> = { warrior: ['sword', 'hammer', 'bow'], rogue: ['dagger', 'crossbow', 'sword'], archer: ['bow', 'spear', 'crossbow'], mage: ['staff', 'book', 'spear'] };
 
 export const ENEMIES: readonly EnemyDef[] = [slime, slimeSpitter, slimeMother, goblin, goblinCaptain, wolf, wolfAlpha, boar, bandit, banditArcher, banditShield, banditCollector, oathbound, aldric,
-  bogToad, toadKing, bogSpider, webSpinner, broodling, widow, drowned, ferryman, bonewalker, boneArcher, boneGuard, boneCaptain, bogWitch, urda, mourner, morvana];
+  bogToad, toadKing, bogSpider, webSpinner, broodling, widow, drowned, ferryman, bonewalker, boneArcher, boneGuard, boneCaptain, bogWitch, urda, mourner, morvana,
+  goblinBrute, wolfBlack, toadBloated, drownedHulk, boneRaider, spiderBlack, boarOld, banditHuntress, crystalHeart, banditMarshal, paleWeaver, bellRinger, drownedBride, graveWarden];
 
 /** Valida e devolve uma cópia independente: o painel de ajuste altera a cópia, não os originais. */
 export function createGameData(): GameData {

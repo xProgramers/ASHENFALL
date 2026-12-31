@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { MapDef, Vec2 } from '../../src/shared/types';
+import type { MapDef, MapIndex, Obstacle, Vec2 } from '../../src/shared/types';
 import { parseMap } from '../../src/game/world/loadMap';
 import { createGameData } from '../../src/data';
 import { DOCUMENTS } from '../../src/data/world/documents';
@@ -14,19 +14,27 @@ interface Camada { name: string; objects: Record<string, unknown>[] }
 interface Bruto { layers: Camada[]; [k: string]: unknown }
 const bruto = () => JSON.parse(texto) as Bruto;
 
+const toca = (o: Obstacle, p: Vec2, r: number): boolean => (o.kind === 'circle'
+  ? (p.x - o.x) ** 2 + (p.y - o.y) ** 2 < (o.r + r) ** 2
+  : Math.hypot(Math.max(0, o.x - p.x, p.x - o.x - o.w), Math.max(0, o.y - p.y, p.y - o.y - o.h)) < r);
+
 /** O centro do jogador cabe neste ponto? */
 function livre(m: MapDef, p: Vec2, r = RAIO): boolean {
   if (p.x < r || p.y < r || p.x > m.width - r || p.y > m.height - r) return false;
-  return !m.obstacles.some((o) => (o.kind === 'circle'
-    ? (p.x - o.x) ** 2 + (p.y - o.y) ** 2 < (o.r + r) ** 2
-    : Math.hypot(Math.max(0, o.x - p.x, p.x - o.x - o.w), Math.max(0, o.y - p.y, p.y - o.y - o.h)) < r));
+  return !m.obstacles.some((o) => toca(o, p, r));
 }
 
 /** Preenche a partir do início; devolve o que foi alcançado e o que é livre. */
 function inundar(m: MapDef) {
   const cols = Math.floor(m.width / PASSO), rows = Math.floor(m.height / PASSO);
-  const aberto = new Uint8Array(cols * rows), visto = new Uint8Array(cols * rows);
-  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) aberto[j * cols + i] = livre(m, { x: (i + 0.5) * PASSO, y: (j + 0.5) * PASSO }) ? 1 : 0;
+  const aberto = new Uint8Array(cols * rows).fill(1), visto = new Uint8Array(cols * rows);
+  const ao = (i: number) => (i + 0.5) * PASSO, ate = (v: number, n: number) => Math.max(0, Math.min(n - 1, Math.floor(v / PASSO)));
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) if (ao(i) < RAIO || ao(j) < RAIO || ao(i) > m.width - RAIO || ao(j) > m.height - RAIO) aberto[j * cols + i] = 0;
+  // Cada obstáculo risca as células em volta dele: com milhares por mapa, testar célula por célula não caberia no tempo.
+  for (const o of m.obstacles) {
+    const [x0, y0, x1, y1] = o.kind === 'circle' ? [o.x - o.r, o.y - o.r, o.x + o.r, o.y + o.r] : [o.x, o.y, o.x + o.w, o.y + o.h];
+    for (let j = ate(y0 - RAIO, rows); j <= ate(y1 + RAIO, rows); j++) for (let i = ate(x0 - RAIO, cols); i <= ate(x1 + RAIO, cols); i++) if (toca(o, { x: ao(i), y: ao(j) }, RAIO)) aberto[j * cols + i] = 0;
+  }
   const cel = (p: Vec2) => Math.floor(p.y / PASSO) * cols + Math.floor(p.x / PASSO);
   const fila = [cel(m.playerSpawn)];
   visto[fila[0] ?? 0] = 1;
@@ -87,6 +95,33 @@ describe.each(Object.entries(mapas))('%s', (id, m) => {
       for (let x = d.x; x <= d.x + d.w; x += PASSO) for (let y = d.y; y <= d.y + d.h; y += PASSO) toca ||= agua.alcanca({ x, y });
       expect(toca, d.id).toBe(true);
     }
+  });
+
+  it('é grande, e há sempre um marco de viagem por perto', () => {
+    expect(m.width * m.height).toBeGreaterThanOrEqual(38e6);
+    const marcos = m.places.filter((l) => l.stone);
+    expect(marcos.length).toBeGreaterThanOrEqual(3);
+    for (const l of marcos) {
+      expect(livre(m, l), l.id).toBe(true); expect(agua.alcanca(l), l.id).toBe(true);
+      // Quem renasce ou chega de viagem não acorda no meio de uma luta.
+      for (const a of m.spawnAreas) expect(Math.hypot(a.x - l.x, a.y - l.y) - a.radius, `${l.id} e ${a.id}`).toBeGreaterThan(200);
+    }
+  });
+
+  it('gente de níveis e tipos diferentes vive no mesmo mapa', () => {
+    const [baixo, alto] = MAPS[id as MapId].levels;
+    expect(new Set(m.spawnAreas.map((a) => a.enemyId)).size).toBeGreaterThanOrEqual(5);
+    expect(Math.min(...m.spawnAreas.map((a) => a.levels?.min ?? 99))).toBeLessThanOrEqual(baixo + 1);
+    expect(Math.max(...m.spawnAreas.map((a) => a.levels?.max ?? 0))).toBeGreaterThanOrEqual(alto - 1);
+    expect(m.spawnAreas.reduce((n, a) => n + a.maxAlive, 0)).toBeGreaterThan(120);
+  });
+
+  it('o resumo que o jogo lê sem abrir o mapa confere com ele', () => {
+    const r = JSON.parse(readFileSync(`public/assets/world/${id}.lugares.json`, 'utf8')) as MapIndex;
+    expect([r.id, r.width, r.height]).toEqual([m.id, m.width, m.height]);
+    expect(r.places.map((l) => [l.id, l.name, l.x, l.y, !!l.stone])).toEqual(m.places.map((l) => [l.id, l.name, l.x, l.y, !!l.stone]));
+    expect(r.portals.map((d) => [d.id, d.to])).toEqual(m.portals.map((d) => [d.id, d.to]));
+    expect(r.npcs.map((n) => n.id)).toEqual(m.npcs.map((n) => n.id));
   });
 
   it('moradores, papéis e lugares são alcançáveis', () => {

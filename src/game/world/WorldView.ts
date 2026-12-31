@@ -7,9 +7,12 @@ import { ART_SCALE, readTmj, type TmjObject } from './tmj';
 const BIOMES: Record<string, string> = { greenfall: '', mourning: '-pantano' };
 const biomeOf = (map: string) => BIOMES[map.split('-')[0] ?? ''] ?? '';
 const texOf = (map: string) => ({ details: `world-details${biomeOf(map)}`, props: `world-props${biomeOf(map)}` });
-const groundKey = (map: string) => `world-ground-${map}`, waterKey = (map: string) => `world-water-${map}`;
-/** Mapas sem água não têm este arquivo. */
-const DRY = new Set(['greenfall-04']);
+/** O chão vem em pedaços: uma imagem só passaria do tamanho que as placas de vídeo aceitam. */
+const CHUNK = 1024;
+const groundKey = (map: string, i: number, j: number) => `world-ground-${map}-${i}-${j}`, waterKey = (map: string) => `world-water-${map}`;
+/** Os objetos são guardados por quadras: só as da tela são olhadas. */
+const BLOCK = 512;
+export const mapKey = (id: string): string => `map-${id}`;
 const DEPTH = { ground: -30, details: -29, water: -20, flat: -10 } as const;
 /** Folga ao redor da câmera, para nada surgir na borda da tela. */
 const CULL_MARGIN = 64;
@@ -21,12 +24,21 @@ const GID_MASK = 0x1fffffff, GID_FLIP_X = 0x80000000;
 
 interface Prop {
   kind: string; x: number; y: number;
+  /** Só existem depois que o objeto aparece pela primeira vez. */
   images: Phaser.GameObjects.Image[];
+  parts: string[]; tex: string; ox: number; oy: number; depth: number;
   /** Área ocupada na tela, para o recorte da câmera. */
   left: number; right: number; top: number; bottom: number;
-  crown: Phaser.GameObjects.Image | null;
+  /** Qual das imagens fica transparente quando o jogador passa atrás. */
+  crown: number | null;
   frames: string[]; frame: number;
   alpha: number; shown: boolean; seed: number;
+}
+
+const blockKey = (q: number, r: number) => r * 4096 + q;
+
+function eachChunk(map: { cols: number; rows: number; tile: number }, fn: (i: number, j: number) => void): void {
+  for (let j = 0; j * CHUNK < map.rows * map.tile; j++) for (let i = 0; i * CHUNK < map.cols * map.tile; i++) fn(i, j);
 }
 
 /** Pixels grandes nítidos e sem tremer com a câmera em posição fracionada. */
@@ -38,19 +50,35 @@ export function crispTexture(scene: Phaser.Scene, key: string): void {
 
 /** Desenha o cenário. Só lê a posição do jogador; não conhece as regras do jogo. */
 export class WorldView {
-  static preload(scene: Phaser.Scene, maps: readonly string[]): void {
-    for (const m of maps) {
-      scene.load.image(groundKey(m), `assets/world/ground-${m}.png`);
-      if (!DRY.has(m)) scene.load.atlas(waterKey(m), `assets/world/agua-${m}.png`, `assets/world/agua-${m}.json`);
+  /** Carrega um mapa só: o desenho dele, a água e os objetos do bioma. */
+  static preload(scene: Phaser.Scene, map: string): void {
+    const file = `filecomplete-json-${mapKey(map)}`, b = biomeOf(map);
+    const pieces = () => {
+      const t = readTmj(scene.cache.json.get(mapKey(map)));
+      eachChunk(t, (i, j) => scene.load.image(groundKey(map, i, j), `assets/world/ground-${map}-${i}-${j}.png`));
+      if (t.props.get('seco') !== true) scene.load.atlas(waterKey(map), `assets/world/agua-${map}.png`, `assets/world/agua-${map}.json`);
+    };
+    if (scene.cache.json.exists(mapKey(map))) pieces();
+    else { scene.load.once(file, pieces); scene.load.json(mapKey(map), `assets/world/${map}.tmj`); }
+    const { details, props } = texOf(map);
+    if (!scene.textures.exists(details)) scene.load.image(details, `assets/world/details${b}.png`);
+    if (!scene.textures.exists(props)) scene.load.atlas(props, `assets/world/props${b}.png`, `assets/world/props${b}.json`);
+  }
+
+  /** Devolve a memória dos outros mapas. */
+  static forget(scene: Phaser.Scene, keep: string): void {
+    const stay = texOf(keep);
+    for (const k of scene.textures.getTextureKeys()) {
+      const mine = k.startsWith(`world-ground-${keep}-`) || k === waterKey(keep) || k === stay.details || k === stay.props;
+      if (/^world-(ground|water|details|props)/.test(k) && !mine) scene.textures.remove(k);
     }
-    for (const b of new Set(maps.map(biomeOf))) {
-      scene.load.image(`world-details${b}`, `assets/world/details${b}.png`);
-      scene.load.atlas(`world-props${b}`, `assets/world/props${b}.png`, `assets/world/props${b}.json`);
-    }
+    for (const k of scene.cache.json.getKeys()) if (k.startsWith('map-') && k !== mapKey(keep)) scene.cache.json.remove(k);
   }
 
   private readonly maps: Phaser.Tilemaps.Tilemap[] = [];
-  private readonly props: Prop[] = [];
+  private readonly ground: Phaser.GameObjects.Image[] = [];
+  private readonly blocks = new Map<number, Prop[]>();
+  private readonly shown = new Set<Prop>();
   private readonly ambience: Ambience;
   private readonly tex: ReturnType<typeof texOf>;
   private readonly view = new Phaser.Geom.Rectangle();
@@ -60,9 +88,15 @@ export class WorldView {
   constructor(private readonly scene: Phaser.Scene, tmj: unknown, private readonly mapId: string, kind: AmbienceKind) {
     const map = readTmj(tmj);
     this.tex = texOf(mapId);
-    for (const k of [this.tex.details, this.tex.props, groundKey(mapId), waterKey(mapId)]) if (scene.textures.exists(k)) crispTexture(scene, k);
+    for (const k of [this.tex.details, this.tex.props, waterKey(mapId)]) if (scene.textures.exists(k)) crispTexture(scene, k);
     const first = (name: string) => map.tilesets.find((t) => t.name === name)?.firstgid ?? 1;
-    this.addTiles(map.tileLayers.get('ground'), map.cols, map.tile, groundKey(mapId), first('ground'), DEPTH.ground);
+    eachChunk(map, (i, j) => {
+      const k = groundKey(mapId, i, j);
+      crispTexture(scene, k);
+      const img = scene.add.image(i * CHUNK * ART_SCALE, j * CHUNK * ART_SCALE, k).setOrigin(0).setDepth(DEPTH.ground);
+      // Um fio por baixo do pedaço seguinte, para a emenda nunca aparecer.
+      this.ground.push(img.setDisplaySize(img.width * ART_SCALE + 1, img.height * ART_SCALE + 1));
+    });
     this.addTiles(map.tileLayers.get('details'), map.cols, map.tile, this.tex.details, first('details'), DEPTH.details);
 
     const set = map.tilesets.find((t) => t.name === 'props');
@@ -97,24 +131,40 @@ export class WorldView {
     const frames = count > 0 ? Array.from({ length: count }, (_, i) => `${name}_${i}`) : [];
     const parts = kind === 'arvore' ? [`${name}_tronco`, `${name}_copa`] : [frames[0] ?? name];
     const depth = kind === 'plano' ? DEPTH.flat : y;
-    const images = parts.map((frame, i) => {
-      const img = this.scene.add.image(x, y, this.tex.props, frame).setOrigin(ax, ay).setScale(ART_SCALE).setDepth(depth + i * 0.01);
-      img.removeFromDisplayList();
-      return img;
+    this.keep({
+      kind, x, y, images: [], parts, tex: this.tex.props, ox: ax, oy: ay, depth, left, right: left + w, top: bottom - h, bottom,
+      crown: kind === 'arvore' ? 1 : kind === 'casa' || name === 'boca_gruta' ? 0 : null, frames, frame: 0, alpha: 1, shown: false, seed: (x * 0.37 + y * 0.73) % 97,
     });
-    this.props.push({
-      kind, x, y, images, left, right: left + w, top: bottom - h, bottom, crown: kind === 'arvore' ? images[1] ?? null : kind === 'casa' || name === 'boca_gruta' ? images[0] ?? null : null,
-      frames, frame: 0, alpha: 1, shown: false, seed: (x * 0.37 + y * 0.73) % 97,
-    });
+  }
+
+  /** Um objeto grande entra em todas as quadras que toca. */
+  private keep(p: Prop): void {
+    for (let r = Math.floor(p.top / BLOCK); r <= Math.floor(p.bottom / BLOCK); r++)
+      for (let q = Math.floor(p.left / BLOCK); q <= Math.floor(p.right / BLOCK); q++) {
+        const k = blockKey(q, r), list = this.blocks.get(k);
+        if (list) list.push(p); else this.blocks.set(k, [p]);
+      }
+  }
+
+  private show(p: Prop): void {
+    p.shown = true;
+    this.shown.add(p);
+    if (p.images.length) { for (const img of p.images) img.addToDisplayList(); return; }
+    p.images = p.parts.map((frame, i) => this.scene.add.image(p.x, p.y, p.tex, frame).setOrigin(p.ox, p.oy).setScale(ART_SCALE).setDepth(p.depth + i * 0.01));
+  }
+
+  /** Fora da câmera o objeto sai da lista de desenho: não custa ordenação nem varredura. */
+  private hide(p: Prop): void {
+    p.shown = false;
+    this.shown.delete(p);
+    for (const img of p.images) img.removeFromDisplayList();
   }
 
   private addWater(o: TmjObject): void {
     const frames = Array.from({ length: Number(o.props.get('quadros') ?? 0) }, (_, i) => `${o.name}_${i}`);
     if (!frames[0]) return;
     const x = o.x * ART_SCALE, y = o.y * ART_SCALE, w = o.width * ART_SCALE, h = o.height * ART_SCALE;
-    const img = this.scene.add.image(x, y, waterKey(this.mapId), frames[0]).setOrigin(0).setScale(ART_SCALE).setDepth(DEPTH.water);
-    img.removeFromDisplayList();
-    this.props.push({ kind: 'agua', x, y, images: [img], left: x, right: x + w, top: y, bottom: y + h, crown: null, frames, frame: 0, alpha: 1, shown: false, seed: 0 });
+    this.keep({ kind: 'agua', x, y, images: [], parts: [frames[0]], tex: waterKey(this.mapId), ox: 0, oy: 0, depth: DEPTH.water, left: x, right: x + w, top: y, bottom: y + h, crown: null, frames, frame: 0, alpha: 1, shown: false, seed: 0 });
   }
 
   /** Rajadas que atravessam o mapa, de -1 a 1. */
@@ -129,7 +179,7 @@ export class WorldView {
     this.view.setTo(c.scrollX + c.width / 2 - w / 2, c.scrollY + c.height / 2 - h / 2, w, h);
     this.cull();
     const ease = 1 - Math.exp(-dtMs / 140);
-    for (const p of this.props) if (p.shown) this.animate(p, timeMs, ease, playerX, playerY);
+    for (const p of this.shown) this.animate(p, timeMs, ease, playerX, playerY);
     this.ambience.update(timeMs, dtMs, this.view, this.wind);
   }
 
@@ -138,13 +188,11 @@ export class WorldView {
     if (last && Math.abs(last.x - v.x) < CULL_MARGIN / 2 && Math.abs(last.y - v.y) < CULL_MARGIN / 2 && last.w === v.width) return;
     this.culledAt = { x: v.x, y: v.y, w: v.width };
     const l = v.x - CULL_MARGIN, r = v.right + CULL_MARGIN, t = v.y - CULL_MARGIN, b = v.bottom + CULL_MARGIN;
-    for (const p of this.props) {
-      const show = p.right > l && p.left < r && p.bottom > t && p.top < b;
-      if (show === p.shown) continue;
-      p.shown = show;
-      // Fora da câmera o objeto sai da lista de desenho: não custa ordenação nem varredura.
-      for (const img of p.images) if (show) img.addToDisplayList(); else img.removeFromDisplayList();
-    }
+    const inside = (p: Prop) => p.right > l && p.left < r && p.bottom > t && p.top < b;
+    for (const p of this.shown) if (!inside(p)) this.hide(p);
+    for (let row = Math.floor(t / BLOCK); row <= Math.floor(b / BLOCK); row++)
+      for (let q = Math.floor(l / BLOCK); q <= Math.floor(r / BLOCK); q++)
+        for (const p of this.blocks.get(blockKey(q, row)) ?? []) if (!p.shown && inside(p)) this.show(p);
   }
 
   private animate(p: Prop, t: number, ease: number, px: number, py: number): void {
@@ -156,13 +204,14 @@ export class WorldView {
     } else if (p.kind === 'fogo') this.setFrame(p, Math.floor(t * 0.001 * FIRE_FPS) % p.frames.length);
     else if (p.kind === 'agua') this.setFrame(p, Math.floor(t * 0.001 * WATER_FPS) % p.frames.length);
 
-    if (!p.crown) return;
-    if (p.kind === 'arvore') p.crown.setRotation(this.wind(p.x, p.y) * 0.0065 + Math.sin(t * 0.0017 + p.seed) * 0.0018);
+    const crown = p.crown === null ? undefined : p.images[p.crown];
+    if (!crown) return;
+    if (p.kind === 'arvore') crown.setRotation(this.wind(p.x, p.y) * 0.0065 + Math.sin(t * 0.0017 + p.seed) * 0.0018);
     const target = this.hides(p, px, py) ? FADED_ALPHA : 1;
     if (p.alpha === target) return;
     p.alpha += (target - p.alpha) * ease;
     if (Math.abs(p.alpha - target) < 0.01) p.alpha = target;
-    p.crown.setAlpha(p.alpha);
+    crown.setAlpha(p.alpha);
   }
 
   private setFrame(p: Prop, i: number): void {
@@ -183,8 +232,10 @@ export class WorldView {
 
   destroy(): void {
     this.ambience.destroy();
-    for (const p of this.props) for (const i of p.images) i.destroy();
-    this.props.length = 0;
+    for (const list of this.blocks.values()) for (const p of list) { for (const i of p.images) i.destroy(); p.images = []; }
+    this.blocks.clear(); this.shown.clear();
+    for (const g of this.ground) g.destroy();
+    this.ground.length = 0;
     for (const m of this.maps) m.destroy();
     this.maps.length = 0;
   }

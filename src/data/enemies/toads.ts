@@ -3,15 +3,15 @@ import { eliteLoot, toadLoot } from '../loot';
 import { impact, strike } from './base';
 
 /** Língua: alcança longe e puxa quem ficou parado. */
-const tongue = strike({
+export const tongue = strike({
   id: 'toad.tongue', name: 'Língua', clip: 'attack1', windupMs: 560, activeMs: 120, recoveryMs: 520, telegraph: true,
   effect: { kind: 'line', length: 190, width: 30, pull: 900, ...impact({ damage: 0.85, knockback: 0, hitstopMs: 45 }) },
 });
-const spit = strike({
+export const spit = strike({
   id: 'toad.spit', name: 'Cusparada venenosa', clip: 'cast', windupMs: 620, activeMs: 80, recoveryMs: 480, fx: 'venomCast',
   effect: { kind: 'projectile', visual: 'venom', speed: 320, radius: 14, range: 460, pierce: 0, poison: { damage: 0.7, ms: 5000 }, ...impact({ damage: 0.55, knockback: 80, staggerMs: 160, hitstopMs: 30 }) },
 });
-const flop = strike({
+export const flop = strike({
   id: 'toad.flop', name: 'Barrigada', clip: 'attack2', windupMs: 720, activeMs: 240, recoveryMs: 560, lunge: 130, telegraph: true,
   effect: { kind: 'arc', range: 66, angleDeg: 360, ...impact({ damage: 1.25, knockback: 280, hitstopMs: 60 }) },
 });

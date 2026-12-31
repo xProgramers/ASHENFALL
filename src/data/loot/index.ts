@@ -28,11 +28,14 @@ export const drownedLoot: LootDef[] = [coins('drowned', 0.8, 2, 6), gear('drowne
 export const boneLoot: LootDef[] = [coins('bone', 0.6, 2, 5), gear('bone', 0.19, { ...arms(8), helmet: 2, chest: 2, gloves: 1, pants: 1, ring: 1 }), stack('bone', 'old-bone', 0.45, 2), ...potions('bone')];
 export const witchLoot: LootDef[] = [coins('witch', 0.7, 3, 7), gear('witch', 0.2, { staff: 2.5, book: 2.5, dagger: 1, ring: 2, amulet: 2, helmet: 1 }), stack('witch', 'witch-herb', 0.55), stack('witch', 'potion-mana', 0.14), stack('witch', 'potion-health', 0.09)];
 
-/** Elite: uma peça garantida, ao menos incomum, e uma chance boa de rara. */
-export const eliteLoot = (trophy: string): LootDef[] => [
+/** Parentes mais fortes, no fundo dos mapas: o mesmo que os comuns, com mais peças e um pouco mais do que vale vender. */
+export const richer = (loot: readonly LootDef[]): LootDef[] => loot.map((l) => ({ ...l, chance: Math.min(1, l.chance * (l.drop.kind === 'gear' ? 1.35 : 1.2)) }));
+
+/** Elite: uma peça garantida, ao menos incomum, e uma chance boa de rara. `rare`: o tipo de peça rara que só vale a pena buscar nele. */
+export const eliteLoot = (trophy: string, rare: Partial<Record<ItemKind, number>> = ANY): LootDef[] => [
   coins(trophy, 1, 18, 30),
   { id: `${trophy}.sure`, chance: 1, min: 1, max: 1, drop: { kind: 'gear', pool: ANY, rarity: 'uncommon' } },
-  { id: `${trophy}.rare`, chance: 0.35, min: 1, max: 1, drop: { kind: 'gear', pool: ANY, rarity: 'rare' } },
+  { id: `${trophy}.rare`, chance: 0.35, min: 1, max: 1, drop: { kind: 'gear', pool: rare, rarity: 'rare' } },
   stack(trophy, trophy, 1, 3), stack(trophy, 'potion-health', 0.6, 2), stack(trophy, 'potion-mana', 0.4),
 ];
 

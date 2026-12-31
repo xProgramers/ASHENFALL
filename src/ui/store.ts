@@ -51,7 +51,7 @@ export type HeroRequest =
   | { type: 'skill'; weapon: WeaponId; slot: 0 | 1 | 2 | 3; skillId: string }
   | { type: 'quick'; key: 0 | 1 | 2; weapon: WeaponId } | { type: 'ascend' }
   | { type: 'equip'; uid: number; slot?: SlotId } | { type: 'unequip'; slot: SlotId } | { type: 'dismantle'; uids: number[] }
-  | { type: 'accept' | 'finish'; quest: string } | { type: 'buyItem'; uid: number } | { type: 'buyStack'; id: string; amount: number } | { type: 'sellStack'; id: string; amount: number }
+  | { type: 'warp'; map: string; stone: string } | { type: 'accept' | 'finish'; quest: string } | { type: 'buyItem'; uid: number } | { type: 'buyStack'; id: string; amount: number } | { type: 'sellStack'; id: string; amount: number }
   | { type: 'spend'; attribute: AttributeId; points: number } | { type: 'resetPoints' };
 /** Telas que param o jogo e se fecham com a própria tecla. */
 export type Panel = 'skills' | 'bag' | 'hero' | 'quests' | 'map' | 'talk' | 'document';
@@ -62,7 +62,7 @@ export interface ShopView { kind: 'smith' | 'apothecary'; coins: number; items: 
 export interface TalkView { id: string; name: string; title: string; line: string; quests: QuestView[]; shop: ShopView | null; bagFull: boolean }
 export interface DocumentView { id: string; title: string; author: string; text: string[] }
 export interface JournalView { quests: QuestView[]; documents: DocumentView[]; documentsTotal: number }
-export interface MapPin { kind: 'player' | 'npc' | 'place' | 'portal' | 'quest'; name: string; /** De 0 a 1, no tamanho do mapa. */ x: number; y: number }
+export interface MapPin { kind: 'player' | 'npc' | 'place' | 'portal' | 'quest' | 'stone'; name: string; /** De 0 a 1, no tamanho do mapa. */ x: number; y: number; /** Marco para onde dá para ir agora. */ warp?: { map: string; stone: string } }
 export interface MapView { id: string; name: string; levels: string; known: boolean; here: boolean; ratio: number; pins: MapPin[] }
 export interface PotionSlot { id: string; key: string; name: string; icon: string; amount: number; leftMs: number; totalMs: number }
 export type Session = Pick<SaveFile, 'id' | 'createdAt' | 'playMs'> & { hero: SaveFile['hero'] | null };

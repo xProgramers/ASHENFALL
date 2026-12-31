@@ -4,7 +4,7 @@ import { DOCUMENTS } from '../data/world/documents';
 import { MAPS, type MapId } from '../data/world/maps';
 import { NPCS } from '../data/world/npcs';
 import { QUESTS, type QuestDef } from '../data/world/quests';
-import type { MapDef } from '../shared/types';
+import type { MapIndex } from '../shared/types';
 import { priceOf } from '../sim/items/shop';
 import type { World } from '../sim/world/World';
 import type { DocumentView, JournalView, MapPin, MapView, QuestView, ShopView, TalkView } from '../ui/store';
@@ -56,15 +56,20 @@ export function journalView(w: World): JournalView {
   return { quests, documents: [...w.documents].flatMap((id) => documentView(id) ?? []), documentsTotal: Object.keys(DOCUMENTS).length };
 }
 
-/** `load` lê a definição de qualquer mapa; só os já visitados mostram o desenho. */
-export function mapViews(w: World, load: (id: string) => MapDef): MapView[] {
+/** `load` lê o resumo de qualquer mapa; só os já visitados mostram o desenho. Junto de um marco, os outros marcos acesos viram destinos. */
+export function mapViews(w: World, load: (id: string) => MapIndex): MapView[] {
+  const from = w.nearby;
   const active = [...w.quests.active.keys()].flatMap((id) => QUESTS[id] ?? []);
   return Object.entries(MAPS).map(([id, info]) => {
-    const here = w.map.id === id, known = here || [...w.places].some((p) => p.startsWith(`${id}/`)), def = here ? w.map : load(id);
+    const here = w.map.id === id, known = here || [...w.places].some((p) => p.startsWith(`${id}/`)), def: MapIndex = here ? w.map : load(id);
     const at = (kind: MapPin['kind'], name: string, p: { x: number; y: number }): MapPin => ({ kind, name, x: p.x / def.width, y: p.y / def.height });
     const pins: MapPin[] = [];
     if (known) {
-      for (const l of def.places) if (w.places.has(`${id}/${l.id}`)) pins.push(at('place', l.name, l));
+      for (const l of def.places) {
+        if (!w.places.has(`${id}/${l.id}`)) continue;
+        const pin = at(l.stone ? 'stone' : 'place', l.name, l);
+        pins.push(l.stone && from?.kind === 'stone' && !(here && from.spot.id === l.id) ? { ...pin, warp: { map: id, stone: l.id } } : pin);
+      }
       for (const d of def.portals) pins.push(at('portal', MAPS[d.to as MapId]?.name ?? '', { x: d.x + d.w / 2, y: Math.max(24, Math.min(def.height - 24, d.y + d.h / 2)) }));
       for (const n of def.npcs) pins.push(at('npc', npcName(n.id), n));
       for (const q of active) {

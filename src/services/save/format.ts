@@ -11,7 +11,7 @@ import { DOCUMENTS } from '../../data/world/documents';
 import { QUESTS } from '../../data/world/quests';
 import type { HeroState } from '../../sim/progression/hero';
 
-export const FORMAT = 3;
+export const FORMAT = 4;
 
 const count = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER), amount = z.number().min(0).finite();
 const byWeapon = <T extends z.ZodType>(t: T) => z.object(Object.fromEntries(WEAPON_IDS.map((w) => [w, t])) as Record<WeaponId, T>);
@@ -83,6 +83,8 @@ export const MIGRATIONS: Migrations = {
       },
     };
   },
+  // 0.7.0: os mapas foram refeitos, muito maiores. O lugar exato não vale mais: volta na entrada do mesmo mapa.
+  3: (raw) => ({ ...raw, hero: { ...(raw.hero as Record<string, unknown>), pos: null, door: null } }),
 };
 
 export class NewerSaveError extends Error { constructor() { super('Este personagem foi salvo por uma versão mais nova do jogo.'); } }

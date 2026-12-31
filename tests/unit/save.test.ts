@@ -103,6 +103,11 @@ describe('formato', () => {
     f.hero.quick = ['dagger', 'staff', 'bow']; f.hero.weapon = 'book'; expect(() => parseSave(writeSave(f))).toThrow();
   });
 
+  it('da 0.6.0: volta na entrada do mesmo mapa, porque o desenho dele mudou', () => {
+    const f = file(), h = { ...f.hero, map: 'mourning-02', pos: { x: 900, y: 900 }, door: 'sul', level: 28 };
+    expect(parseSave(JSON.stringify({ ...f, format: 3, hero: h })).hero).toMatchObject({ map: 'mourning-02', pos: null, door: null, level: 28 });
+  });
+
   it('guarda missões, papéis, lugares e a vitrine', () => {
     const f = file();
     Object.assign(f.hero, { map: 'greenfall-02', clock: 5000, quests: { active: { 'q-boars': [3] }, done: ['q-slimes', 'q-goblins'] }, documents: ['d-goblin'], places: ['greenfall-02/campos'], returns: { 'greenfall-02/alfa': 9000 } });

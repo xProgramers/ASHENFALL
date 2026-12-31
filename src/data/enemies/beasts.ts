@@ -2,11 +2,11 @@ import type { EnemyDef } from '../schema';
 import { boarLoot, eliteLoot, wolfLoot } from '../loot';
 import { impact, strike, summon } from './base';
 
-const bite = strike({
+export const bite = strike({
   id: 'wolf.bite', name: 'Mordida', clip: 'attack1', windupMs: 360, activeMs: 100, recoveryMs: 340, lunge: 46,
   effect: { kind: 'arc', range: 62, angleDeg: 80, ...impact({ damage: 0.9, knockback: 150, staggerMs: 220, hitstopMs: 45 }) },
 });
-const leap = strike({
+export const leap = strike({
   id: 'wolf.leap', name: 'Bote', clip: 'attack2', windupMs: 620, activeMs: 260, recoveryMs: 480, lunge: 230, telegraph: true,
   effect: { kind: 'line', length: 56, width: 46, ...impact({ damage: 1.35, knockback: 280, hitstopMs: 60 }) },
 });

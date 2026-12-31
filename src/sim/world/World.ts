@@ -1,5 +1,5 @@
 import { SPELL_WEAPONS, WEAPON_IDS } from '../../shared/types';
-import type { AttributeId, DocumentSpot, MapDef, NpcSpot, SlotId, SpawnArea, Vec2, WeaponId } from '../../shared/types';
+import type { AttributeId, DocumentSpot, MapDef, NpcSpot, Place, SlotId, SpawnArea, Vec2, WeaponId } from '../../shared/types';
 import type { GameData } from '../../data';
 import type { ActionDef, EffectDef, EnemyDef } from '../../data/schema';
 import { Rng } from '../../shared/rng';
@@ -51,6 +51,8 @@ const FOLLOW_SPEED = 170;
 /** Quem pisa nesta fração do raio aciona a armadilha. */
 const TRAP_TRIGGER = 0.55;
 /** Distância para falar com alguém ou ler algo, e espaço que cada morador ocupa. */
+/** Além disto (bem fora da tela) ninguém age: um mapa grande custa o mesmo que um pequeno. Quem persegue continua acordado. */
+const WAKE_RANGE = 2400;
 const TALK_RANGE = 92, NPC_RADIUS = 18;
 /** O que demora mais do que isto para voltar é lembrado entre um mapa e outro. */
 const REMEMBER_MS = 60000;
@@ -68,6 +70,8 @@ export class World {
   readonly player: Actor;
   readonly controller: PlayerController;
   readonly enemies = new Map<number, EnemyBrain>();
+  /** Os que agem neste passo. */
+  awake: EnemyBrain[] = [];
   readonly projectiles = new Map<number, Projectile>();
   readonly areas = new Map<number, Area>();
   readonly arsenal: Arsenal;
@@ -117,8 +121,8 @@ export class World {
     this.arsenal = new Arsenal(o.data, h, (e) => this.emit(e));
     this.player = this.createPlayer(h.level);
     this.refreshStats();
-    const p = this.player, at = h.pos ?? o.map.portals.find((d) => d.id === h.door)?.exit;
-    if (at && at.x > 0 && at.y > 0 && at.x < o.map.width && at.y < o.map.height && !this.collision.overlaps(at, p.radius)) { p.pos = { ...at }; p.prev = { ...at }; }
+    const p = this.player, at = h.pos ?? o.map.portals.find((d) => d.id === h.door)?.exit ?? o.map.places.find((l) => l.stone && l.id === h.door);
+    if (at && at.x > 0 && at.y > 0 && at.x < o.map.width && at.y < o.map.height && !this.collision.overlaps(at, p.radius)) { p.pos = { x: at.x, y: at.y }; p.prev = { ...p.pos }; }
     p.hp = Math.min(p.maxHp, h.hp ?? p.maxHp);
     this.mana = Math.min(this.maxMana, h.mana ?? this.maxMana);
     this.xp = h.xp; this.kills = h.kills;
@@ -219,10 +223,10 @@ export class World {
   /* ---------- Moradores, papéis, missões e loja ---------- */
 
   /** O que está ao alcance da mão, do mais perto para o mais longe. */
-  get nearby(): { kind: 'npc'; spot: NpcSpot } | { kind: 'document'; spot: DocumentSpot } | null {
+  get nearby(): { kind: 'npc'; spot: NpcSpot } | { kind: 'document'; spot: DocumentSpot } | { kind: 'stone'; spot: Place } | null {
     const p = this.player;
     if (p.state === 'dead') return null;
-    const all = [...this.map.npcs.map((spot) => ({ kind: 'npc' as const, spot })), ...this.map.documents.filter((d) => !this.documents.has(d.id)).map((spot) => ({ kind: 'document' as const, spot }))];
+    const all = [...this.map.npcs.map((spot) => ({ kind: 'npc' as const, spot })), ...this.map.documents.filter((d) => !this.documents.has(d.id)).map((spot) => ({ kind: 'document' as const, spot })), ...this.map.places.filter((l) => l.stone).map((spot) => ({ kind: 'stone' as const, spot }))];
     const near = all.map((o) => ({ o, d: dist(p.pos, o.spot) })).filter((x) => x.d <= TALK_RANGE).sort((a, b) => a.d - b.d)[0];
     return near?.o ?? null;
   }
@@ -285,6 +289,12 @@ export class World {
     const p = this.player;
     if (p.state === 'dead') return;
     for (const l of this.map.places) {
+      // Um marco fica dentro de outros lugares: só importa a primeira vez.
+      if (l.stone) {
+        const key = `${this.map.id}/${l.id}`;
+        if (dist(p.pos, l) <= l.radius && !this.places.has(key)) { this.places.add(key); this.emit({ type: 'place', id: l.id, name: l.name, first: true }); this.quests.onVisit(l.id); }
+        continue;
+      }
       const here = dist(p.pos, l) <= l.radius;
       if (here && this.at !== l.id) {
         const key = `${this.map.id}/${l.id}`, first = !this.places.has(key);
@@ -346,7 +356,8 @@ export class World {
     this.controller.readInput(cmd);
     this.tickStatus(this.player);
     if (this.tickActor(this.player)) this.controller.update(cmd);
-    for (const e of this.enemies.values()) {
+    this.rouse();
+    for (const e of this.awake) {
       this.tickStatus(e.actor);
       if (this.tickActor(e.actor)) e.update();
       if (e.actor.state === 'dead' && e.actor.stateMs > CORPSE_MS) {
@@ -355,13 +366,19 @@ export class World {
       }
     }
     this.moveActor(this.player);
-    for (const e of this.enemies.values()) this.moveActor(e.actor);
+    for (const e of this.awake) this.moveActor(e.actor);
     this.separateEnemies();
     this.updateProjectiles();
     this.updateAreas();
     this.updateDrops();
     this.updateSpawns();
     this.explore();
+  }
+
+  /** Acorda quem está perto ou já se envolveu; os outros esperam parados. */
+  private rouse(): void {
+    const p = this.player.pos;
+    this.awake = [...this.enemies.values()].filter((e) => e.mode !== 'patrol' || e.actor.state === 'dead' || dist(e.actor.pos, p) < WAKE_RANGE);
   }
 
   private rest(): void {
@@ -371,7 +388,24 @@ export class World {
     this.heal((p.maxHp * d.restHealPerSec * (this.has('steadyStep') ? 1 + UNIQUE.steadyStep.rest : 1) * STEP_MS) / 1000);
   }
 
-  /** Renasce no ponto inicial, com o mundo sem ameaças pendentes. */
+  /** O marco descoberto mais próximo; sem nenhum, o começo do mapa. */
+  private haven(from: Vec2): Vec2 {
+    const known = this.map.places.filter((l) => l.stone && this.places.has(`${this.map.id}/${l.id}`)).sort((a, b) => dist(a, from) - dist(b, from))[0];
+    return known ? { x: known.x, y: known.y } : { ...this.map.playerSpawn };
+  }
+
+  /** Viaja até outro marco deste mapa. Só de pé, junto de um marco, e para um já descoberto. */
+  warp(id: string): boolean {
+    const to = this.map.places.find((l) => l.stone && l.id === id), p = this.player;
+    if (!to || this.nearby?.kind !== 'stone' || !this.places.has(`${this.map.id}/${id}`)) return false;
+    const from = { ...p.pos };
+    p.pos = { x: to.x, y: to.y }; p.prev = { ...p.pos }; p.knock = { x: 0, y: 0 };
+    for (const e of this.enemies.values()) e.forget();
+    this.emit({ type: 'warp', from, to: { ...p.pos } });
+    return true;
+  }
+
+  /** Renasce no marco mais próximo, com o mundo sem ameaças pendentes. */
   respawnPlayer(): void {
     const p = this.player;
     if (p.state !== 'dead') return;
@@ -379,7 +413,8 @@ export class World {
     for (const id of [...this.areas.keys()]) this.endArea(id);
     this.shield = null; this.masterMs = 0;
     for (const id of [...this.buffs.keys()]) this.endBuff(id);
-    Object.assign(p, { ...this.createPlayer(p.level), id: p.id });
+    const at = this.haven(p.pos);
+    Object.assign(p, { ...this.createPlayer(p.level), id: p.id, pos: at, prev: { ...at } });
     this.refreshStats();
     p.hp = p.maxHp;
     this.mana = this.maxMana;
@@ -521,7 +556,7 @@ export class World {
 
   private targetsOf(a: Actor): Actor[] {
     if (a.kind === 'enemy') return this.player.state === 'dead' ? [] : [this.player];
-    return [...this.enemies.values()].map((e) => e.actor).filter((e) => e.state !== 'dead');
+    return this.awake.map((e) => e.actor).filter((e) => e.state !== 'dead');
   }
 
   /** Golpe que encosta em pedra, árvore ou barril: só efeito, sem gastar o golpe. */
@@ -897,7 +932,7 @@ export class World {
   }
 
   private separateEnemies(): void {
-    const list = [...this.enemies.values()].map((e) => e.actor).filter((a) => a.state !== 'dead');
+    const list = this.awake.map((e) => e.actor).filter((a) => a.state !== 'dead');
     const p = this.player;
     const apart = (a: Actor, b: Actor, spacing: number, share: number) => {
       const d = dist(a.pos, b.pos), min = (a.radius + b.radius) * spacing;
@@ -1120,6 +1155,7 @@ export class World {
     const home = area ?? { id: '', enemyId: def.id, x: pos.x, y: pos.y, radius: 100, maxAlive: 0, respawnMs: 0 };
     const brain = new EnemyBrain(this, actor, def, home, summoner);
     this.enemies.set(actor.id, brain);
+    this.awake.push(brain);
     this.emit({ type: 'spawn', actorId: actor.id });
     return brain;
   }

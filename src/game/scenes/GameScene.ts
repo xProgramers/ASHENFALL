@@ -4,6 +4,7 @@ import { WEAPON_IDS } from '../../shared/types';
 import { proficiencyToNext } from '../../sim/progression/levels';
 import { clamp, lerp } from '../../shared/math';
 import { STEP_MS, World } from '../../sim/world/World';
+import type { EnemyBrain } from '../../sim/ai/EnemyBrain';
 import type { SimEvent } from '../../sim/types';
 import { RARITY_COLOR } from '../../shared/rarity';
 import { POTIONS, STACKS } from '../../data/items/bases';
@@ -20,8 +21,8 @@ import { Sfx } from '../effects/Sfx';
 import { InputController } from '../input/InputController';
 import { ActorView } from '../views/ActorView';
 import { parseMap } from '../world/loadMap';
-import { WorldView } from '../world/WorldView';
-import { heroId, mapKey } from './PreloadScene';
+import { mapKey, WorldView } from '../world/WorldView';
+import { heroId, indexKey } from './PreloadScene';
 import { PeopleView } from '../views/PeopleView';
 import { documentView, journalView, mapViews, questView, talkView } from '../worldViews';
 import { PERKS, WEAPON_MASTER } from '../../data/balance/ascension';
@@ -29,7 +30,7 @@ import { QUESTS } from '../../data/world/quests';
 import { DOCUMENTS } from '../../data/world/documents';
 import { isMap } from '../../data/world/maps';
 import { NPCS } from '../../data/world/npcs';
-import type { MapDef } from '../../shared/types';
+import type { MapIndex } from '../../shared/types';
 
 /** Após uma pausa longa (janela minimizada), o tempo perdido é descartado, não simulado de uma vez. */
 const MAX_FRAME_MS = 100;
@@ -38,6 +39,8 @@ const SLOT_KEYS = ['Q', 'E', 'R', 'F'] as const;
 
 /** Mais longe do que isto, a barra do chefe some da tela. */
 const BOSS_BAR_RANGE = 950;
+/** Um pouco além do que a tela mostra: só ali os inimigos têm desenho. */
+const SIGHT = { x: 1500, y: 950 } as const;
 const HEAVY = new Set(['smash', 'ironSpin', 'breaker', 'spearWheel']);
 
 export class GameScene extends Phaser.Scene {
@@ -50,9 +53,9 @@ export class GameScene extends Phaser.Scene {
   private drops!: DropsView;
   private people!: PeopleView;
   private leaving = false;
-  private readonly mapDefs = new Map<string, MapDef>();
   private keeper: AutoSave | null = null;
   private readonly actors = new Map<number, ActorView>();
+  private inSight: EnemyBrain[] = [];
   private accumulator = 0;
   private sinceHud = 0;
   private stepDust = 0;
@@ -69,7 +72,7 @@ export class GameScene extends Phaser.Scene {
     const { character, session } = useUi.getState(), classId = character?.classId ?? 'warrior';
     const hero = session?.hero ?? newHero(CLASS_WEAPON[classId], classId);
     const raw: unknown = this.cache.json.get(mapKey(hero.map));
-    this.sim = new World({ map: this.mapDef(hero.map), data: createGameData(), seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, hero });
+    this.sim = new World({ map: parseMap(raw), data: createGameData(), seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, hero });
     this.view = new WorldView(this, raw, hero.map, this.sim.map.ambience);
     this.people = new PeopleView(this, this.sim);
     this.drops = new DropsView(this, this.sim);
@@ -92,7 +95,7 @@ export class GameScene extends Phaser.Scene {
     this.controls.onMetrics = () => useUi.setState({ devPanel: !useUi.getState().devPanel });
 
     this.addActor(this.sim.player.id);
-    for (const id of this.sim.enemies.keys()) this.addActor(id);
+    this.watch();
     this.sim.drainEvents();
 
     this.cam = { ...this.sim.player.pos };
@@ -154,10 +157,11 @@ export class GameScene extends Phaser.Scene {
         this.sim.step(this.controls.consume(this.aim()));
         for (const e of this.sim.drainEvents()) this.onEvent(e);
       }
+      this.watch();
       const alpha = this.accumulator / STEP_MS;
       for (const v of this.actors.values()) v.update(alpha, dt);
       this.drops.update(alpha, dt);
-      this.fx.update(alpha, dt, this.sim.enemies.values(), this.sim.controller.targeting.current, this.sim.shield ? this.sim.player : null, this.sim.player);
+      this.fx.update(alpha, dt, this.inSight, this.sim.controller.targeting.current, this.sim.shield ? this.sim.player : null, this.sim.player);
       this.footsteps(dt);
       this.placeCamera(dt);
     }
@@ -181,11 +185,19 @@ export class GameScene extends Phaser.Scene {
     this.actors.set(id, new ActorView(this, a, getManifest(this, a.kind === 'player' ? heroId() : a.sprite), () => this.sim.controller.targeting.current === a, () => this.sim.arsenal.current, this.fx, this.sim.enemies.get(id)?.def ?? null));
   }
 
+  /** Cria o desenho de quem chega perto e desfaz o de quem ficou para trás. */
+  private watch(): void {
+    const p = this.sim.player.pos;
+    this.inSight = this.sim.awake.filter(({ actor: a }) => Math.abs(a.pos.x - p.x) < SIGHT.x && Math.abs(a.pos.y - p.y) < SIGHT.y && this.sim.enemies.has(a.id));
+    const near = new Set<number>([this.sim.player.id]);
+    for (const e of this.inSight) { near.add(e.actor.id); this.addActor(e.actor.id); }
+    for (const [id, v] of this.actors) if (!near.has(id)) { v.destroy(); this.actors.delete(id); }
+  }
+
   private onEvent(e: SimEvent): void {
     const sim = this.sim, settings = useUi.getState().settings;
     const actor = (id: number) => (id === sim.player.id ? sim.player : sim.enemies.get(id)?.actor);
     switch (e.type) {
-      case 'spawn': this.addActor(e.actorId); break;
       case 'despawn': this.actors.get(e.actorId)?.destroy(); this.actors.delete(e.actorId); break;
       case 'actionActive': {
         const a = actor(e.actorId);
@@ -297,7 +309,7 @@ export class GameScene extends Phaser.Scene {
       }
       case 'summon': this.fx.blink(e.pos, e.pos); this.sfx.play('blink'); break;
       case 'crash': this.fx.propHit(e.pos, 0); this.fx.text(e.pos, 'Atordoado', '#9fe3ff', true); this.shake(0.6); this.sfx.play('impact'); break;
-      case 'place': if (e.first) { this.keeper?.mark(); useUi.getState().notify(e.name, 'Lugar descoberto. Aperte M para ver no mapa.'); this.sfx.play('pickup'); } break;
+      case 'place': if (e.first) { this.keeper?.mark(); useUi.getState().notify(e.name, sim.map.places.some((l) => l.stone && l.id === e.id) ? 'Marco aceso. Aperte G junto dele para viajar entre os marcos que você já acendeu.' : 'Lugar descoberto. Aperte M para ver no mapa.'); this.sfx.play('pickup'); } break;
       case 'portal': this.travel(e.to, e.door); break;
       case 'quest': {
         this.keeper?.mark();
@@ -307,19 +319,14 @@ export class GameScene extends Phaser.Scene {
         else if (e.change === 'ready') { useUi.getState().notify(q.title, `Objetivos cumpridos. Volte a falar com ${NPCS[q.receiver ?? q.giver]?.name ?? 'quem pediu'}.`); this.sfx.play('levelUp'); }
         break;
       }
-      case 'blockStart': case 'xp': break;
+      case 'warp': this.fx.blink(e.from, e.to); this.cam = { ...e.to }; this.cameras.main.fadeIn(260, 12, 16, 14); this.keeper?.mark(); this.sfx.play('blink'); break;
+      case 'spawn': case 'blockStart': case 'xp': break;
     }
   }
 
-  private mapDef(id: string): MapDef {
-    const known = this.mapDefs.get(id);
-    if (known) return known;
-    const def = parseMap(this.cache.json.get(mapKey(id)));
-    this.mapDefs.set(id, def);
-    return def;
-  }
+  private index(id: string): MapIndex { return this.cache.json.get(indexKey(id)) as MapIndex; }
 
-  /** Atravessa uma passagem: salva já do outro lado e recomeça a cena no outro mapa. */
+  /** Sai deste mapa, por uma passagem ou por um marco: salva já do outro lado e carrega só o mapa de lá. */
   private travel(to: string, door: string): void {
     if (this.leaving || !isMap(to)) return;
     this.leaving = true;
@@ -327,16 +334,17 @@ export class GameScene extends Phaser.Scene {
     useUi.setState({ session: this.keeper?.travel(hero) ?? (session && { ...session, hero }), panel: null });
     const cam = this.cameras.main;
     cam.fadeOut(260, 12, 16, 14);
-    this.time.delayedCall(280, () => this.scene.restart());
+    this.time.delayedCall(280, () => { useUi.setState({ screen: 'loading', loadingProgress: 0 }); this.scene.start('map'); });
   }
 
-  /** Tecla G: fala com quem está perto ou lê o papel do chão. */
+  /** Tecla G: fala com quem está perto, lê o papel do chão ou usa o marco. */
   private interact(): void {
     const s = useUi.getState();
     if (s.panel === 'talk' || s.panel === 'document') { s.setPanel(null); return; }
     const near = this.sim.nearby;
     if (s.paused || s.dead || s.panel || this.leaving || !near) return;
     if (near.kind === 'npc') { this.sim.quests.onTalk(near.spot.id); this.talkingTo = near.spot.id; this.refreshViews(); s.setPanel('talk'); }
+    else if (near.kind === 'stone') { this.refreshViews(); s.setPanel('map'); }
     else { this.sim.read(near.spot.id); this.keeper?.mark(); useUi.setState({ document: documentView(near.spot.id) }); s.setPanel('document'); }
     for (const e of this.sim.drainEvents()) this.onEvent(e);
     this.sfx.play('pickup');
@@ -355,6 +363,13 @@ export class GameScene extends Phaser.Scene {
       case 'dismantle': { let coins = 0; for (const uid of r.uids) coins += w.inventory.dismantle(uid); this.sfx.play(coins > 0 ? 'coin' : 'denied'); break; }
       case 'spend': w.spend(r.attribute, r.points); break;
       case 'resetPoints': w.resetPoints(); break;
+      case 'warp': {
+        const known = isMap(r.map) && this.index(r.map).places.some((l) => l.stone && l.id === r.stone) && w.places.has(`${r.map}/${r.stone}`);
+        if (!known || w.nearby?.kind !== 'stone') break;
+        useUi.getState().setPanel(null);
+        if (r.map === w.map.id) w.warp(r.stone); else this.travel(r.map, r.stone);
+        break;
+      }
       case 'accept': w.quests.accept(r.quest); break;
       case 'finish': {
         const done = w.finishQuest(r.quest);
@@ -370,7 +385,7 @@ export class GameScene extends Phaser.Scene {
 
   private lastSave(): void { this.keeper?.flush(); this.keeper = null; }
 
-  private refreshViews(): void { useUi.setState({ arsenal: this.arsenalView(), heroView: buildHeroView(this.sim), journal: journalView(this.sim), maps: mapViews(this.sim, (id) => this.mapDef(id)), talk: this.talkingTo ? talkView(this.sim, this.talkingTo) : null }); }
+  private refreshViews(): void { useUi.setState({ arsenal: this.arsenalView(), heroView: buildHeroView(this.sim), journal: journalView(this.sim), maps: mapViews(this.sim, (id) => this.index(id)), talk: this.talkingTo ? talkView(this.sim, this.talkingTo) : null }); }
 
   private footsteps(dt: number): void {
     const p = this.sim.player;
@@ -428,14 +443,14 @@ export class GameScene extends Phaser.Scene {
 
   /** Chefe em luta primeiro; senão, o elite mais ferido. */
   private bossBar(): HudState['boss'] {
-    const all = [...this.sim.enemies.values()].filter((e) => e.def.rank !== 'normal' && e.summoner === null && e.fighting && e.actor.state !== 'dead' && Phaser.Math.Distance.BetweenPoints(e.actor.pos, this.sim.player.pos) < BOSS_BAR_RANGE);
+    const all = this.sim.awake.filter((e) => e.def.rank !== 'normal' && e.summoner === null && e.fighting && e.actor.state !== 'dead' && Phaser.Math.Distance.BetweenPoints(e.actor.pos, this.sim.player.pos) < BOSS_BAR_RANGE);
     const e = all.find((x) => x.def.rank === 'boss') ?? all.sort((a, b) => a.actor.hp / a.actor.maxHp - b.actor.hp / b.actor.maxHp)[0];
     return e ? { name: e.def.name, level: e.actor.level, hp: Math.ceil(e.actor.hp), maxHp: Math.round(e.actor.maxHp), marks: (e.def.phases ?? []).map((p) => p.below), elite: e.def.rank === 'elite' } : null;
   }
 
   private focusText(): string | null {
     const n = this.sim.nearby;
-    return n ? (n.kind === 'npc' ? `Falar com ${NPCS[n.spot.id]?.name ?? 'morador'}` : `Ler: ${DOCUMENTS[n.spot.id]?.title ?? 'papel'}`) : null;
+    return n ? (n.kind === 'npc' ? `Falar com ${NPCS[n.spot.id]?.name ?? 'morador'}` : n.kind === 'stone' ? 'Viajar pelos marcos' : `Ler: ${DOCUMENTS[n.spot.id]?.title ?? 'papel'}`) : null;
   }
 
   /** Retrato das armas para a tela de habilidades. */

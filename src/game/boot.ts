@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { useUi } from '../ui/store';
 import { GameScene } from './scenes/GameScene';
+import { MapScene } from './scenes/MapScene';
 import { PreloadScene } from './scenes/PreloadScene';
 
 /** Liga o ciclo de vida do Phaser às telas: existe um jogo só entre "loading" e a volta ao título. */
@@ -13,7 +14,7 @@ export function bootGame(parent: HTMLElement): void {
       render: { powerPreference: 'high-performance', roundPixels: false },
       audio: { noAudio: true },
       input: { keyboard: false },
-      scene: [PreloadScene, GameScene],
+      scene: [PreloadScene, MapScene, GameScene],
     });
     if (import.meta.env.DEV || new URLSearchParams(location.search).has('teste')) Object.assign(window, { __game: game });
   };

@@ -2,12 +2,12 @@ import type { EnemyDef } from '../schema';
 import { boneLoot, drownedLoot, eliteLoot } from '../loot';
 import { impact, strike, summon } from './base';
 
-const claw = strike({
+export const claw = strike({
   id: 'drowned.claw', name: 'Garras frias', clip: 'dagger1', windupMs: 540, activeMs: 140, recoveryMs: 480, lunge: 40,
   effect: { kind: 'arc', range: 80, angleDeg: 110, ...impact({ damage: 1.05, knockback: 160, hitstopMs: 50 }) },
 });
 /** Agarra: quem não sai da frente fica pesado de lama. */
-const grab = strike({
+export const grab = strike({
   id: 'drowned.grab', name: 'Abraço do charco', clip: 'dagger2', windupMs: 780, activeMs: 200, recoveryMs: 640, lunge: 130, telegraph: true,
   effect: { kind: 'line', length: 74, width: 56, slow: { scale: 0.5, ms: 1800 }, ...impact({ damage: 1.4, knockback: 60, hitstopMs: 65 }) },
 });
@@ -34,15 +34,15 @@ export const ferryman: EnemyDef = {
   ],
 };
 
-const slash = strike({
+export const slash = strike({
   id: 'bone.slash', name: 'Corte seco', clip: 'attack1', windupMs: 440, activeMs: 150, recoveryMs: 420, strikes: 2, lunge: 36,
   effect: { kind: 'arc', range: 86, angleDeg: 100, ...impact({ damage: 0.7, knockback: 130, staggerMs: 200, hitstopMs: 45 }) },
 });
-const cleave = strike({
+export const cleave = strike({
   id: 'bone.cleave', name: 'Meia-lua', clip: 'attack2', windupMs: 700, activeMs: 160, recoveryMs: 560, lunge: 40, telegraph: true,
   effect: { kind: 'arc', range: 104, angleDeg: 200, ...impact({ damage: 1.3, knockback: 280, hitstopMs: 60 }) },
 });
-const lunge = strike({
+export const lunge = strike({
   id: 'bone.lunge', name: 'Estocada', clip: 'thrust', windupMs: 580, activeMs: 150, recoveryMs: 480, lunge: 120, telegraph: true,
   effect: { kind: 'line', length: 96, width: 34, ...impact({ damage: 1.25, knockback: 240, hitstopMs: 60 }) },
 });

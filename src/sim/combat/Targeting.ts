@@ -63,7 +63,7 @@ export class Targeting {
 
   private visible(range: number): Actor[] {
     const p = this.w.player;
-    return [...this.w.enemies.values()].map((e) => e.actor)
+    return this.w.awake.map((e) => e.actor)
       .filter((a) => a.state !== 'dead' && dist(a.pos, p.pos) <= range && this.w.collision.lineOfSight(p.pos, a.pos));
   }
 

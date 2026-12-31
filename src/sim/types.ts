@@ -113,6 +113,8 @@ export type SimEvent =
   | { type: 'buff'; id: string; on: boolean }
   | { type: 'ascend'; ascension: number }
   | { type: 'blink'; actorId: number; from: Vec2; to: Vec2 }
+  /** Viagem entre marcos do mesmo mapa. */
+  | { type: 'warp'; from: Vec2; to: Vec2 }
   | { type: 'shield'; on: boolean }
   | { type: 'weapon'; weapon: WeaponId }
   | { type: 'proficiency'; weapon: WeaponId; level: number; unlocked: string[] }

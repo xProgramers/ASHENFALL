@@ -222,7 +222,7 @@ export class EnemyBrain {
   private mayAttack(): boolean {
     if (this.def.rank !== 'normal') return true;
     let n = 0;
-    for (const e of this.w.enemies.values()) if (e.actor.action && e.melee === this.melee && e.def.rank === 'normal') n++;
+    for (const e of this.w.awake) if (e.actor.action && e.melee === this.melee && e.def.rank === 'normal') n++;
     return n < (this.melee ? MAX_ATTACKERS : MAX_SHOOTERS);
   }
 

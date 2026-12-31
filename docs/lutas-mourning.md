@@ -4,6 +4,70 @@ Gerado por `npm run balance`. Um jogador automático do mesmo nível, com peças
 
 | Inimigo | Nível | Arma | Segundos | Vitórias | Vida perdida | Poções |
 | --- | --- | --- | --- | --- | --- | --- |
+| Sapo inchado | 26 | Espada | 3,9 | 100% | 15% | 0,0 |
+| Sapo inchado | 26 | Adagas | 4,3 | 100% | 17% | 0,0 |
+| Sapo inchado | 26 | Martelo | 3,0 | 100% | 8% | 0,0 |
+| Sapo inchado | 26 | Lança | 5,5 | 100% | 19% | 0,0 |
+| Sapo inchado | 26 | Arco | 3,2 | 100% | 2% | 0,0 |
+| Sapo inchado | 26 | Besta | 3,6 | 100% | 21% | 0,0 |
+| Sapo inchado | 26 | Cajado | 3,2 | 100% | 5% | 0,0 |
+| Sapo inchado | 26 | Livro mágico | 2,8 | 100% | 12% | 0,0 |
+| Afogado colosso | 28 | Espada | 5,0 | 100% | 48% | 0,1 |
+| Afogado colosso | 28 | Adagas | 4,8 | 100% | 70% | 0,5 |
+| Afogado colosso | 28 | Martelo | 3,9 | 100% | 83% | 0,6 |
+| Afogado colosso | 28 | Lança | 4,9 | 100% | 50% | 0,0 |
+| Afogado colosso | 28 | Arco | 4,1 | 100% | 58% | 0,2 |
+| Afogado colosso | 28 | Besta | 4,2 | 100% | 40% | 0,0 |
+| Afogado colosso | 28 | Cajado | 3,9 | 100% | 39% | 0,1 |
+| Afogado colosso | 28 | Livro mágico | 3,3 | 100% | 40% | 0,1 |
+| A Fiandeira Pálida | 28 | Espada | 16,4 | 100% | 23% | 0,0 |
+| A Fiandeira Pálida | 28 | Adagas | 16,4 | 100% | 41% | 0,2 |
+| A Fiandeira Pálida | 28 | Martelo | 14,6 | 100% | 33% | 0,0 |
+| A Fiandeira Pálida | 28 | Lança | 20,3 | 100% | 57% | 0,4 |
+| A Fiandeira Pálida | 28 | Arco | 16,9 | 100% | 42% | 0,2 |
+| A Fiandeira Pálida | 28 | Besta | 15,2 | 100% | 32% | 0,2 |
+| A Fiandeira Pálida | 28 | Cajado | 15,9 | 100% | 38% | 0,2 |
+| A Fiandeira Pálida | 28 | Livro mágico | 14,0 | 100% | 41% | 0,1 |
+| Ossada saqueadora | 31 | Espada | 3,6 | 100% | 28% | 0,0 |
+| Ossada saqueadora | 31 | Adagas | 3,9 | 100% | 31% | 0,1 |
+| Ossada saqueadora | 31 | Martelo | 3,0 | 100% | 27% | 0,1 |
+| Ossada saqueadora | 31 | Lança | 3,7 | 100% | 22% | 0,0 |
+| Ossada saqueadora | 31 | Arco | 2,8 | 100% | 19% | 0,0 |
+| Ossada saqueadora | 31 | Besta | 3,1 | 100% | 12% | 0,0 |
+| Ossada saqueadora | 31 | Cajado | 2,5 | 100% | 6% | 0,0 |
+| Ossada saqueadora | 31 | Livro mágico | 2,1 | 100% | 1% | 0,0 |
+| O Sineiro | 33 | Espada | 19,9 | 100% | 42% | 0,0 |
+| O Sineiro | 33 | Adagas | 21,2 | 100% | 37% | 0,1 |
+| O Sineiro | 33 | Martelo | 14,9 | 100% | 31% | 0,0 |
+| O Sineiro | 33 | Lança | 23,3 | 100% | 41% | 0,1 |
+| O Sineiro | 33 | Arco | 18,6 | 100% | 32% | 0,1 |
+| O Sineiro | 33 | Besta | 18,6 | 100% | 31% | 0,0 |
+| O Sineiro | 33 | Cajado | 15,4 | 100% | 19% | 0,0 |
+| O Sineiro | 33 | Livro mágico | 12,0 | 100% | 17% | 0,1 |
+| Aranha negra | 34 | Espada | 3,4 | 100% | 37% | 0,3 |
+| Aranha negra | 34 | Adagas | 3,7 | 100% | 50% | 0,6 |
+| Aranha negra | 34 | Martelo | 2,8 | 100% | 50% | 0,4 |
+| Aranha negra | 34 | Lança | 3,6 | 100% | 33% | 0,0 |
+| Aranha negra | 34 | Arco | 2,7 | 100% | 3% | 0,0 |
+| Aranha negra | 34 | Besta | 2,9 | 100% | 3% | 0,0 |
+| Aranha negra | 34 | Cajado | 2,8 | 100% | 3% | 0,0 |
+| Aranha negra | 34 | Livro mágico | 2,5 | 100% | 0% | 0,0 |
+| A Noiva do Charco | 37 | Espada | 17,9 | 100% | 18% | 0,0 |
+| A Noiva do Charco | 37 | Adagas | 17,9 | 100% | 31% | 0,0 |
+| A Noiva do Charco | 37 | Martelo | 16,8 | 100% | 29% | 0,0 |
+| A Noiva do Charco | 37 | Lança | 20,1 | 100% | 30% | 0,0 |
+| A Noiva do Charco | 37 | Arco | 15,6 | 100% | 35% | 0,1 |
+| A Noiva do Charco | 37 | Besta | 16,7 | 100% | 41% | 0,1 |
+| A Noiva do Charco | 37 | Cajado | 14,5 | 100% | 33% | 0,0 |
+| A Noiva do Charco | 37 | Livro mágico | 12,3 | 100% | 31% | 0,0 |
+| O Coveiro sem Rosto | 38 | Espada | 20,3 | 100% | 37% | 0,2 |
+| O Coveiro sem Rosto | 38 | Adagas | 22,7 | 100% | 67% | 0,8 |
+| O Coveiro sem Rosto | 38 | Martelo | 18,7 | 100% | 46% | 0,3 |
+| O Coveiro sem Rosto | 38 | Lança | 23,5 | 100% | 54% | 0,3 |
+| O Coveiro sem Rosto | 38 | Arco | 23,2 | 100% | 51% | 0,2 |
+| O Coveiro sem Rosto | 38 | Besta | 20,3 | 100% | 51% | 0,3 |
+| O Coveiro sem Rosto | 38 | Cajado | 17,2 | 100% | 44% | 0,1 |
+| O Coveiro sem Rosto | 38 | Livro mágico | 16,1 | 100% | 47% | 0,2 |
 | Sapo bexiguento | 22 | Espada | 4,1 | 100% | 22% | 0,0 |
 | Sapo bexiguento | 22 | Adagas | 4,0 | 100% | 29% | 0,0 |
 | Sapo bexiguento | 22 | Martelo | 3,4 | 100% | 23% | 0,0 |
