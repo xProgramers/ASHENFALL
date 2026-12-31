@@ -78,5 +78,3 @@
 .mochila .bolsa.recebe .grade { box-shadow: 0 0 0 calc(var(--px) * 1.5) var(--brasa); }
 .mochila .solta { position: fixed; left: 0; top: 0; z-index: 9; pointer-events: none; }
 .mochila .solta .casa { translate: -50% -50%; filter: drop-shadow(0 6px 5px rgb(0 0 0 / 0.5)); }
-/* A cor da raridade na lâmina da casa: o valor padrão do tema, mais específico, a apagava. */
-#ui .mochila .casa.uncommon { --raridade: #93d16c; } #ui .mochila .casa.rare { --raridade: #74b8f5; } #ui .mochila .casa.epic { --raridade: #cf95f3; } #ui .mochila .casa.legendary { --raridade: #f6b04c; }

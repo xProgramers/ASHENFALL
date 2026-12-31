@@ -110,7 +110,7 @@
 #ui .casa > b { position: absolute; right: calc(var(--px) * -1); top: calc(var(--px) * -1); font: 700 var(--t-miudo)/1 var(--texto); padding: 0.1rem 0.15rem; text-shadow: 0 0 2px #14100f, 0 0 2px #14100f, 0 1px 2px #14100f, 0 0 4px #14100f; }
 #ui .casa > b.custo { right: auto; left: 0; color: var(--mana-texto); }
 /* A raridade pinta uma lâmina na base da casa e põe a joia, que muda de forma. */
-#ui .casa.item { --raridade: #d3dad0; background: linear-gradient(to top, color-mix(in srgb, var(--raridade) 60%, transparent), transparent 70%) padding-box; border-image-slice: 6; background-color: #211a1d; }
+#ui .casa.item { background: linear-gradient(to top, color-mix(in srgb, var(--raridade, #d3dad0) 60%, transparent), transparent 70%) padding-box; border-image-slice: 6; background-color: #211a1d; }
 #ui .casa.item > .joia { position: absolute; left: calc(var(--px) * 1); bottom: calc(var(--px) * 1); }
 #ui .casa.item > .miudo { position: absolute; right: calc(var(--px) * -1); bottom: calc(var(--px) * -1); }
 
