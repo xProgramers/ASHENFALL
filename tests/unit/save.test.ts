@@ -109,7 +109,7 @@ describe('formato', () => {
   });
 
   it('0.8 para 0.9: ganha os pontos do mapa, vazios, e guarda os que o jogador marcar', () => {
-    const f = file(), { markers: _m, guide: _g, ...old } = f.hero;
+    const f = file(), old = { ...f.hero, markers: undefined, guide: undefined };
     expect(parseSave(JSON.stringify({ ...f, format: 4, hero: old })).hero).toMatchObject({ markers: [], guide: null });
     const marked = { ...f.hero, markers: [{ id: 1, map: 'mourning-01', x: 10, y: 20, kind: 'treasure' as const, name: 'Baú' }], guide: { map: 'mourning-01', x: 10, y: 20, name: 'Baú', marker: 1 } };
     expect(parseSave(writeSave({ ...f, hero: marked })).hero).toMatchObject({ markers: marked.markers, guide: marked.guide });
