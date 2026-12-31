@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { CharacterManifest, ClipMeta, Dir8, Gender, WeaponId } from '../shared/types';
+import type { CharacterManifest, ClassId, ClipId, ClipMeta, Dir8, Gender, WeaponLook } from '../shared/types';
 import { DIRS } from '../shared/types';
 import { Icon } from './icons';
 import { useReducedMotion } from './useReducedMotion';
@@ -7,7 +7,7 @@ import { useReducedMotion } from './useReducedMotion';
 interface Rect { x: number; y: number; w: number; h: number }
 interface AtlasFrame { frame: Rect; rotated?: boolean; spriteSourceSize?: Rect }
 interface Layer { image: HTMLImageElement; frames: Record<string, AtlasFrame> }
-interface Hero { manifest: CharacterManifest; idle: ClipMeta; layers: Layer[]; weapons: Partial<Record<WeaponId, Layer>> }
+interface Hero { manifest: CharacterManifest; idle: ClipMeta; layers: Layer[]; weapons: Partial<Record<WeaponLook, Layer>> }
 
 const FOLDER = 'assets/characters/';
 const resolve = (path: string) => (path.startsWith(FOLDER) ? path : FOLDER + path.replace(/^\.?\//, ''));
@@ -33,7 +33,7 @@ async function loadHero(gender: Gender): Promise<Hero> {
   layers.push(await loadLayer(manifest.body));
   // A arma é um extra: se faltar, o corpo ainda aparece.
   const weapons: Hero['weapons'] = {};
-  await Promise.all(Object.entries(manifest.weapons ?? {}).map(([id, l]) => loadLayer(l).then((layer) => { weapons[id as WeaponId] = layer; }, () => undefined)));
+  await Promise.all(Object.entries(manifest.weapons ?? {}).map(([id, l]) => loadLayer(l).then((layer) => { weapons[id as WeaponLook] = layer; }, () => undefined)));
   return { manifest, idle, layers, weapons };
 }
 
@@ -43,10 +43,10 @@ const facing: Record<Dir8, string> = {
   N: 'de costas', NE: 'de costas, virado para a direita', E: 'de lado, para a direita', SE: 'de frente, virado para a direita',
 };
 
-function drawHero(ctx: CanvasRenderingContext2D, hero: Hero, weapon: WeaponId, dir: Dir8, index: number): void {
+function drawHero(ctx: CanvasRenderingContext2D, hero: Hero, weapon: WeaponLook, clip: ClipId, dir: Dir8, index: number): void {
   const size = hero.manifest.frameSize;
   const source = mirrored[dir] ?? dir;
-  const name = `idle/${source}/${String(index).padStart(2, '0')}`;
+  const name = `${clip}/${source}/${String(index).padStart(2, '0')}`;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, size, size);
   if (source !== dir) ctx.setTransform(-1, 0, 0, 1, size, 0);
@@ -68,9 +68,17 @@ function drawHero(ctx: CanvasRenderingContext2D, hero: Hero, weapon: WeaponId, d
   }
 }
 
-export function HeroPreview({ gender, weapon }: { gender: Gender; weapon: WeaponId }) {
+/** Arma e golpe de demonstração de cada classe. */
+const SHOW: Record<ClassId, { look: WeaponLook; clip: ClipId }> = {
+  warrior: { look: 'sword', clip: 'attack1' }, rogue: { look: 'dagger', clip: 'attack2' }, archer: { look: 'bow', clip: 'shoot' }, mage: { look: 'staff', clip: 'staff2' },
+};
+const STRIKE_FRAME_MS = 48;
+/** De três quartos: de frente, o arco e o cajado ficam finos demais para se ver. */
+const START = DIRS.indexOf('SE');
+
+export function HeroPreview({ gender, classId }: { gender: Gender; classId: ClassId }) {
   const [heroes, setHeroes] = useState<Partial<Record<Gender, Hero | 'missing'>>>({});
-  const [turn, setTurn] = useState(0);
+  const [turn, setTurn] = useState(START);
   const canvas = useRef<HTMLCanvasElement>(null);
   const still = useReducedMotion();
   const loaded = heroes[gender];
@@ -85,15 +93,25 @@ export function HeroPreview({ gender, weapon }: { gender: Gender; weapon: Weapon
     return () => { alive = false; };
   }, [gender, loaded]);
 
+  const shownClass = useRef(classId);
   useEffect(() => {
     const ctx = canvas.current?.getContext('2d');
     if (!ctx || !hero) return;
-    drawHero(ctx, hero, weapon, dir, 0);
+    const { look, clip } = SHOW[classId], attack = hero.manifest.clips[clip];
+    // Escolher outra classe saca a arma e dá um golpe; girar ou trocar o gênero, não.
+    let strike = !still && attack && shownClass.current !== classId ? attack.frames : 0;
+    shownClass.current = classId;
+    drawHero(ctx, hero, look, 'idle', dir, 0);
     if (still || hero.idle.frames < 2) return;
-    let i = 0;
-    const timer = setInterval(() => drawHero(ctx, hero, weapon, dir, (i = (i + 1) % hero.idle.frames)), 1000 / hero.idle.fps);
-    return () => clearInterval(timer);
-  }, [hero, weapon, dir, still]);
+    let i = 0, timer = 0;
+    const next = () => {
+      if (strike > 0 && attack) { drawHero(ctx, hero, look, clip, dir, attack.frames - strike--); timer = window.setTimeout(next, STRIKE_FRAME_MS); return; }
+      drawHero(ctx, hero, look, 'idle', dir, (i = (i + 1) % hero.idle.frames));
+      timer = window.setTimeout(next, 1000 / hero.idle.fps);
+    };
+    timer = window.setTimeout(next, strike ? 180 : 1000 / hero.idle.fps);
+    return () => clearTimeout(timer);
+  }, [hero, classId, dir, still]);
 
   const rotate = (step: number) => setTurn((t) => (t + step + DIRS.length) % DIRS.length);
 

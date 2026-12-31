@@ -1,0 +1,128 @@
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { SaveService } from '../../src/services/save';
+import type { SaveBackend } from '../../src/services/save/backend';
+import { FORMAT, migrate, NewerSaveError, parseSave, writeSave, type SaveFile } from '../../src/services/save/format';
+import { newHero } from '../../src/sim/progression/hero';
+
+interface Files { list(d: string): string[]; read(d: string, id: string): string[]; write(d: string, id: string, t: string): void; remove(d: string, id: string): void }
+const files = createRequire(import.meta.url)('../../electron/saves.cjs') as Files;
+
+// Cada teste usa uma pasta temporária nova; o sistema operacional cuida de limpá-las.
+let dir = '';
+beforeEach(() => { dir = join(mkdtempSync(join(tmpdir(), 'ashenfall-teste-')), 'personagens'); });
+
+const ID = 'aaaa1111-teste';
+const file = (over: Partial<SaveFile> = {}): SaveFile => ({ app: 'ashenfall', format: 1, id: ID, createdAt: 1, savedAt: 2, playMs: 3, character: { name: 'Íris do Vale', gender: 'female', classId: 'rogue' }, hero: newHero('sword', 'rogue'), ...over });
+const backend = (): SaveBackend => ({
+  list: async () => files.list(dir), read: async (id) => files.read(dir, id), write: async (id, t) => files.write(dir, id, t), remove: async (id) => files.remove(dir, id), writeNow: (id, t) => files.write(dir, id, t),
+});
+const current = () => join(dir, `${ID}.json`);
+
+describe('arquivos de personagem', () => {
+  it('guarda a atual e as quatro anteriores, da mais nova para a mais velha', () => {
+    expect(files.list(dir)).toEqual([]);
+    expect(files.read(dir, ID)).toEqual([]);
+    for (let i = 1; i <= 8; i++) files.write(dir, ID, `v${i}`);
+    expect(files.read(dir, ID)).toEqual(['v8', 'v7', 'v6', 'v5', 'v4']);
+    expect(files.list(dir)).toEqual([ID]);
+    expect(readdirSync(dir)).toHaveLength(5);
+  });
+
+  it('apagar um personagem não toca nos outros', () => {
+    files.write(dir, ID, 'a'); files.write(dir, 'bbbb2222-teste', 'b');
+    files.remove(dir, ID);
+    expect(readdirSync(dir)).toEqual(['bbbb2222-teste.json']);
+  });
+
+  it('uma gravação interrompida não estraga a versão atual', () => {
+    files.write(dir, ID, 'boa');
+    writeFileSync(`${current()}.tmp`, 'pela met');
+    expect(files.read(dir, ID)).toEqual(['boa']);
+    expect(files.list(dir)).toEqual([ID]);
+    files.write(dir, ID, 'nova');
+    expect(files.read(dir, ID)).toEqual(['nova', 'boa']);
+    expect(existsSync(`${current()}.tmp`)).toBe(false);
+  });
+
+  it('recusa nomes que escapem da pasta', () => {
+    for (const id of ['../../fora', 'a/b/c/d/e/f', '', 'C:\\x\\yyyyyy', '..........']) {
+      expect(() => files.write(dir, id, 'x'), id).toThrow();
+      expect(() => files.read(dir, id), id).toThrow();
+    }
+  });
+});
+
+describe('formato', () => {
+  it('ida e volta sem perdas', () => expect(parseSave(writeSave(file()))).toEqual(file()));
+
+  it('converte formatos antigos em ordem', () => {
+    const steps = { 1: (r: Record<string, unknown>) => ({ ...r, a: 1 }), 2: (r: Record<string, unknown>) => ({ ...r, b: (r.a as number) + 1 }) };
+    expect(migrate({ app: 'ashenfall', format: 1 }, steps, 3)).toEqual({ app: 'ashenfall', format: 3, a: 1, b: 2 });
+    expect(() => migrate({ app: 'ashenfall', format: 1 }, {}, 2)).toThrow('conversão');
+  });
+
+  it('recusa o que não é personagem ou é mais novo', () => {
+    for (const bad of ['', '{', 'null', '[]', '{"app":"outro","format":1}']) expect(() => parseSave(bad), bad).toThrow();
+    expect(() => parseSave(JSON.stringify({ ...file(), format: FORMAT + 1 }))).toThrow(NewerSaveError);
+  });
+
+  it('recusa itens duplicados, desconhecidos ou no lugar errado', () => {
+    const edit = (f: (s: SaveFile) => void) => { const s = structuredClone(file()); f(s); return () => parseSave(writeSave(s)); };
+    expect(edit(() => {})).not.toThrow();
+    expect(edit((s) => { const w = s.hero.inventory.gear.sword; if (w) s.hero.inventory.bag.push(w); })).toThrow('duplicado');
+    expect(edit((s) => { const w = s.hero.inventory.gear.sword; if (w) w.base = 'espada-magica'; })).toThrow();
+    expect(edit((s) => { const w = s.hero.inventory.gear.sword; delete s.hero.inventory.gear.sword; if (w) s.hero.inventory.gear.helmet = w; })).toThrow('lugar errado');
+    expect(edit((s) => { s.hero.level = 101; })).toThrow();
+    expect(edit((s) => { s.hero.inventory.coins = -1; })).toThrow();
+  });
+});
+
+describe('serviço', () => {
+  const svc = () => new SaveService(backend(), () => 1000);
+
+  it('salva, lista e abre', async () => {
+    const s = svc();
+    await s.save(file());
+    await s.save({ ...file(), id: 'bbbb2222-teste', character: { name: 'Bron', gender: 'male', classId: 'mage' }, hero: newHero('staff', 'mage') });
+    expect((await s.list()).map((c) => [c.name, c.look, c.status, c.level]).sort()).toEqual([['Bron', 'staff', 'ok', 1], ['Íris do Vale', 'dagger', 'ok', 1]]);
+    expect((await s.load(ID))?.savedAt).toBe(1000);
+  });
+
+  it('arquivo danificado: oferece a versão anterior', async () => {
+    const s = svc();
+    await s.save({ ...file(), playMs: 10 });
+    await s.save({ ...file(), playMs: 20 });
+    writeFileSync(current(), readFileSync(current(), 'utf8').slice(0, 200));
+    expect((await s.list())[0]).toMatchObject({ status: 'recoverable', name: 'Íris do Vale', playMs: 10 });
+    expect((await s.load(ID))?.playMs).toBe(10);
+  });
+
+  it('sem cópia legível, aparece como ilegível em vez de sumir', async () => {
+    const s = svc();
+    await s.save(file());
+    writeFileSync(current(), 'lixo');
+    expect((await s.list())[0]?.status).toBe('broken');
+    expect(await s.load(ID)).toBeNull();
+  });
+
+  it('gravações pedidas juntas saem em ordem', async () => {
+    const s = svc();
+    await Promise.all([1, 2, 3].map((n) => s.save({ ...file(), playMs: n })));
+    expect(files.read(dir, ID).map((t) => parseSave(t).playMs)).toEqual([3, 2, 1]);
+  });
+
+  it('exporta e importa; quem já existe entra como cópia', async () => {
+    const s = svc();
+    await s.save(file());
+    const out = await s.export(ID);
+    expect(out?.name).toMatch(/nivel-1\.ashenfall\.json$/);
+    const copy = await s.import(out?.text ?? '', () => 'cccc3333-teste');
+    expect(copy.id).toBe('cccc3333-teste');
+    expect(await s.list()).toHaveLength(2);
+    await expect(s.import('{}')).rejects.toThrow();
+  });
+});

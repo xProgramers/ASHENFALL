@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { CharacterManifest, WeaponId } from '../../shared/types';
+import type { CharacterManifest, WeaponLook } from '../../shared/types';
 import type { Effects } from '../effects/Effects';
 import type { Actor } from '../../sim/types';
 import { lerp } from '../../shared/math';
@@ -17,6 +17,7 @@ export class ActorView {
   /** Quadros ao longo da ação, para o rastro de vultos. */
   private ghostMs = 0;
   private readonly bar: Phaser.GameObjects.Graphics | null;
+  private readonly level: Phaser.GameObjects.Text | null;
   private idleMs = Math.random() * 2000;
   private travelled = 0;
   private flashMs = 0;
@@ -26,7 +27,7 @@ export class ActorView {
   x = 0;
   y = 0;
 
-  constructor(scene: Phaser.Scene, readonly actor: Actor, private readonly m: CharacterManifest, private readonly targeted: () => boolean, private readonly weaponId: () => WeaponId, private readonly fx: Effects) {
+  constructor(scene: Phaser.Scene, readonly actor: Actor, private readonly m: CharacterManifest, private readonly targeted: () => boolean, private readonly weaponId: () => WeaponLook, private readonly fx: Effects) {
     const { x, y } = actor.pos;
     this.shadow = scene.add.image(x, y, 'fx-shadow').setDepth(-1).setAlpha(0.42);
     this.shadow.setDisplaySize(actor.radius * 2.7, actor.radius * 1.4);
@@ -35,6 +36,7 @@ export class ActorView {
     this.body = layer('body');
     this.weapon = m.weapons ? layer(weaponId()) : null;
     this.bar = actor.kind === 'enemy' ? scene.add.graphics() : null;
+    this.level = actor.kind === 'enemy' ? scene.add.text(x, y, `${actor.level}`, { fontFamily: 'Alegreya Sans, sans-serif', fontStyle: '700', fontSize: 15, color: '#f3ead2', stroke: '#1b1714', strokeThickness: 4, resolution: 2 }).setOrigin(1, 0.5).setVisible(false) : null;
   }
 
   flash(color: number, ms = 90): void { this.flashColor = color; this.flashMs = ms; }
@@ -84,13 +86,15 @@ export class ActorView {
     // A perda aparece em claro e escorre em seguida: dá para ler o tamanho do golpe.
     this.barHp = Math.max(ratio, this.barHp - dtMs / 900);
     g.clear();
+    this.level?.setVisible(this.barShown >= 0.02);
     if (this.barShown < 0.02) return;
     const w = 46, h = 5, top = y - 82;
+    this.level?.setPosition(x - w / 2 - 4, top + 2).setDepth(90000).setAlpha(this.barShown);
     g.setDepth(90000).setAlpha(this.barShown);
     g.fillStyle(0x1b1714, 0.85).fillRect(x - w / 2 - 1.5, top - 1.5, w + 3, h + 3);
     g.fillStyle(0xe9d9a8, 0.9).fillRect(x - w / 2, top, w * this.barHp, h);
     g.fillStyle(0xb5452f, 1).fillRect(x - w / 2, top, w * ratio, h);
   }
 
-  destroy(): void { this.shadow.destroy(); this.legs?.destroy(); this.body.destroy(); this.weapon?.destroy(); this.bar?.destroy(); }
+  destroy(): void { this.shadow.destroy(); this.legs?.destroy(); this.body.destroy(); this.weapon?.destroy(); this.bar?.destroy(); this.level?.destroy(); }
 }

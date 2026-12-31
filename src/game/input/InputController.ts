@@ -1,16 +1,18 @@
 import type { Vec2, WeaponId } from '../../shared/types';
+import type { Panel } from '../../ui/store';
 import { NO_COMMAND, type PlayerCommand } from '../../sim/types';
 
 export type GameAction =
   | 'up' | 'down' | 'left' | 'right' | 'skill1' | 'skill2' | 'skill3' | 'skill4' | 'dodge' | 'block' | 'attack' | 'target'
-  | 'sword' | 'bow' | 'staff' | 'skills' | 'menu' | 'tuning' | 'metrics';
+  | 'sword' | 'bow' | 'staff' | 'potionHealth' | 'potionMana' | 'skills' | 'bag' | 'hero' | 'menu' | 'tuning' | 'metrics';
 
 /** Teclas por posição física (code), para funcionar em qualquer layout. Remapear = trocar esta tabela. */
 export const DEFAULT_BINDINGS: Record<GameAction, readonly string[]> = {
   up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   skill1: ['KeyQ'], skill2: ['KeyE'], skill3: ['KeyR'], skill4: ['KeyF'],
   dodge: ['ShiftLeft', 'ShiftRight'], block: ['Mouse2', 'Space'], attack: ['Mouse0'], target: ['Tab'],
-  sword: ['Digit1', 'Numpad1'], bow: ['Digit2', 'Numpad2'], staff: ['Digit3', 'Numpad3'], skills: ['KeyK'],
+  sword: ['Digit1', 'Numpad1'], bow: ['Digit2', 'Numpad2'], staff: ['Digit3', 'Numpad3'], potionHealth: ['Digit4', 'Numpad4'], potionMana: ['Digit5', 'Numpad5'],
+  skills: ['KeyK'], bag: ['KeyI', 'KeyB'], hero: ['KeyC'],
   menu: ['Escape'], tuning: ['F1'], metrics: ['F3'],
 };
 
@@ -21,7 +23,7 @@ export class InputController {
   /** Posição do cursor em px da janela. */
   readonly pointer: Vec2 = { x: innerWidth / 2, y: innerHeight / 2 };
   onMenu: () => void = () => {};
-  onSkills: () => void = () => {};
+  onPanel: (p: Panel) => void = () => {};
   onTuning: () => void = () => {};
   onMetrics: () => void = () => {};
   /** Com a interface por cima (pausa, morte), o jogo ignora comandos, mas segue anotando as teclas seguradas. */
@@ -43,7 +45,7 @@ export class InputController {
         return;
       }
       if (e.target instanceof HTMLInputElement) return;
-      if (a === 'skills') { if (!e.repeat) this.onSkills(); return; }
+      if (a === 'skills' || a === 'bag' || a === 'hero') { if (!e.repeat) this.onPanel(a); return; }
       if (this.enabled) e.preventDefault();
       if (!e.repeat) this.down(e.code);
     }, opt);
@@ -82,6 +84,7 @@ export class InputController {
       attackPressed: this.pressed.has('attack'), dodgePressed: this.pressed.has('dodge'), targetPressed: this.pressed.has('target'),
       skillPressed: slot < 0 ? null : (slot as 0 | 1 | 2 | 3),
       weaponPressed: WEAPONS.find((w) => this.pressed.has(w)) ?? null,
+      potionPressed: this.pressed.has('potionHealth') ? 'potion-health' : this.pressed.has('potionMana') ? 'potion-mana' : null,
     };
     this.pressed.clear();
     return cmd;

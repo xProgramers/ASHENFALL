@@ -6,6 +6,7 @@ import type { WeaponId } from '../../shared/types';
 import { Icon } from '../icons';
 import { Key } from '../controls';
 import { formatCooldown, formatInt, ratio } from '../format';
+import { PanelHead } from '../PanelHead';
 import { menuKeyDown } from '../menuKeys';
 
 const KEYS = ['Q', 'E', 'R', 'F'] as const;
@@ -14,14 +15,14 @@ const CODES: Record<string, 0 | 1 | 2 | 3> = { KeyQ: 0, KeyE: 1, KeyR: 2, KeyF: 
 /** Dez habilidades por arma, quatro equipadas. Escolhe a habilidade e depois a tecla. */
 export function SkillsScreen() {
   const arsenal = useUi((s) => s.arsenal);
-  const close = useUi((s) => s.setSkillsOpen);
+  const request = useUi((s) => s.request);
   const [tab, setTab] = useState<WeaponId>(arsenal?.current ?? 'sword');
   const [chosen, setChosen] = useState<string | null>(null);
   const weapon = arsenal?.weapons.find((w) => w.id === tab);
   if (!weapon) return null;
   const skill = weapon.skills.find((s) => s.id === chosen && s.unlocked);
 
-  const equip = (slot: 0 | 1 | 2 | 3) => { if (skill) useUi.setState({ equipRequest: { weapon: tab, slot, skillId: skill.id } }); };
+  const equip = (slot: 0 | 1 | 2 | 3) => { if (skill) request({ type: 'skill', weapon: tab, slot, skillId: skill.id }); };
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     const slot = CODES[e.code];
     if (slot !== undefined && !e.repeat) { e.preventDefault(); equip(slot); } else menuKeyDown(e, true);
@@ -30,10 +31,7 @@ export function SkillsScreen() {
   return (
     <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="skills-title" onKeyDown={onKeyDown}>
       <div className="slab skills-screen">
-        <header className="skills-head">
-          <h2 id="skills-title">Habilidades</h2>
-          <button type="button" className="action" onClick={() => close(false)}>Fechar <Key>K</Key></button>
-        </header>
+        <PanelHead current="skills" titleId="skills-title" />
 
         <div className="weapon-tabs" role="tablist" aria-label="Armas">
           {arsenal?.weapons.map((w) => (

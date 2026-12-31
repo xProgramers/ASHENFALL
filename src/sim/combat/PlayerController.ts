@@ -70,6 +70,7 @@ export class PlayerController {
     this.comboLeftMs = Math.max(0, this.comboLeftMs - STEP_MS);
     this.counterBuffMs = Math.max(0, this.counterBuffMs - STEP_MS);
     this.sinceBlockMs += STEP_MS;
+    if (cmd.potionPressed) this.w.drink(cmd.potionPressed);
     if (cmd.targetPressed) this.targeting.cycle();
     this.targeting.update();
     if (!cmd.block) this.blockFresh = false;
@@ -128,7 +129,7 @@ export class PlayerController {
       return;
     }
     const moving = move.x !== 0 || move.y !== 0;
-    this.accelerate(move, d.runSpeed);
+    this.accelerate(move, d.runSpeed * (1 + this.w.stats.speed));
     p.running = moving;
     setState(p, moving ? 'moving' : 'idle');
     if (watch !== null) p.facing = watch;
@@ -140,7 +141,7 @@ export class PlayerController {
     if (want?.kind === 'dodge' && this.dodgeCooldownMs <= 0 && canCancel(p)) {
       this.buffer = null;
       this.dodgeAngle = move.x || move.y ? Math.atan2(move.y, move.x) : p.facing + (this.targeting.current ? Math.PI : 0); // parado diante do alvo, recua
-      this.dodgeCooldownMs = d.dodge.durationMs + d.dodge.cooldownMs;
+      this.dodgeCooldownMs = d.dodge.durationMs + d.dodge.cooldownMs * this.w.dodgeCooldownScale;
       this.comboIndex = 0;
       setState(p, 'dodging', d.dodge.durationMs);
       this.w.emit({ type: 'dodge', actorId: p.id, angle: this.dodgeAngle });
@@ -151,7 +152,7 @@ export class PlayerController {
       this.buffer = null;
       if (p.action) setState(p, 'idle');
       this.comboIndex = 0;
-      this.w.arsenal.switchTo(want.id);
+      if (this.w.arsenal.switchTo(want.id)) this.w.refreshStats();
       return false;
     }
     if (cmd.block && p.action && (this.blockFresh || p.action.phase === 'recovery') && canCancel(p)) { setState(p, 'idle'); return false; }
@@ -161,7 +162,7 @@ export class PlayerController {
       this.buffer = null;
       if (def && this.checkSkill(want.slot) && this.begin(def, cmd.aim)) {
         this.w.mana -= def.manaCost;
-        this.w.arsenal.startCooldown(def);
+        this.w.arsenal.startCooldown(def, 1 - this.w.stats.cooldown);
         if (def.needsBlock) this.afterBlockMs = 0;
         this.comboIndex = 0;
         this.blockFresh = false;
@@ -213,10 +214,10 @@ export class PlayerController {
     // Na preparação o golpe acompanha o alvo; depois que sai, a direção não muda mais.
     if (a.phase === 'windup' && t) p.facing = a.angle = angleTo(p.pos, t.pos);
     if (a.phase === 'active' && a.def.evades) p.invulnerableMs = Math.max(p.invulnerableMs, STEP_MS);
-    const speed = this.w.data.player.runSpeed * a.def.moveScale;
+    const speed = this.w.data.player.runSpeed * (1 + this.w.stats.speed) * a.def.moveScale;
     // Recuando, o avanço do golpe não briga com as teclas.
     const away = move.x * Math.cos(a.angle) + move.y * Math.sin(a.angle) < -0.1 && a.def.moveScale > 0;
-    const lunge = a.phase === 'active' && !away ? a.def.lunge / (a.def.activeMs / 1000) : 0;
+    const lunge = a.phase === 'active' && !away ? (a.def.lunge / (a.def.activeMs / 1000)) * this.w.paceOf(p) : 0;
     p.running = move.x !== 0 || move.y !== 0;
     p.vel = { x: move.x * speed + Math.cos(a.angle) * lunge, y: move.y * speed + Math.sin(a.angle) * lunge };
   }

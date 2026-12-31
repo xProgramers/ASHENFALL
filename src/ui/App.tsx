@@ -11,6 +11,8 @@ import { Create } from './screens/Create';
 import { FatalError, Loading } from './screens/Loading';
 import { Hud } from './hud/Hud';
 import { SkillsScreen } from './screens/Skills';
+import { BagScreen } from './screens/Bag';
+import { AttributesScreen } from './screens/Attributes';
 import { DeathOverlay, PauseMenu } from './screens/Overlays';
 
 export function App() {
@@ -28,11 +30,11 @@ export function App() {
 function Game() {
   const paused = useUi((s) => s.paused);
   const dead = useUi((s) => s.dead);
-  const skills = useUi((s) => s.skillsOpen);
+  const panel = useUi((s) => s.panel);
   return (
     <>
       <Hud />
-      {paused ? <PauseMenu /> : dead ? <DeathOverlay /> : skills && <SkillsScreen />}
+      {paused ? <PauseMenu /> : dead ? <DeathOverlay /> : panel === 'skills' ? <SkillsScreen /> : panel === 'bag' ? <BagScreen /> : panel === 'hero' && <AttributesScreen />}
     </>
   );
 }

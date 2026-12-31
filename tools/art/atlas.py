@@ -42,7 +42,7 @@ def camada(id, nome, quadros, dest, avisos):
     print(base, W, H, len(J), 'quadros', os.path.getsize(f'{dest}/{base}.png') // 1024, 'KB'); return dict(image=f'{base}.png', atlas=f'{base}.json')
 
 if __name__ == '__main__':
-    q, id, dest = sys.argv[1:4]; C = clipes(id); av = []; os.makedirs(dest, exist_ok=True); nomes = [n for n in ('body', 'legs', 'sword', 'bow', 'staff') if glob.glob(f'{q}/{id}/{n}/*.png')]
+    q, id, dest = sys.argv[1:4]; C = clipes(id); av = []; os.makedirs(dest, exist_ok=True); nomes = [n for n in ('body', 'legs', 'sword', 'bow', 'staff', 'dagger') if glob.glob(f'{q}/{id}/{n}/*.png')]
     # o goblin tem uma arma só, com todos os clipes; a do herói traz apenas os que ela usa
     usa = {PASTA[a]: cs for a, cs in CLIPES.items()} if id != 'goblin' else {}
     lidos = [le(q, id, n, {c: C[c] for c in usa.get(n, C)}) for n in nomes]; todos = iter(paleta([im for l in lidos for _, im in l])); lidos = [[(n, next(todos)) for n, _ in l] for l in lidos]

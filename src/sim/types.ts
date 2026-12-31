@@ -1,5 +1,7 @@
 import type { ClipId, Vec2, WeaponId } from '../shared/types';
 import type { ActionDef } from '../data/schema';
+import type { PotionId } from '../data/items/bases';
+import type { Item } from './items/item';
 
 export type ActorState = 'idle' | 'moving' | 'attacking' | 'casting' | 'dodging' | 'blocking' | 'hit' | 'dead';
 export type ActionPhase = 'windup' | 'active' | 'recovery';
@@ -15,11 +17,12 @@ export interface PlayerCommand {
   attackPressed: boolean; dodgePressed: boolean; targetPressed: boolean;
   skillPressed: 0 | 1 | 2 | 3 | null;
   weaponPressed: WeaponId | null;
+  potionPressed: PotionId | null;
 }
 
 export const NO_COMMAND: PlayerCommand = {
   move: { x: 0, y: 0 }, aim: { x: 0, y: 0 }, attack: false, block: false,
-  attackPressed: false, dodgePressed: false, targetPressed: false, skillPressed: null, weaponPressed: null,
+  attackPressed: false, dodgePressed: false, targetPressed: false, skillPressed: null, weaponPressed: null, potionPressed: null,
 };
 
 export interface RunningAction { def: ActionDef; phase: ActionPhase; phaseMs: number; angle: number; hitIds: Set<number>; fired: boolean; /** Qual golpe da sequência, a partir de 0. */ strike: number }
@@ -68,6 +71,10 @@ export interface Area {
   targetId: number | null;
 }
 
+/** Algo no chão, esperando ser pego. */
+export type DropContent = { kind: 'coins'; amount: number } | { kind: 'stack'; id: string; amount: number } | { kind: 'item'; item: Item };
+export interface Drop { id: number; /** De onde caiu. */ from: Vec2; pos: Vec2; prev: Vec2; ageMs: number; content: DropContent; /** Já avisou que a mochila está cheia; só tenta de novo quando o jogador se afasta. */ refused: boolean }
+
 export type SimEvent =
   | { type: 'actionStart'; actorId: number; actionId: string; clip: ClipId }
   | { type: 'actionActive'; actorId: number; actionId: string; angle: number; strike: number }
@@ -96,4 +103,11 @@ export type SimEvent =
   | { type: 'xp'; amount: number }
   | { type: 'levelUp'; level: number }
   | { type: 'denied'; reason: 'mana' | 'cooldown' | 'locked' | 'block'; slot: number }
+  | { type: 'drop'; id: number }
+  | { type: 'dropEnd'; id: number; taken: boolean }
+  | { type: 'pickup'; content: DropContent; pos: Vec2 }
+  | { type: 'bagFull' }
+  | { type: 'potion'; id: PotionId }
+  | { type: 'potionDenied'; id: PotionId; reason: 'empty' | 'cooldown' | 'full' }
+  | { type: 'saved'; pos: Vec2 }
   | { type: 'respawn'; actorId: number };

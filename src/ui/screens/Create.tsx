@@ -5,19 +5,12 @@ import { useUi } from '../store';
 import { Scene } from '../Scene';
 import { HeroPreview } from '../HeroPreview';
 import { Icon } from '../icons';
-import { CLASS_WEAPON } from '../../data';
+import { classes } from '../classes';
 import { nameError, normalizeName } from '../name';
 
 const genders: { id: Gender; label: string }[] = [
   { id: 'male', label: 'Masculino' },
   { id: 'female', label: 'Feminino' },
-];
-
-const classes: { id: ClassId; label: string; icon: string; weapon: string; text: string }[] = [
-  { id: 'warrior', label: 'Guerreiro', icon: 'sword', weapon: 'Espada', text: 'Luta de perto com equilíbrio entre ataque e defesa.' },
-  { id: 'rogue', label: 'Ladino', icon: 'dagger', weapon: 'Adagas', text: 'Golpes rápidos em sequência, com mais chance de crítico.' },
-  { id: 'archer', label: 'Arqueiro', icon: 'bow', weapon: 'Arco', text: 'Ataca de longe e se mantém em movimento.' },
-  { id: 'mage', label: 'Mago', icon: 'staff', weapon: 'Cajado', text: 'Magias elementais que atingem áreas inteiras.' },
 ];
 
 export function Create() {
@@ -101,7 +94,7 @@ export function Create() {
         </fieldset>
 
         <p className="notice">
-          Todos levam espada, arco e cajado e trocam com 1, 2 e 3. As adagas ainda não existem: por enquanto, o Ladino começa com a espada. O progresso ainda não é salvo.
+          Todos levam espada, arco e cajado e trocam com 1, 2 e 3. Por enquanto as adagas usam os golpes da espada; os golpes próprios chegam com as outras armas.
         </p>
 
         <div className="form-actions">
@@ -109,7 +102,7 @@ export function Create() {
           <button type="button" className="action" onClick={() => goTo('title')}>Voltar</button>
         </div>
       </form>
-      <HeroPreview gender={gender} weapon={CLASS_WEAPON[classId]} />
+      <HeroPreview gender={gender} classId={classId} />
     </main>
   );
 }

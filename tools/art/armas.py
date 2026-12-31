@@ -37,12 +37,21 @@ def cajado(sk, c):
     gema.pinta(lambda V, C: mix(C, H('#ffc65a'), .8 * ss(3, -7, V[:, 1] - o[1] + 58)))
     return [haste, g, gema]
 
-ARMAS = dict(arco=arco, cajado=cajado)
-PASTA = dict(espada='sword', arco='bow', cajado='staff')
+def adagas(sk, c):
+    """o par do Ladino: a mesma lâmina curta nas duas mãos"""
+    from heroi import espada
+    dr = espada(sk, dict(ouro='#8f7bb8', couro2='#3a2b46'), lam=31, larg=4.4, cor_lam='#cfe0e0'); o, _ = _local(sk); es = []
+    for p in dr: p.V = o + (p.V - o) * (2.0, 1.12, 1.75)
+    for p in espada(sk, dict(ouro='#8f7bb8', couro2='#3a2b46'), lam=31, larg=4.4, cor_lam='#cfe0e0'):
+        p.V = o * (-1, 1, 1) + (p.V - o) * (2.0, 1.12, 1.75); p.ossos = tuple('maoL' if b == 'maoR' else b for b in p.ossos); p.nome += '_e'; es.append(p)
+    return dr + es
+
+ARMAS = dict(arco=arco, cajado=cajado, adagas=adagas)
+PASTA = dict(espada='sword', arco='bow', cajado='staff', adagas='dagger')
 # clipes de cada arma; os novos ('shoot', 'staff1', 'staff2') só existem com a arma deles
 COMUNS = ('idle', 'walk', 'run', 'cast', 'dodge', 'block', 'hit', 'death')
-CLIPES = dict(espada=COMUNS + ('attack1', 'attack2', 'thrust'), arco=COMUNS + ('shoot',), cajado=COMUNS + ('staff1', 'staff2'))
-PROPRIOS = dict(espada=CLIPES['espada'], arco=('shoot',), cajado=('staff1', 'staff2'))
+CLIPES = dict(espada=COMUNS + ('attack1', 'attack2', 'thrust'), arco=COMUNS + ('shoot',), cajado=COMUNS + ('staff1', 'staff2'), adagas=COMUNS + ('attack1', 'attack2', 'thrust'))
+PROPRIOS = dict(espada=CLIPES['espada'], arco=('shoot',), cajado=('staff1', 'staff2'), adagas=())
 # o punho gira conforme a arma; o braço, e portanto o desenho do corpo, não muda
 PUNHO = dict(arco=dict(idle=(48, 24), walk=(48, 26), run=(12, 22), cast=(40, 10)),
              cajado=dict(idle=(35, 80), walk=(30, 74), run=(8, 34), cast=(35, 72), hit=(60, 60), block=(-66, 38)))

@@ -545,11 +545,12 @@ def main():
         else:
             o_col.append(obj(name=n, x=round(x, 1), y=round(y, 1), width=round(a, 1), height=round(b, 1), properties=pr))
 
-    def area(nome, x, y, raio, qtd):
+    def area(nome, x, y, raio, qtd, niveis):
         return obj(name=nome, type="spawn", x=x, y=y, point=True, properties=[
-            prop("enemyId", "string", "goblin"), prop("maxAlive", "int", qtd), prop("respawnMs", "int", 12000), prop("radius", "float", raio)])
+            prop("enemyId", "string", "goblin"), prop("maxAlive", "int", qtd), prop("respawnMs", "int", 12000), prop("radius", "float", raio),
+            prop("levelMin", "int", niveis[0]), prop("levelMax", "int", niveis[1])])
 
-    o_spawn = [area("acampamento", CLAREIRA[0] + 10, CLAREIRA[1] + 20, 130, 4), area("santuario", RUINA[0] + 6, RUINA[1] + 88, 74, 1), area("bosque", BOSQUE[0], BOSQUE[1] + 34, 90, 2)]
+    o_spawn = [area("acampamento", CLAREIRA[0] + 10, CLAREIRA[1] + 20, 130, 4, (3, 10)), area("santuario", RUINA[0] + 6, RUINA[1] + 88, 74, 1, (1, 3)), area("bosque", BOSQUE[0], BOSQUE[1] + 34, 90, 2, (1, 6))]
     o_jog = [obj(name="inicio", type="player", x=INICIO[0], y=INICIO[1], point=True)]
 
     # efeitos: luzes, fumaça, feixes de sol e reflexos da água

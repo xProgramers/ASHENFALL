@@ -1,0 +1,71 @@
+import type { ItemKind, RarityId, SlotId, WeaponLook } from '../../shared/types';
+import { AFFIX_POOL, AFFIXES, AFFIX_ROLL, ITEM_GROWTH, MAIN, MAIN_ROLL, PITY, RARITY, type AffixId } from '../../data/balance/items';
+import { ITEM_BASES, type ItemBase } from '../../data/items/bases';
+import { UNIQUES, type UniqueDef } from '../../data/items/uniques';
+import { RARITIES, WEAPON_IDS } from '../../shared/types';
+import type { Rng } from '../../shared/rng';
+
+/** Um equipamento. Guarda sorteios (perto de 1), não valores: ajustar o balanceamento corrige também os itens já obtidos. */
+export interface Item {
+  uid: number; base: string; rarity: RarityId; level: number;
+  main: number;
+  affixes: { id: AffixId; roll: number }[];
+  unique?: string;
+}
+
+export const baseOf = (i: Item): ItemBase => {
+  const b = ITEM_BASES[i.base];
+  if (!b) throw new Error(`Item desconhecido: ${i.base}`);
+  return b;
+};
+export const kindOf = (i: Item): ItemKind => baseOf(i).kind;
+export const uniqueOf = (i: Item): UniqueDef | null => (i.unique ? (UNIQUES[i.unique] ?? null) : null);
+export const lookOf = (i: Item): WeaponLook | null => baseOf(i).look ?? null;
+export const isWeapon = (k: ItemKind): k is 'sword' | 'bow' | 'staff' => (WEAPON_IDS as readonly string[]).includes(k);
+
+export const growth = (level: number): number => ITEM_GROWTH ** (level - 1);
+export const slotsFor = (k: ItemKind): readonly SlotId[] => (k === 'ring' ? ['ring1', 'ring2'] : [k]);
+
+export function mainOf(i: Item): { stat: 'power' | 'defense' | 'hp' | 'mana'; value: number } {
+  const m = MAIN[kindOf(i)];
+  return { stat: m.stat, value: m.base * growth(i.level) * RARITY[i.rarity].main * i.main };
+}
+
+export function affixValue(id: AffixId, level: number, roll: number): number {
+  const a = AFFIXES[id], v = (a.value + a.perLevel * level) * roll;
+  return a.perLevel > 0 ? Math.max(1, Math.round(v)) : Math.round(v * 1000) / 1000;
+}
+
+export function itemName(i: Item): string {
+  const u = uniqueOf(i), first = i.affixes[0];
+  if (u) return u.name;
+  return first ? `${baseOf(i).name} ${AFFIXES[first.id].suffix}` : baseOf(i).name;
+}
+
+/** Moedas ao desmontar. */
+export const worth = (i: Item): number => Math.max(1, Math.round((2 + i.level * 0.8) * RARITY[i.rarity].value));
+
+/* ---------- Geração ---------- */
+
+const pick = <T>(rng: Rng, list: readonly (readonly [T, number])[]): T => {
+  let r = rng.next() * list.reduce((s, [, w]) => s + w, 0);
+  for (const [v, w] of list) if ((r -= w) < 0) return v;
+  return (list[list.length - 1] as readonly [T, number])[0];
+};
+
+/** `find` aumenta tudo acima de comum; `drought` conta equipamentos seguidos sem épico. */
+export function rollRarity(rng: Rng, find: number, drought: number, min: RarityId = 'common'): RarityId {
+  const luck = 1 + Math.max(0, drought - PITY.after) * PITY.perDrop;
+  const from = RARITIES.indexOf(min);
+  return pick(rng, RARITIES.slice(from).map((r) => [r, RARITY[r].weight * (r === 'common' ? 1 : 1 + find) * (r === 'epic' || r === 'legendary' ? luck : 1)] as const));
+}
+
+export function rollItem(rng: Rng, uid: number, kind: ItemKind, level: number, rarity: RarityId): Item {
+  const around = (v: number) => Math.round(rng.range(1 - v, 1 + v) * 1000) / 1000;
+  const unique = rarity === 'legendary' ? Object.values(UNIQUES).find((u) => u.kind === kind) : undefined;
+  const all = Object.values(ITEM_BASES).filter((b) => b.kind === kind && b.from <= level && (!unique?.look || b.look === unique.look));
+  const best = Math.max(...all.map((b) => b.from)), base = pick(rng, all.filter((b) => b.from === best).map((b) => [b, 1] as const));
+  const pool = [...AFFIX_POOL[kind]], affixes: Item['affixes'] = [];
+  for (let n = RARITY[rarity].affixes; n > 0 && pool.length; n--) affixes.push({ id: pool.splice(Math.floor(rng.next() * pool.length), 1)[0] as AffixId, roll: around(AFFIX_ROLL) });
+  return { uid, base: base.id, rarity, level, main: around(MAIN_ROLL), affixes, ...(unique ? { unique: unique.id } : {}) };
+}

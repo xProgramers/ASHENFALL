@@ -11,6 +11,20 @@ export type Gender = 'male' | 'female';
 export type ClassId = 'warrior' | 'rogue' | 'archer' | 'mage';
 export const WEAPON_IDS = ['sword', 'bow', 'staff'] as const;
 export type WeaponId = (typeof WEAPON_IDS)[number];
+/** Desenho da arma na mão. As adagas são da família da espada até ganharem golpes próprios. */
+export type WeaponLook = WeaponId | 'dagger';
+
+export const ATTRIBUTES = ['str', 'dex', 'int', 'vit', 'agi', 'luk'] as const;
+export type AttributeId = (typeof ATTRIBUTES)[number];
+export type Attributes = Record<AttributeId, number>;
+
+/** Onde a peça é vestida. As três armas têm lugar próprio: 1, 2 e 3 sacam cada uma. */
+export const SLOTS = ['sword', 'bow', 'staff', 'helmet', 'chest', 'gloves', 'pants', 'boots', 'ring1', 'ring2', 'amulet'] as const;
+export type SlotId = (typeof SLOTS)[number];
+export const ITEM_KINDS = ['sword', 'bow', 'staff', 'helmet', 'chest', 'gloves', 'pants', 'boots', 'ring', 'amulet'] as const;
+export type ItemKind = (typeof ITEM_KINDS)[number];
+export const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const;
+export type RarityId = (typeof RARITIES)[number];
 
 /* ---------- Mapa ---------- */
 /** `blocksSight`: falso no que é baixo (barril, cerca), por cima do qual se enxerga e se golpeia. Ausente = igual a `blocksProjectiles`. */
@@ -24,6 +38,8 @@ export interface SpawnArea {
   x: number; y: number; radius: number;
   maxAlive: number;
   respawnMs: number;
+  /** Faixa de nível dos inimigos da área; sem ela, vale o nível do próprio inimigo. */
+  levels?: { min: number; max: number };
 }
 
 export interface MapDef {
@@ -70,7 +86,7 @@ export interface CharacterManifest {
   /** Atlas Phaser (JSON hash). Quadros: "<clip>/<dir>/<indice 2 dígitos>". */
   body: { image: string; atlas: string };
   /** Mesmos nomes e enquadramento de `body`, já recortados pela oclusão do corpo; cada arma só traz os clipes que usa. */
-  weapons?: Partial<Record<WeaponId, { image: string; atlas: string }>>;
+  weapons?: Partial<Record<WeaponLook, { image: string; atlas: string }>>;
   /** Pernas em camada própria, desenhadas sob o corpo: correm para um lado enquanto o tronco golpeia para outro. */
   legs?: { image: string; atlas: string };
   /** Clipes em que as pernas já vêm no corpo (rolamento, morte). */

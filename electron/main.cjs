@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain, net, protocol, session } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const saves = require('./saves.cjs');
 
 const ROOT = path.join(__dirname, '..', 'dist');
 // Protocolo próprio: file:// bloqueia o carregamento de mapas e atlas, e assim não há servidor local.
@@ -34,6 +35,13 @@ function createWindow() {
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.on('window-all-closed', () => app.quit());
 ipcMain.on('quit', () => app.quit());
+
+const savesDir = () => path.join(app.getPath('userData'), 'personagens');
+ipcMain.handle('saves:list', () => saves.list(savesDir()));
+ipcMain.handle('saves:read', (_e, id) => saves.read(savesDir(), id));
+ipcMain.handle('saves:write', (_e, id, text) => saves.write(savesDir(), id, text));
+ipcMain.handle('saves:remove', (_e, id) => saves.remove(savesDir(), id));
+ipcMain.on('saves:write-now', (e, id, text) => { try { saves.write(savesDir(), id, text); e.returnValue = true; } catch { e.returnValue = false; } });
 
 app.whenReady().then(() => {
   protocol.handle('ashenfall', (req) => {

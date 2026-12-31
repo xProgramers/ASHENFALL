@@ -4,6 +4,7 @@ import type { GameData } from '../../data';
 import { PROFICIENCY } from '../../data/balance/progression';
 import { proficiencyToNext } from '../progression/levels';
 import type { SimEvent } from '../types';
+import type { HeroState } from '../progression/hero';
 
 export type Slot = 0 | 1 | 2 | 3;
 export type Loadout = [string | null, string | null, string | null, string | null];
@@ -17,10 +18,10 @@ export class Arsenal {
   /** Por habilidade, e não por tecla: trocar de arma ou de lugar não zera a recarga. */
   private readonly cooldowns = new Map<string, number>();
 
-  constructor(private readonly data: GameData, start: WeaponId, private readonly emit: (e: SimEvent) => void) {
-    this.current = start;
-    this.proficiency = { sword: { level: 1, xp: 0 }, bow: { level: 1, xp: 0 }, staff: { level: 1, xp: 0 } };
-    this.loadouts = { sword: [null, null, null, null], bow: [null, null, null, null], staff: [null, null, null, null] };
+  constructor(private readonly data: GameData, start: Pick<HeroState, 'weapon' | 'proficiency' | 'loadouts'>, private readonly emit: (e: SimEvent) => void) {
+    this.current = start.weapon;
+    this.proficiency = structuredClone(start.proficiency);
+    this.loadouts = structuredClone(start.loadouts);
     for (const id of WEAPON_IDS) this.fill(id);
   }
 
@@ -52,7 +53,7 @@ export class Arsenal {
   }
 
   cooldownOf(skillId: string): number { return this.cooldowns.get(skillId) ?? 0; }
-  startCooldown(def: ActionDef): void { this.cooldowns.set(def.id, def.cooldownMs); }
+  startCooldown(def: ActionDef, scale = 1): void { this.cooldowns.set(def.id, def.cooldownMs * scale); }
   tick(ms: number): void { for (const [k, v] of this.cooldowns) { if (v <= ms) this.cooldowns.delete(k); else this.cooldowns.set(k, v - ms); } }
 
   gainXp(id: WeaponId, amount: number): void {

@@ -35,10 +35,10 @@ export function PauseMenu() {
         {view === 'leave' && (
           <>
             <h2>Voltar ao título?</h2>
-            <p>O protótipo ainda não salva. Este personagem e tudo o que ele conquistou serão perdidos.</p>
+            <p>O personagem é salvo agora, e você continua deste ponto quando quiser.</p>
             <div className="form-actions">
-              <button type="button" className="action primary" autoFocus onClick={back}>Ficar no jogo</button>
-              <button type="button" className="action" onClick={quitToTitle}>Voltar ao título</button>
+              <button type="button" className="action primary" autoFocus onClick={quitToTitle}>Salvar e voltar</button>
+              <button type="button" className="action" onClick={back}>Ficar no jogo</button>
             </div>
           </>
         )}
@@ -65,6 +65,9 @@ function Controls({ onBack }: { onBack(): void }) {
           <Row key={s.key} keys={<Key>{s.key}</Key>}>{s.name}{s.description && <small>{s.description}</small>}</Row>
         ))}
         <Row keys={<><Key>1</Key><Key>2</Key><Key>3</Key></>}>Trocar de arma: espada, arco e cajado</Row>
+        <Row keys={<><Key>4</Key><Key>5</Key></>}>Beber poção de vida ou de mana</Row>
+        <Row keys={<Key>I</Key>}>Mochila e equipamento<small>O que cai dos inimigos é recolhido ao passar perto.</small></Row>
+        <Row keys={<Key>C</Key>}>Atributos</Row>
         <Row keys={<Key>K</Key>}>Escolher as quatro habilidades da arma</Row>
         <Row keys={<Key>Esc</Key>}>Pausar e continuar</Row>
       </dl>

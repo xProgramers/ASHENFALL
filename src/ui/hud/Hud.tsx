@@ -1,5 +1,5 @@
 import { memo, useEffect, useState } from 'react';
-import type { HudState, SkillSlot, UiStore } from '../store';
+import type { HudState, PotionSlot, SkillSlot, UiStore } from '../store';
 import { useUi } from '../store';
 import { Icon } from '../icons';
 import { Key, Mouse, moveKeys } from '../controls';
@@ -35,9 +35,11 @@ export function Hud() {
           <div className="skillbar">
             <Weapon />
             {([0, 1, 2, 3] as const).map((i) => <Skill key={i} index={i} />)}
+            {([0, 1] as const).map((i) => <Potion key={i} index={i} />)}
           </div>
           <div className="hud-right">
             <ControlsHint />
+            <FreePoints />
             <Purse />
           </div>
         </>
@@ -163,6 +165,23 @@ function Cooldown({ index }: { index: number }) {
   return <><i className="sweep" style={{ '--turn': `${360 - turn}deg` }} /><b>{text}</b></>;
 }
 
+function Potion({ index }: { index: number }) {
+  const potion = <T,>(pick: (p: PotionSlot) => T, empty: T) => (s: UiStore): T => { const p = s.hud?.potions[index]; return p ? pick(p) : empty; };
+  const id = useUi(potion((p) => p.id, ''));
+  const icon = useUi(potion((p) => p.icon, 'lock'));
+  const name = useUi(potion((p) => p.name, ''));
+  const key = useUi(potion((p) => p.key, ''));
+  const amount = useUi(potion((p) => p.amount, 0));
+  const left = useUi(potion((p) => formatCooldown(p.leftMs), ''));
+  return (
+    <div className={`potion ${id}${amount === 0 ? ' none' : ''}${left ? ' cooling' : ''}`} role="img" aria-label={`${key}: ${name}, ${amount}`}>
+      <Icon id={icon} />
+      {left ? <strong>{left}</strong> : <b>{amount}</b>}
+      <kbd>{key}</kbd>
+    </div>
+  );
+}
+
 function Effects() {
   const ids = useUi((s) => s.hud?.effects.map((e) => e.id).join('\n') ?? '');
   if (!ids) return null;
@@ -186,6 +205,12 @@ function Effect({ index }: { index: number }) {
       <i style={{ transform: `scaleX(${share})` }} />
     </li>
   );
+}
+
+/** Fica à vista até os pontos serem gastos. */
+function FreePoints() {
+  const n = useUi(hud((h) => h.freePoints, 0));
+  return n > 0 ? <p className="free-points"><Key>C</Key> {n === 1 ? '1 ponto de atributo' : `${formatInt(n)} pontos de atributo`}</p> : null;
 }
 
 function Purse() {
@@ -241,7 +266,8 @@ function ControlsHint() {
       <div><dt><Key>Shift</Key></dt><dd>Esquivar</dd></div>
       <div><dt><Key>Tab</Key></dt><dd>Trocar alvo</dd></div>
       <div><dt><Key>1</Key><Key>2</Key><Key>3</Key></dt><dd>Trocar de arma</dd></div>
-      <div><dt><Key>K</Key></dt><dd>Habilidades</dd></div>
+      <div><dt><Key>4</Key><Key>5</Key></dt><dd>Beber poção</dd></div>
+      <div><dt><Key>I</Key><Key>C</Key><Key>K</Key></dt><dd>Mochila, atributos, habilidades</dd></div>
       {q && <div><dt><Key>Q</Key></dt><dd>{q}</dd></div>}
       {e && <div><dt><Key>E</Key></dt><dd>{e}</dd></div>}
     </dl>

@@ -59,8 +59,13 @@ function toSpawnArea(o: TmjObject): SpawnArea {
     }
     return v;
   };
+  let levels: SpawnArea['levels'];
+  if (o.props.has('levelMin') || o.props.has('levelMax')) {
+    levels = { min: positive('levelMin', true), max: positive('levelMax', true) };
+    if (levels.max < levels.min) throw new MapError(`a área "${o.name}" tem "levelMax" menor que "levelMin".`);
+  }
   return {
-    id: o.name, enemyId, x: o.x * ART_SCALE, y: o.y * ART_SCALE,
+    ...(levels ? { levels } : {}), id: o.name, enemyId, x: o.x * ART_SCALE, y: o.y * ART_SCALE,
     radius: positive('radius', false) * ART_SCALE, maxAlive: positive('maxAlive', true), respawnMs: positive('respawnMs', false),
   };
 }

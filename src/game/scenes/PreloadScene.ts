@@ -3,6 +3,7 @@ import { useUi } from '../../ui/store';
 import { getManifest, preloadCharacter } from '../assets/characters';
 import { WEAPON_IDS } from '../../shared/types';
 import { createEffectTextures } from '../effects/Effects';
+import { createDropTextures } from '../views/DropsView';
 import { FX } from '../effects/Sprites';
 import { crispTexture, WorldView } from '../world/WorldView';
 
@@ -27,10 +28,11 @@ export class PreloadScene extends Phaser.Scene {
     if (useUi.getState().fatalError) return;
     for (const id of [heroId(), 'goblin']) {
       getManifest(this, id);
-      for (const layer of ['body', 'legs', ...WEAPON_IDS]) if (this.textures.exists(`${id}-${layer}`)) crispTexture(this, `${id}-${layer}`);
+      for (const layer of ['body', 'legs', ...WEAPON_IDS, 'dagger']) if (this.textures.exists(`${id}-${layer}`)) crispTexture(this, `${id}-${layer}`);
     }
     crispTexture(this, FX);
     createEffectTextures(this);
+    createDropTextures(this);
     this.scene.start('game');
   }
 }

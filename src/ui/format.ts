@@ -14,6 +14,12 @@ export function formatCooldown(ms: number): string {
   return ms < 3000 ? (Math.ceil(ms / 100) / 10).toFixed(1).replace('.', ',') : String(Math.ceil(ms / 1000));
 }
 
+/** Tempo de jogo: "3 h 20 min". */
+export function formatPlayTime(ms: number): string {
+  const m = Math.floor(ms / 60000);
+  return m < 1 ? 'menos de 1 min' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`;
+}
+
 export function formatDuration(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return s < 60 ? `${s} s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import type { ClassId, Gender, WeaponId } from '../shared/types';
+import type { AttributeId, ClassId, Gender, ItemKind, RarityId, SlotId, WeaponId } from '../shared/types';
+import { saves, type SaveFile } from '../services/save';
 
 /** Única ponte entre React e jogo. O jogo escreve o HUD; a interface chama ações. */
 export type Screen = 'title' | 'create' | 'loading' | 'game';
@@ -27,6 +28,31 @@ export interface Notice { id: number; title: string; text: string }
 
 export interface StatusEffect { id: string; name: string; icon: string; leftMs: number; totalMs: number; harmful: boolean }
 
+export interface StatChange { label: string; text: string; better: boolean }
+export interface ItemView {
+  uid: number; name: string; base: string; icon: string; kind: ItemKind; rarity: RarityId; rarityName: string; level: number;
+  main: string; lines: string[]; unique: string | null; worth: number;
+  /** Nível alto demais para vestir agora. */
+  locked: boolean;
+  /** Comparação com o que está vestido em cada lugar possível; vazio no que já está vestido. */
+  compare: { slot: SlotId; against: string | null; changes: StatChange[]; /** Soma geral: positivo melhora. */ gain: number }[];
+}
+export interface StackView { id: string; name: string; icon: string; text: string; amount: number }
+export interface AttributeView { id: AttributeId; name: string; total: number; base: number; gear: number; text: string }
+/** Retrato do personagem para as telas de mochila e atributos. */
+export interface HeroView {
+  level: number; freePoints: number; spent: number; attributes: AttributeView[]; stats: { label: string; value: string }[];
+  gear: Partial<Record<SlotId, ItemView>>; bag: ItemView[]; bagSize: number; stacks: StackView[]; coins: number; current: WeaponId;
+}
+export type HeroRequest =
+  | { type: 'skill'; weapon: WeaponId; slot: 0 | 1 | 2 | 3; skillId: string }
+  | { type: 'equip'; uid: number; slot?: SlotId } | { type: 'unequip'; slot: SlotId } | { type: 'dismantle'; uids: number[] }
+  | { type: 'spend'; attribute: AttributeId; points: number } | { type: 'resetPoints' };
+/** Telas que param o jogo e se fecham com a própria tecla. */
+export type Panel = 'skills' | 'bag' | 'hero';
+export interface PotionSlot { id: string; key: string; name: string; icon: string; amount: number; leftMs: number; totalMs: number }
+export type Session = Pick<SaveFile, 'id' | 'createdAt' | 'playMs'> & { hero: SaveFile['hero'] | null };
+
 export interface HudState {
   hp: number; maxHp: number;
   mana: number; maxMana: number;
@@ -35,6 +61,8 @@ export interface HudState {
   coins: number;
   weapon: { id: WeaponId; name: string; icon: string; level: number; xp: number; /** 0 = nível máximo. */ xpToNext: number };
   skills: SkillSlot[];
+  potions: PotionSlot[];
+  freePoints: number;
   effects: StatusEffect[];
   kills: number;
   mapName: string;
@@ -49,13 +77,17 @@ export interface UiStore {
   hud: HudState | null;
   paused: boolean;
   dead: boolean;
-  /** Tela de habilidades (K); o jogo para enquanto ela está aberta. */
-  skillsOpen: boolean;
+  /** O jogo para enquanto uma destas telas está aberta. */
+  panel: Panel | null;
+  heroView: HeroView | null;
+  /** Personagem em jogo, para salvar; `hero` nulo é personagem novo. */
+  session: Session | null;
   arsenal: ArsenalView | null;
   notice: Notice | null;
-  /** Pedido de troca de habilidade; o jogo observa, aplica e limpa. */
-  equipRequest: { weapon: WeaponId; slot: 0 | 1 | 2 | 3; skillId: string } | null;
-  setSkillsOpen(open: boolean): void;
+  /** Pedido da interface; o jogo observa, aplica e limpa. */
+  heroRequest: HeroRequest | null;
+  request(r: HeroRequest): void;
+  setPanel(panel: Panel | null): void;
   notify(title: string, text: string): void;
   /** Erro fatal legível; a interface mostra uma tela com opção de recarregar. */
   fatalError: string | null;
@@ -65,6 +97,8 @@ export interface UiStore {
   settings: Settings;
   goTo(screen: Screen): void;
   startGame(c: CharacterChoice): void;
+  /** Abre um personagem salvo. */
+  resumeGame(f: SaveFile): void;
   setPaused(p: boolean): void;
   /** Incrementado para pedir renascimento; o jogo observa. */
   respawnRequest: number;
@@ -90,6 +124,11 @@ function loadSettings(): Settings {
   }
 }
 
+/** Nada de um personagem passa para o seguinte. */
+const FRESH = { character: null, session: null, loadingProgress: 0, paused: false, dead: false, hud: null, panel: null, arsenal: null, heroView: null, heroRequest: null, notice: null };
+
+export { saves };
+
 export const useUi = create<UiStore>((set, get) => ({
   screen: 'title',
   loadingProgress: 0,
@@ -97,23 +136,27 @@ export const useUi = create<UiStore>((set, get) => ({
   hud: null,
   paused: false,
   dead: false,
-  skillsOpen: false,
+  panel: null,
+  heroView: null,
+  session: null,
   arsenal: null,
   notice: null,
-  equipRequest: null,
+  heroRequest: null,
   fatalError: null,
   devPanel: false,
   fps: 0,
   settings: loadSettings(),
   respawnRequest: 0,
   goTo: (screen) => set({ screen }),
-  startGame: (character) => set({ character, screen: 'loading', loadingProgress: 0, paused: false, dead: false, hud: null, skillsOpen: false, arsenal: null, notice: null }),
-  // Uma tela por vez: pausar (ou perder o foco da janela) fecha a de habilidades.
-  setPaused: (paused) => set(paused ? { paused, skillsOpen: false } : { paused }),
-  setSkillsOpen: (skillsOpen) => set({ skillsOpen }),
+  startGame: (character) => set({ ...FRESH, character, screen: 'loading', session: { id: crypto.randomUUID(), createdAt: Date.now(), playMs: 0, hero: null } }),
+  resumeGame: (f) => set({ ...FRESH, character: f.character, screen: 'loading', session: { id: f.id, createdAt: f.createdAt, playMs: f.playMs, hero: f.hero } }),
+  // Uma tela por vez: pausar (ou perder o foco da janela) fecha as outras.
+  setPaused: (paused) => set(paused ? { paused, panel: null } : { paused }),
+  setPanel: (panel) => set({ panel }),
+  request: (heroRequest) => set({ heroRequest }),
   notify: (title, text) => set({ notice: { id: (get().notice?.id ?? 0) + 1, title, text } }),
   requestRespawn: () => set({ respawnRequest: get().respawnRequest + 1 }),
-  quitToTitle: () => set({ screen: 'title', character: null, hud: null, paused: false, dead: false, skillsOpen: false, arsenal: null, notice: null }),
+  quitToTitle: () => set({ ...FRESH, screen: 'title' }),
   updateSettings: (s) => {
     const settings = { ...get().settings, ...s };
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* sem armazenamento: vale só nesta sessão */ }

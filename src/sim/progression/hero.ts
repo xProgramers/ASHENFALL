@@ -1,0 +1,95 @@
+import { ATTRIBUTES, SLOTS, WEAPON_IDS, type Attributes, type AttributeId, type ClassId, type Vec2, type WeaponId } from '../../shared/types';
+import type { PlayerDef } from '../../data/schema';
+import { ATTRIBUTE, CAPS, CLASS_ATTRIBUTES, PER_POINT, WEAPON_SCALING } from '../../data/balance/attributes';
+import { MAIN, type AffixId } from '../../data/balance/items';
+import { STARTING_POTIONS } from '../../data/items/bases';
+import type { UniqueEffect } from '../../data/items/uniques';
+import type { Gear, InventoryState } from '../items/Inventory';
+import { affixValue, mainOf, uniqueOf, type Item } from '../items/item';
+import type { Loadout, Proficiency } from '../weapons/Arsenal';
+
+/** Tudo o que se salva de um personagem e a simulação precisa para recriá-lo. */
+export interface HeroState {
+  level: number; xp: number; ascension: number;
+  /** Pontos gastos, sem contar o valor inicial. */
+  spent: Attributes;
+  bonus: Attributes;
+  hp: number | null; mana: number | null;
+  /** null = ponto inicial do mapa. */
+  pos: Vec2 | null;
+  kills: number;
+  weapon: WeaponId;
+  proficiency: Record<WeaponId, Proficiency>;
+  loadouts: Record<WeaponId, Loadout>;
+  inventory: InventoryState;
+}
+
+/** Números finais do personagem, já com tetos. */
+export interface HeroStats {
+  maxHp: number; maxMana: number; manaRegen: number; power: number; defense: number;
+  crit: number; critDamage: number; haste: number; speed: number; dodge: number; cooldown: number; find: number;
+  attributes: Attributes;
+  effects: ReadonlySet<UniqueEffect>;
+}
+
+export const zeroAttributes = (): Attributes => ({ str: 0, dex: 0, int: 0, vit: 0, agi: 0, luk: 0 });
+export const totalPoints = (level: number): number => (level - 1) * ATTRIBUTE.pointsPerLevel;
+export const freePoints = (level: number, spent: Attributes): number => totalPoints(level) - ATTRIBUTES.reduce((s, a) => s + spent[a], 0);
+
+/** Pontos que contam de verdade: cheios até o limite do nível, metade depois. */
+export function effective(value: number, level: number): number {
+  const over = value - ATTRIBUTE.start, soft = ATTRIBUTE.softBase + ATTRIBUTE.softPerLevel * level;
+  return over <= soft ? over : soft + (over - soft) * ATTRIBUTE.beyond;
+}
+
+export function derive(pd: PlayerDef, level: number, points: Attributes, gear: Gear, weapon: WeaponId): HeroStats {
+  const sum: Partial<Record<AffixId, number>> = {}, main = { power: 0, defense: 0, hp: 0, mana: 0 }, effects = new Set<UniqueEffect>();
+  for (const slot of SLOTS) {
+    const item = gear[slot];
+    // Das armas, só a que está na mão conta.
+    if (!item || ((WEAPON_IDS as readonly string[]).includes(slot) && slot !== weapon)) continue;
+    const m = mainOf(item), u = uniqueOf(item);
+    main[m.stat] += m.value;
+    if (u) effects.add(u.effect);
+    for (const a of item.affixes) sum[a.id] = (sum[a.id] ?? 0) + affixValue(a.id, item.level, a.roll);
+  }
+  const got = (id: AffixId) => sum[id] ?? 0;
+  const attributes = Object.fromEntries(ATTRIBUTES.map((a) => [a, ATTRIBUTE.start + points[a] + got(a)])) as Attributes;
+  const e = (a: AttributeId) => effective(attributes[a], level);
+  let scaling = 1;
+  for (const [a, k] of Object.entries(WEAPON_SCALING[weapon])) scaling += e(a as AttributeId) * k;
+  // Sem arma no lugar (só em ferramentas de teste), vale a arma mais simples. O painel de ajuste mexe em `basePower`.
+  const arm = (main.power || MAIN[weapon].base) * (pd.basePower / MAIN[weapon].base);
+  return {
+    maxHp: Math.round((pd.baseHp + pd.hpPerLevel * (level - 1) + main.hp) * (1 + e('vit') * PER_POINT.vit.hpPct + got('hpPct'))),
+    maxMana: Math.round((pd.baseMana + main.mana) * (1 + e('int') * PER_POINT.int.manaPct + got('manaPct'))),
+    manaRegen: pd.manaRegenPerSec * (1 + e('int') * PER_POINT.int.manaRegenPct + got('manaRegenPct')),
+    power: arm * (1 + pd.powerPerLevel * (level - 1)) * scaling * (1 + got('damage')),
+    defense: (pd.defense + main.defense) * (1 + e('vit') * PER_POINT.vit.defensePct + e('str') * PER_POINT.str.defensePct + got('defensePct')),
+    crit: Math.min(CAPS.crit, pd.critChance + e('dex') * PER_POINT.dex.crit + e('luk') * PER_POINT.luk.crit + got('crit')),
+    critDamage: pd.critMultiplier + got('critDamage'),
+    haste: Math.min(CAPS.haste, e('dex') * PER_POINT.dex.haste + got('haste')),
+    speed: Math.min(CAPS.speed, e('agi') * PER_POINT.agi.speed + got('speed')),
+    dodge: Math.min(CAPS.dodge, e('agi') * PER_POINT.agi.dodge + got('dodge')),
+    cooldown: Math.min(CAPS.cooldown, got('cooldown')),
+    find: Math.min(CAPS.find, e('luk') * PER_POINT.luk.find + got('find')),
+    attributes, effects,
+  };
+}
+
+const START_BASE: Record<ClassId, Record<WeaponId, string>> = {
+  warrior: { sword: 'sword-1', bow: 'bow-1', staff: 'staff-1' }, rogue: { sword: 'dagger-1', bow: 'bow-1', staff: 'staff-1' },
+  archer: { sword: 'sword-1', bow: 'bow-1', staff: 'staff-1' }, mage: { sword: 'sword-1', bow: 'bow-1', staff: 'staff-1' },
+};
+
+/** Personagem novo. Sem classe (testes), os atributos ficam todos iguais. */
+export function newHero(weapon: WeaponId, classId?: ClassId): HeroState {
+  const base = START_BASE[classId ?? 'warrior'], worn = (id: string, uid: number): Item => ({ uid, base: id, rarity: 'common', level: 1, main: 1, affixes: [] });
+  return {
+    level: 1, xp: 0, ascension: 0, spent: zeroAttributes(), bonus: { ...zeroAttributes(), ...(classId ? CLASS_ATTRIBUTES[classId] : {}) },
+    hp: null, mana: null, pos: null, kills: 0, weapon,
+    proficiency: { sword: { level: 1, xp: 0 }, bow: { level: 1, xp: 0 }, staff: { level: 1, xp: 0 } },
+    loadouts: { sword: [null, null, null, null], bow: [null, null, null, null], staff: [null, null, null, null] },
+    inventory: { gear: { sword: worn(base.sword, 1), bow: worn(base.bow, 2), staff: worn(base.staff, 3) }, bag: [], stacks: { ...STARTING_POTIONS }, coins: 0, nextUid: 4, drought: 0 },
+  };
+}

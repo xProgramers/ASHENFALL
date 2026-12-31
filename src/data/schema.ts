@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { WEAPON_IDS } from '../shared/types';
+import { ITEM_KINDS, RARITIES, WEAPON_IDS } from '../shared/types';
 
 const ms = z.number().min(0).max(5000);
 
@@ -85,6 +85,27 @@ export const actionSchema = z.object({
   effect: effectSchema,
 });
 
+/** Uma linha da tabela de saque. Cada linha é sorteada à parte. */
+export const lootSchema = z.object({
+  id: z.string(),
+  chance: z.number().positive().max(1),
+  min: z.number().int().min(1).default(1), max: z.number().int().min(1).default(1),
+  /** Só cai de inimigos nesta faixa de nível. */
+  minLevel: z.number().int().min(1).optional(), maxLevel: z.number().int().max(100).optional(),
+  drop: z.discriminatedUnion('kind', [
+    /** A quantidade é multiplicada pelo nível do inimigo. */
+    z.object({ kind: z.literal('coins') }),
+    /** Poção ou material, pelo identificador em `items/stacks`. */
+    z.object({ kind: z.literal('stack'), item: z.string() }),
+    /** Equipamento gerado: o que este inimigo costuma carregar, com pesos. */
+    z.object({
+      kind: z.literal('gear'), pool: z.partialRecord(z.enum(ITEM_KINDS), z.number().positive()),
+      /** Raridade mínima garantida. */
+      rarity: z.enum(RARITIES).optional(),
+    }),
+  ]),
+}).refine((l) => l.max >= l.min, 'máximo menor que o mínimo');
+
 export const enemySchema = z.object({
   id: z.string(), name: z.string(), sprite: z.string(),
   level: z.number().int().min(1).max(100),
@@ -96,6 +117,7 @@ export const enemySchema = z.object({
   /** Depois de ser interrompido, o tempo em que golpes leves não interrompem de novo. */
   staggerImmunityMs: ms,
   xp: z.number().min(0),
+  loot: z.array(lootSchema),
   attack: actionSchema,
 });
 
@@ -104,7 +126,8 @@ export const playerSchema = z.object({
   /** Cura fora de combate: fração da vida por segundo, após um tempo sem sofrer dano. */
   restDelayMs: ms, restHealPerSec: z.number().min(0).max(1),
   baseMana: z.number().positive(), manaRegenPerSec: z.number().min(0), manaOnHit: z.number().min(0),
-  basePower: z.number().positive(), powerPerLevel: z.number().min(0),
+  /** Poder de uma arma comum de nível 1, e ganho por nível do personagem (fração). */
+  basePower: z.number().positive(), powerPerLevel: z.number().min(0).max(0.1),
   defense: z.number().min(0), critChance: z.number().min(0).max(0.5), critMultiplier: z.number().min(1).max(3),
   damageVariance: z.number().min(0).max(0.3),
   radius: z.number().positive(),
@@ -132,4 +155,5 @@ export type WeaponDef = z.infer<typeof weaponSchema>;
 export type EffectDef = z.infer<typeof effectSchema>;
 export type ActionDef = z.infer<typeof actionSchema>;
 export type EnemyDef = z.infer<typeof enemySchema>;
+export type LootDef = z.infer<typeof lootSchema>;
 export type PlayerDef = z.infer<typeof playerSchema>;

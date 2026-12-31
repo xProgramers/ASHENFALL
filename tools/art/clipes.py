@@ -43,7 +43,7 @@ def golpe(chaves, base, segs, baixa=0.0, **k):
 def solto(chaves, base, T, n, **k):
     f = anima(chaves, base); return Clipe(lambda t, d: f(t), T, [T * (i + .5) / n for i in range(n)], False, round(n * 1000 / T, 2), **k)
 
-def passo(base, T, S, duty, sobe, bob, lat, giroq, girop, incl, braco, corre, largura=0.0, calc=45, ponta=-16, centro=0.0, zb=-3, extra=None, fundo=(0, 0)):
+def passo(base, T, S, duty, sobe, bob, lat, giroq, girop, incl, braco, corre, largura=0.0, calc=45, ponta=-16, centro=0.0, zb=-3, extra=None, fundo=(0, 0), curto=(.68, .86)):
     """andar/correr: pé cravado no chão durante o apoio (desloca exatamente na velocidade do personagem).
     fundo: em S/N a passada cresce no chão 3D; encurta o apoio e baixa o quadril nesse tanto, para a perna não esticar"""
     cam = CAM; duty0, zb0 = duty, zb
@@ -61,7 +61,7 @@ def passo(base, T, S, duty, sobe, bob, lat, giroq, girop, incl, braco, corre, la
         return y, z, pit
     def f(t, d):
         ph = (t / T) % 1; w = 2 * np.pi * ph; L = S / cam.escala * chao(cam, d); q = dict(base)
-        if corre: L *= {'E': 1.0, 'S': .68, 'N': .68}.get(d, .86)      # de frente, a passada inteira esticaria a perna na tela
+        if corre: L *= {'E': 1.0, 'S': curto[0], 'N': curto[0]}.get(d, curto[1])      # de frente, a passada inteira esticaria a perna na tela
         fu = np.cos(np.radians(cam.giro[d])) ** 2; duty = duty0 - fundo[0] * fu; zb = zb0 - fundo[1] * fu
         yl, zl, al = pe(ph, L, duty); yr, zr, ar = pe(ph + .5, L, duty)
         q['pL'] = (-largura, yl + centro, zl, al, 5); q['pR'] = (largura, yr + centro, zr, ar, -5)
@@ -91,7 +91,8 @@ def heroi():
     C['walk'] = laco(passo(G, 800, 88, .60, 9, 2.0, 2.2, 9, 11, 5, (27, 10, 50, 49), False, .6, extra=esp_anda), 800, 12, vel=110, passada=88)
     def esp_corre(q, w):
         q['gR'] = (128 + 7 * np.cos(w - .6), -14 + 7 * np.cos(2 * w - .9)); q['mR'] = (22, -84 + 18 * np.cos(w - .2), 45); q['cotR'] = (150, 10)
-    C['run'] = laco(passo(G, 650, 150, .33, 21, 5.0, 1.8, 15, 20, 27, (54, 34, 36, 47), True, 1.4, calc=60, ponta=-6, centro=1, zb=-8, extra=esp_corre, fundo=(.11, 8)), 650, 10, vel=600, passada=150)
+    # trote ereto: quadril alto, joelho baixo e tronco quase parado. A corrida antiga, funda e com o joelho no peito, parecia agachar a cada passo.
+    C['run'] = laco(passo(G, 600, 140, .42, 11, 1.8, 1.2, 10, 12, 11, (36, 22, 42, 48), True, -1.6, calc=44, ponta=-10, zb=-2.5, extra=esp_corre, fundo=(.06, 0), curto=(.46, .74)), 600, 12, vel=560, passada=140)
 
     fim = {k: G[k] for k in G}
     base = dict(G)
