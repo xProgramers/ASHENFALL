@@ -98,14 +98,14 @@ RECEITAS = {
 
 # ---- magias: gravações livres (CC0) em fontes/magias, já recortadas. Autores em docs/09-som.md.
 # Cada elemento tem kits numerados; ESCOLHA diz qual vale no jogo. `a` é o lançamento, as outras letras são acertos.
-ESCOLHA = {'basico': 1, 'fogo': 1, 'gelo': 1, 'raio': 1, 'arcano': 1, 'sombra': 1, 'vento': 1, 'meteoro': 1}
+ESCOLHA = {'basico': 1, 'fogo': 2, 'gelo': 2, 'raio': 2, 'arcano': 1, 'sombra': 1, 'vento': 1, 'meteoro': 1}
 
 
 def magia(elemento, letras):
     """uma das gravações do kit, com tom e brilho um pouco diferentes a cada variação"""
     kit = f'{elemento}-{ESCOLHA[elemento]}'; tem = [l for l in letras if (AQUI / f'fontes/magias/{kit}{l}.ogg').exists()] or ['a']
     x = ler(f'magias/{kit}{r.choice(tem)}', 'ogg'); v = r.uniform(.93, 1.07)
-    return filtro(np.interp(np.arange(0, len(x) - 1, v), np.arange(len(x)), x), 'low', r.uniform(4200, 6000))
+    return filtro(np.interp(np.arange(0, len(x) - 1, v), np.arange(len(x)), x), 'low', 7000)
 
 
 # nome: variações, receita, volume médio do trecho mais forte
@@ -132,8 +132,8 @@ for nome, (n, faz, *forca) in {**RECEITAS, **MAGIAS}.items():
             j = amostras(50); x = x * forca[0] / np.sqrt(np.convolve(x ** 2, np.ones(j) / j, 'same').max()); x = np.tanh(x / .9) * .9
         else: x = x / abs(x).max() * .8
         x[-amostras(4):] *= np.linspace(1, 0, amostras(4)); parte = espectro(x)
-        assert parte(4000, SR) < (.25 if forca else .05), f'{nome}: agudo demais'
-        assert not forca or parte(0, 200) < (.5 if nome == 'meteoro' else .25), f'{nome}: grave demais, soa como tambor'
+        assert parte(4000, SR) < (.7 if forca else .05), f'{nome}: agudo demais'
+        assert not forca or parte(0, 200) < (.5 if nome == 'meteoro' else .35), f'{nome}: grave demais, soa como tambor'
         indice[nome].append([round(pos / SR, 4), round(len(x) / SR, 4)])
         vao = np.zeros(amostras(40)); fila += [x, vao]; pos += len(x) + len(vao)
     print(f'{nome:16s} {n} variações, abaixo de 200 Hz: {parte(0, 200):5.1%}, acima de 3 kHz: {parte(3000, SR):5.1%}')

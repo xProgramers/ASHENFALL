@@ -14,7 +14,7 @@
 São gravações prontas, de uso livre (CC0: jogo grátis ou pago, sem obrigação de crédito). Vieram do acervo do [OpenGameArt](https://opengameart.org) guardado no GitHub por [zuujis-cc0](https://github.com/zuujis-cc0). Estão já recortadas em `tools/audio/fontes/magias`.
 
 - Cada elemento tem opções numeradas, com um som ao lançar (`a`) e outro ao acertar. A opção em uso está em `ESCOLHA`, no `golpes.py`; para trocar, mude o número e rode o script.
-- O script tira o grave e varia o tom a cada uso. Ele para com erro se uma magia passar de 25% de grave (50% no Meteoro), porque grave repetido soa como tambor.
+- O script tira o grave e varia o tom a cada uso. Ele para com erro se uma magia passar de 35% de grave (50% no Meteoro), porque grave repetido soa como tambor.
 - Qual magia usa qual elemento está em `src/game/effects/spellSounds.ts`. As que ferem em série (Tempestade, Círculo de Chamas, Vórtice) tocam o acerto bem baixo.
 - Duas tentativas foram reprovadas: os sons sintetizados da 0.7.1 e uma segunda versão sintetizada, que não chegou a sair.
 
