@@ -8,8 +8,8 @@ Oito tipos, cada um com ataque básico, animações, dez habilidades e proficiê
 |---|---|---|
 | Espada | Bloquear na hora certa e responder | Contra-ataque |
 | Adagas | Golpes rápidos, entrar e sair, ir para as costas | Sangramento que acumula até cinco e pode ser arrancado de uma vez; dano extra pelas costas |
-| Martelo | Poucos golpes, lentos e pesados | Quebra a defesa (o alvo recebe mais dano), tremores e fúria que devolve dano |
-| Lança | Manter a distância certa | A ponta fere mais que o cabo; puxa, derruba e segura uma fileira |
+| Martelo | Poucos golpes, lentos e pesados | Racha a proteção (o alvo sofre mais dano), faz o chão tremer e lança os inimigos longe |
+| Lança | Manter a distância certa | A ponta fere mais que o cabo; puxa, derruba e devolve dano a quem ataca de perto |
 | Arco | Mirar de longe e andar atirando | Flechas que perfuram, armadilha, chuva |
 | Besta | Tiros fortes e engenhocas no chão | Ricochete, rede, bomba, estrepes e torreta |
 | Cajado | Escolher o elemento para cada situação | Fogo que queima, gelo que freia, raio que salta |
