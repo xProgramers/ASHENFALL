@@ -105,6 +105,6 @@ Gerado por `npm run balance`. Um jogador automático do mesmo nível, com peças
 | Sir Aldric, o Juramento Partido | 20 | Martelo | 119,9 | 100% | 217% | 2,2 |
 | Sir Aldric, o Juramento Partido | 20 | Lança | 165,4 | 100% | 268% | 2,2 |
 | Sir Aldric, o Juramento Partido | 20 | Arco | 138,1 | 92% | 297% | 2,9 |
-| Sir Aldric, o Juramento Partido | 20 | Besta | 126,2 | 83% | 283% | 3,0 |
+| Sir Aldric, o Juramento Partido | 20 | Besta | 129,3 | 92% | 306% | 4,1 |
 | Sir Aldric, o Juramento Partido | 20 | Cajado | 154,5 | 92% | 206% | 1,7 |
 | Sir Aldric, o Juramento Partido | 20 | Livro mágico | 121,1 | 92% | 266% | 3,0 |
