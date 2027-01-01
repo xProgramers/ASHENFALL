@@ -98,6 +98,8 @@ REGIOES = [
     (2900, 900, [("goblin", 3, (7, 9)), ("wolf", 2, (7, 9))]),
     (4300, 900, [("bandit", 2, (8, 10)), ("wolf", 3, (8, 10))]),
 ]
+# Papéis postos depois de o cenário estar pronto: não reservam chão, e por isso não mudam nada em volta (ids no fim do arquivo). Precisam cair em lugar já livre.
+PAPEIS_DEPOIS = [("d-pomar", 930, 1615), ("d-moinho", 800, 1085), ("d-pedreira", 3420, 2460), ("d-nascente", 660, 560), ("d-casco", 4340, 3400), ("d-torre", 4480, 640)]
 PASSAGENS = [("norte", 2510, 0, 100, 30, "greenfall-02", "sul", (2560, 86))]
 MARCOS = [("marco-vila", "Marco da Vila", 850, 3440), ("marco-estrada", "Marco da Estrada Real", 2350, 420), ("marco-pasto", "Marco do Pasto", 2200, 3330), ("marco-serra", "Marco da Serra", 4040, 2420), ("marco-moinho", "Marco do Moinho", 1180, 1500)]
 LUGARES += [("pasto", "Pasto Revirado", 2720, 3420, 280), ("lagoa", "Lagoa das Garças", 3500, 3090, 260), ("pedreira", "Pedreira Tomada", 3380, 2540, 260), ("casco", "Lamaçal do Casco-Rachado", 4400, 3440, 230),

@@ -37,6 +37,7 @@ import { QUESTS } from '../../data/world/quests';
 import { DOCUMENTS } from '../../data/world/documents';
 import { isMap } from '../../data/world/maps';
 import { NPCS } from '../../data/world/npcs';
+import { SmallTalk } from '../../sim/quests/SmallTalk';
 import type { MapIndex } from '../../shared/types';
 
 /** Após uma pausa longa (janela minimizada), o tempo perdido é descartado, não simulado de uma vez. */
@@ -202,7 +203,7 @@ export class GameScene extends Phaser.Scene {
   private addActor(id: number): void {
     const a = id === this.sim.player.id ? this.sim.player : this.sim.enemies.get(id)?.actor;
     if (!a || this.actors.has(id)) return;
-    this.actors.set(id, new ActorView(this, a, getManifest(this, a.kind === 'player' ? heroId() : a.sprite), () => this.sim.controller.targeting.current === a, () => this.sim.arsenal.current, this.fx, this.sim.enemies.get(id)?.def ?? null, a.kind === 'player' ? HeroSkin.of(this.game) : null));
+    this.actors.set(id, new ActorView(this, a, getManifest(this, a.kind === 'player' ? heroId() : a.sprite), () => this.sim.controller.targeting.current === a, () => this.sim.arsenal.current, this.fx, this.sim.enemies.get(id)?.def ?? null, a.kind === 'player' ? HeroSkin.of(this.game) : null, a.kind === 'player' ? () => this.sim.arsenal.current !== 'book' || this.sim.drawn : undefined));
   }
 
   /** Cria o desenho de quem chega perto e desfaz o de quem ficou para trás. */
@@ -382,13 +383,14 @@ export class GameScene extends Phaser.Scene {
     if (s.panel === 'talk' || s.panel === 'document') { s.setPanel(null); return; }
     const near = this.sim.nearby;
     if (s.paused || s.dead || s.panel || this.leaving || !near) return;
-    if (near.kind === 'npc') { this.sim.quests.onTalk(near.spot.id); this.talkingTo = near.spot.id; this.refreshViews(); s.setPanel('talk'); }
+    if (near.kind === 'npc') { this.sim.quests.onTalk(near.spot.id); this.talkingTo = near.spot.id; this.chat.start(s.session?.id); this.refreshViews(); s.setPanel('talk'); }
     else if (near.kind === 'stone') { this.refreshViews(); s.setPanel('map'); }
     else { this.sim.read(near.spot.id); this.keeper?.mark(); useUi.setState({ document: documentView(near.spot.id) }); s.setPanel('document'); }
     for (const e of this.sim.drainEvents()) this.onEvent(e);
     this.sfx.play('pickup');
   }
   private talkingTo: string | null = null;
+  private readonly chat = new SmallTalk();
 
   /** Abre uma tela do personagem, pela tecla ou pelo HUD. */
   private openPanel(panel: Panel): void {
@@ -434,7 +436,7 @@ export class GameScene extends Phaser.Scene {
         this.sfx.play('pickup');
         break;
       }
-      case 'accept': w.quests.accept(r.quest); break;
+      case 'accept': w.quests.accept(r.quest); this.talkingTo = null; useUi.getState().setPanel(null); break; // Aceitou, a conversa acabou.
       case 'finish': {
         const done = w.finishQuest(r.quest);
         this.sfx.play(done ? 'levelUp' : 'denied');
@@ -452,12 +454,12 @@ export class GameScene extends Phaser.Scene {
   /** O desenho acompanha o que está vestido. */
   private dressHero(): void { const { arsenal, inventory } = this.sim; HeroSkin.of(this.game).wear(heroId(), lookOf(inventory.gear), arsenal.current, arsenal.quick); }
 
-  private refreshViews(): void { this.dressHero(); useUi.setState({ arsenal: this.arsenalView(), heroView: buildHeroView(this.sim), journal: journalView(this.sim), maps: mapViews(this.sim, (id) => this.index(id)), talk: this.talkingTo ? talkView(this.sim, this.talkingTo) : null }); }
+  private refreshViews(): void { this.dressHero(); useUi.setState({ arsenal: this.arsenalView(), heroView: buildHeroView(this.sim), journal: journalView(this.sim), maps: mapViews(this.sim, (id) => this.index(id)), talk: this.talkingTo ? talkView(this.sim, this.talkingTo, this.chat) : null }); }
 
   private footsteps(dt: number): void {
     const p = this.sim.player;
     if (p.state !== 'moving') { this.stepDust = 0; return; }
-    if ((this.stepDust += dt) > 260) { this.stepDust = 0; this.fx.puff(p.pos.x, p.pos.y, 2); }
+    if ((this.stepDust += dt) > (p.sprinting ? 130 : 260)) { this.stepDust = 0; this.fx.puff(p.pos.x, p.pos.y, 2); }
   }
 
   private shake(amount: number): void { if (useUi.getState().settings.screenShake) this.trauma = Math.min(1, Math.max(this.trauma, amount)); }

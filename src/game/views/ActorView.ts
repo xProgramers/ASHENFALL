@@ -35,7 +35,7 @@ export class ActorView {
   x = 0;
   y = 0;
 
-  constructor(scene: Phaser.Scene, readonly actor: Actor, private readonly m: CharacterManifest, private readonly targeted: () => boolean, private readonly weaponId: () => WeaponId, private readonly fx: Effects, def: EnemyDef | null = null, private readonly skin: HeroSkin | null = null) {
+  constructor(scene: Phaser.Scene, readonly actor: Actor, private readonly m: CharacterManifest, private readonly targeted: () => boolean, private readonly weaponId: () => WeaponId, private readonly fx: Effects, def: EnemyDef | null = null, private readonly skin: HeroSkin | null = null, /** A arma está à mostra? O livro só sai para lutar. */ private readonly armed: () => boolean = () => true) {
     const { x, y } = actor.pos;
     this.size = def?.look?.scale ?? 1; this.tint = def?.look?.tint ?? null;
     const title = def && def.rank === 'elite' ? `${actor.level}  ${def.name}` : `${actor.level}`;
@@ -85,7 +85,7 @@ export class ActorView {
     this.flashMs = Math.max(0, this.flashMs - dtMs);
     for (const [s, part, dx, dy, above] of [[this.legs, pose.legs, 0, 0, 0], [this.body, pose.body, sx, sy, 0.05], [this.weapon, pose.body, sx, sy, 0.1]] as const) {
       if (!s) continue;
-      if (!part || !s.texture.has(part.name)) { s.setVisible(false); continue; }
+      if (!part || !s.texture.has(part.name) || (s === this.weapon && !this.armed())) { s.setVisible(false); continue; }
       s.setFrame(part.name).setVisible(true).setFlipX(part.flip).setPosition(x + shake + dx, y + dy).setDepth(depth + above).setAlpha(fade);
       if (this.flashMs <= 0 && a.slow && COLD.test(a.slow.by)) { s.setTint(0x16345c).setTintMode(Phaser.TintModes.ADD); continue; }
       if (this.flashMs > 0) s.setTint(this.flashColor).setTintMode(Phaser.TintModes.ADD);

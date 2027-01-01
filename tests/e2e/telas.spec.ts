@@ -36,7 +36,7 @@ test('segue a missão no mapa e para de seguir', async ({ page }) => {
   // Pronta, a missão aponta para quem recebe, e o destino antigo já não vale.
   await page.getByRole('button', { name: 'Seguir no mapa' }).click();
   await page.keyboard.press('Escape');
-  await page.evaluate(() => { const q = (window.__game.scene.getScene('game') as GameScene).sim.quests; for (let i = 0; i < 6; i++) q.onKill({ id: 'slime', family: 'slime' }); });
+  await page.evaluate(() => { const q = (window.__game.scene.getScene('game') as GameScene).sim.quests; for (let i = 0; i < 6; i++) q.onKill({ id: 'slime', family: 'slime' }); q.onRead('d-marco'); });
   await page.keyboard.press('KeyJ');
   await expect(page.getByRole('button', { name: 'Seguir no mapa' })).toBeVisible();
 });

@@ -26,6 +26,45 @@ describe('movimento', () => {
   });
 });
 
+describe('corrida', () => {
+  const east = { move: { x: 1, y: 0 }, sprint: true };
+  it('é mais rápida na medida dos dados, e só com uma direção', () => {
+    const walk = new Rig(), run = new Rig(), still = new Rig(), { scale } = walk.world.data.player.sprint;
+    walk.run(2000, { move: { x: 1, y: 0 } }); run.run(2000, east); still.run(200, { sprint: true });
+    expect((run.p.pos.x - 1000) / (walk.p.pos.x - 1000)).toBeCloseTo(scale, 1);
+    expect(run.p.sprinting).toBe(true); expect(still.p.sprinting).toBe(false); expect(still.p.pos.x).toBe(1000);
+  });
+  it('para ao atacar, ao bloquear e ao levar um golpe, e volta depois da pausa', () => {
+    for (const act of ['attack', 'block', 'hurt'] as const) {
+      const r = new Rig(), rest = r.world.data.player.sprint.breakMs;
+      r.run(300, east);
+      if (act === 'hurt') { const g = r.goblin(45); for (let t = 0; t < 4000 && !r.events.some((e) => e.type === 'hit' && e.targetId === r.p.id); t += STEP_MS) r.step(); r.world.enemies.delete(g.actor.id); r.run(300); } else { r.step({ [act]: true, attackPressed: act === 'attack' }); r.run(act === 'attack' ? 700 : 50, act === 'block' ? { block: true } : {}); }
+      r.run(200, east); expect(r.p.sprinting, act).toBe(false);
+      r.run(rest + 400, east); expect(r.p.sprinting, act).toBe(true);
+    }
+  });
+  it('correndo olha para onde vai, mesmo com um alvo por perto', () => {
+    const r = new Rig(); r.goblin(-200); r.step({ targetPressed: true }); r.run(200, { move: { x: 1, y: 0 } });
+    expect(Math.abs(r.p.facing)).toBeGreaterThan(2);
+    r.run(200, east); expect(r.p.facing).toBeCloseTo(0, 5);
+  });
+});
+
+describe('arma empunhada', () => {
+  it('sai no primeiro golpe, fica enquanto há luta e some quando ela acaba', () => {
+    const r = new Rig(undefined, 1, undefined, 'book'), { calmMs } = r.world.data.player;
+    r.run(500, { move: { x: 1, y: 0 } }); expect(r.world.drawn).toBe(false);
+    r.step({ attackPressed: true }); r.step(); expect(r.world.drawn).toBe(true);
+    r.run(calmMs - 500); expect(r.world.drawn).toBe(true);
+    r.run(2500); expect(r.world.drawn).toBe(false);
+  });
+  it('com um inimigo no encalço, continua na mão', () => {
+    const r = new Rig(undefined, 1, undefined, 'book'), g = r.goblin(300);
+    r.step({ attackPressed: true }); for (let t = 0; t < 6000; t += STEP_MS) { r.p.hp = r.p.maxHp; r.step(); }
+    expect(g.actor.state).not.toBe('dead'); expect(r.world.drawn).toBe(true);
+  });
+});
+
 describe('esquiva', () => {
   it('percorre a distância definida (mais um curto deslize) e termina', () => {
     const r = new Rig();

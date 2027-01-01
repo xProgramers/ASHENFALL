@@ -13,6 +13,8 @@ export interface PlayerCommand {
   aim: Vec2;
   /** Botões segurados. */
   attack: boolean; block: boolean;
+  /** Corrida ligada, ou a esquiva segurada. */
+  sprint: boolean;
   /** Verdadeiros só no passo em que a tecla desceu. */
   attackPressed: boolean; dodgePressed: boolean; targetPressed: boolean;
   skillPressed: 0 | 1 | 2 | 3 | null;
@@ -22,7 +24,7 @@ export interface PlayerCommand {
 }
 
 export const NO_COMMAND: PlayerCommand = {
-  move: { x: 0, y: 0 }, aim: { x: 0, y: 0 }, attack: false, block: false,
+  move: { x: 0, y: 0 }, aim: { x: 0, y: 0 }, attack: false, block: false, sprint: false,
   attackPressed: false, dodgePressed: false, targetPressed: false, skillPressed: null, weaponPressed: null, potionPressed: null,
 };
 
@@ -50,6 +52,8 @@ export interface Actor {
   hitstopMs: number;
   stunned: boolean;
   running: boolean;
+  /** Correndo de verdade, mais rápido que o passo normal; só o jogador. */
+  sprinting?: boolean;
   slow: { scale: number; leftMs: number; /** Habilidade que causou, para o desenho. */ by: string } | null;
   /** Feridas abertas; cada uma dói por conta própria. */
   bleed: { wounds: { perTick: number; ticksLeft: number }[]; nextMs: number; weapon: WeaponId | null } | null;

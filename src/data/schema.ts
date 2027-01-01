@@ -219,6 +219,10 @@ export const playerSchema = z.object({
   damageVariance: z.number().min(0).max(0.3),
   radius: z.number().positive(),
   runSpeed: z.number().positive(), acceleration: z.number().positive(),
+  /** Corrida: quantas vezes mais rápido que o passo normal, e quanto tempo fica indisponível depois de atacar, bloquear ou levar um golpe. */
+  sprint: z.object({ scale: z.number().min(1).max(2), breakMs: ms }),
+  /** Quanto tempo sem golpe nenhum, e sem ninguém no encalço, até se considerar fora de combate. */
+  calmMs: ms,
   inputBufferMs: ms,
   /** Depois de bloquear, por quanto tempo valem as habilidades de resposta. */
   afterBlockMs: ms,

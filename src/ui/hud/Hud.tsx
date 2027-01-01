@@ -335,6 +335,7 @@ function ControlsHint() {
       <div><dt><Mouse button="left" /></dt><dd>Atacar</dd></div>
       <div><dt><Mouse button="right" /><i>ou</i><Key>Espaço</Key></dt><dd>Bloquear</dd></div>
       <div><dt><Key>Shift</Key></dt><dd>Esquivar</dd></div>
+      <div><dt><Key>X</Key></dt><dd>Correr</dd></div>
       <div><dt><Key>Tab</Key></dt><dd>Trocar alvo</dd></div>
       <div><dt><Key>1</Key><Key>2</Key><Key>3</Key></dt><dd>Trocar de arma</dd></div>
       <div><dt><Key>4</Key><Key>5</Key></dt><dd>Beber poção</dd></div>

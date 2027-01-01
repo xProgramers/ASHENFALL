@@ -6,7 +6,7 @@ import { STACKS } from '../data/items/bases';
 import type { HeroView, ItemView, StackView, StatChange } from '../ui/store';
 import { lookOf } from '../shared/wardrobe/names';
 import { artCell } from '../data/items/art';
-import { affixValue, cappedTo, isWeapon, itemName, kindOf, baseOf, mainOf, slotsFor, uniqueOf, worth, type Item } from '../sim/items/item';
+import { affixValue, cappedTo, clothMana, isWeapon, itemName, kindOf, baseOf, mainOf, slotsFor, uniqueOf, worth, type Item } from '../sim/items/item';
 import type { Gear } from '../sim/items/Inventory';
 import { derive, heroPoints, type HeroStats } from '../sim/progression/hero';
 import type { World } from '../sim/world/World';
@@ -85,7 +85,7 @@ export function itemViewer(w: World): (i: Item, worn: boolean) => ItemView {
     const real = cappedTo(i, h.ascension > 0 ? p.level : i.level), m = mainOf(real), b = baseOf(i);
     return {
       uid: i.uid, name: itemName(i), base: b.name, art: artCell(i, b.kind), kind: b.kind, rarity: i.rarity, rarityName: RARITY[i.rarity].name, level: i.level,
-      main: `${n1.format(m.value)} ${MAIN_NAME[m.stat]}`, lines: i.affixes.map((a) => affixLine(real, a)), unique: uniqueOf(i)?.text ?? null, worth: worth(i),
+      main: `${n1.format(m.value)} ${MAIN_NAME[m.stat]}`, lines: [...(b.cloth ? [`+${n1.format(clothMana(real))} de mana`] : []), ...i.affixes.map((a) => affixLine(real, a))], unique: uniqueOf(i)?.text ?? null, worth: worth(i),
       locked: h.ascension === 0 && i.level > p.level, capped: real.level < i.level ? real.level : null, compare: worn ? [] : slotsFor(b.kind).map((s) => compare(i, s)),
     };
   };

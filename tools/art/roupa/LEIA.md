@@ -5,6 +5,7 @@ O herói é esculpido em 3D por campos de distância (`escultura.py`) e vira pix
 - `base.py`: `Corpo` (cx) traz medidas, superfícies do corpo (`tronco`, `braco`, `perna`, `pe`, `cranio`), onde prender (`no_tronco`, `no_braco`, `no_ombro`, `na_perna`, `no_pe`, `na_mao`, `na_cabeca`) e os panos (`pano`).
 - `materiais.py`: cores por modelo e raridade, as mesmas dos itens da mochila.
 - `torso.py`, `elmo.py`, `membros.py`: `PECAS = {lugar: f(cx, t, r) -> [peças]}`, t de 1 a 5, r de 0 (comum) a 3 (épico); `LENDARIOS = {id: f(cx) -> [peças]}`.
+- `magia.py`: túnicas e chapéus de mago, modelos 6 a 10 do torso e do elmo.
 - `veste.py prova x.png --so torso-3c --clipes idle:0,run:3,attack1:3`: folha para olhar. `--so "conjunto 3c"` veste tudo; `--tira` mostra o clipe inteiro; cada `--so` é uma linha.
 
 Regras de quem desenha:

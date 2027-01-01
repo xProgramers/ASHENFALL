@@ -28,6 +28,16 @@ Três pontos por nível, gastos na tela **C**. A classe só muda os valores inic
 - Depois de 30 equipamentos sem um épico, a chance cresce a cada novo item.
 - Vestir, tirar e desmontar são operações inteiras: ou acontecem por completo, ou nada muda.
 
+### Roupa de mago
+
+Chapéu e túnica, cinco modelos cada, nos mesmos níveis das outras peças (1, 6, 16, 24 e 34). Números em `CLOTH` (`src/data/balance/items.ts`).
+
+- Têm 60% da defesa do elmo ou do peitoral do mesmo nível e dão mana: 5 no chapéu e 8 na túnica, no nível 1, crescendo 2,5% por nível como o resto.
+- As propriedades são outras: Inteligência, Vitalidade, Agilidade, Sorte, vida, mana e regeneração de mana; recarga só no chapéu e resistência a veneno e fogo só na túnica. Nada de Força, Destreza ou defesa.
+- Qualquer classe pode vestir. Quando sai uma peça de cabeça ou de peito, ela é de pano em 60% das vezes para quem leva cajado ou livro nas teclas 1, 2 e 3, e em 15% para os outros. Vale para saque, loja e recompensa de missão.
+- O mago já começa vestido com o Chapéu e a Túnica de Aprendiz.
+- Lendários continuam sendo só das peças comuns.
+
 ## Saque
 
 - Itens caem no chão com nome na cor da raridade e são recolhidos ao passar perto. Com a mochila cheia (40 peças), a peça fica no chão por três minutos. Moedas, poções e materiais não ocupam espaço.

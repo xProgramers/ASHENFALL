@@ -13,7 +13,8 @@ Baixe e abra `Ashenfall-Portatil-<versão>.exe` (Windows, 64 bits). Não precisa
 | WASD | Andar |
 | Botão esquerdo | Atacar o alvo marcado ou, sem alvo, a direção do mouse |
 | Botão direito ou Espaço | Bloquear; no momento exato do golpe, contra-atacar |
-| Shift | Esquivar (parado, recua do alvo) |
+| Shift | Esquivar (parado, recua do alvo). Segurar a tecla emenda a esquiva na corrida |
+| X | Correr: liga e desliga |
 | Tab | Trocar de alvo; atacar com o cursor sobre um inimigo também o escolhe |
 | 1 / 2 / 3 | As três armas escolhidas na mochila |
 | Q / E / R / F | As quatro habilidades equipadas da arma |

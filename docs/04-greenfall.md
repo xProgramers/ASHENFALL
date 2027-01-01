@@ -6,7 +6,7 @@ Dados em `src/data/world` (mapas, moradores, missões, papéis) e `src/data/enem
 
 | Mapa | Níveis | O que tem |
 |---|---|---|
-| Vale de Greenfall | 1 a 10 | Vila com ferreiro e boticária, santuário, bosque, acampamento goblin |
+| Vale de Greenfall | 1 a 10 | Vila com ferreiro e boticária, santuário, pomar, moinho, nascente, acampamento goblin, pedreira, torre caída |
 | Campos e Mata do Norte | 7 a 16 | Lavouras, toca dos lobos, covil dos bandidos, posto da estrada |
 | Gruta da Nascente | 10 a 18 | Caverna escura, lago, mineração abandonada |
 | Forte da Ordem da Brasa | 14 a 22 | Acampamento do cerco, pátio, alas, antessala e salão do chefe |
@@ -36,10 +36,11 @@ Na 0.7.0 estes mapas foram refeitos muito maiores. Passagens, marcos de viagem, 
 ## Moradores, missões e papéis
 
 - **G** fala e lê. "!" é missão nova; "?" amarelo, recompensa a receber.
-- Oito missões contam a história até Sir Aldric. Quatro contratos podem ser repetidos.
+- Quatorze missões contam a história até Sir Aldric: oito no vale e seis nos três mapas seguintes. Cinco contratos podem ser repetidos.
+- A história do vale, a ordem das missões e a conta da experiência: [12-historia-do-vale.md](12-historia-do-vale.md).
 - Um papel lido antes de aceitar a missão já conta. Se a recompensa é uma peça e a mochila está cheia, a missão espera.
 - Arma de recompensa é sempre do tipo que está na mão.
-- A história aparece só em falas curtas, missões e sete papéis. Nada interrompe a caça.
+- A história aparece só em falas curtas, missões e treze papéis. Nada interrompe a caça.
 - **J** abre o diário.
 
 ## Lojas

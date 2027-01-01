@@ -4,10 +4,10 @@ import type { PlayerDef } from '../../data/schema';
 import { ASCENSION } from '../../data/balance/ascension';
 import { ATTRIBUTE, CAPS, CLASS_ATTRIBUTES, PER_POINT, WEAPON_SCALING } from '../../data/balance/attributes';
 import { MAIN, type AffixId } from '../../data/balance/items';
-import { STARTING_POTIONS } from '../../data/items/bases';
+import { CLASS_GEAR, STARTING_POTIONS } from '../../data/items/bases';
 import type { UniqueEffect } from '../../data/items/uniques';
 import type { Gear, InventoryState } from '../items/Inventory';
-import { affixValue, cappedTo, mainOf, uniqueOf, type Item } from '../items/item';
+import { affixValue, cappedTo, clothMana, mainOf, uniqueOf, type Item } from '../items/item';
 import type { Loadout, Proficiency } from '../weapons/Arsenal';
 import type { QuestState } from '../quests/QuestLog';
 import type { ShopState } from '../items/shop';
@@ -77,7 +77,7 @@ export function derive(pd: PlayerDef, level: number, points: Attributes, gear: G
     // Das armas, só a que está na mão conta.
     if (!item || ((WEAPON_IDS as readonly string[]).includes(slot) && slot !== weapon)) continue;
     const m = mainOf(item), u = uniqueOf(item);
-    main[m.stat] += m.value;
+    main[m.stat] += m.value; main.mana += clothMana(item);
     if (u) effects.add(u.effect);
     for (const a of item.affixes) sum[a.id] = (sum[a.id] ?? 0) + affixValue(a.id, item.level, a.roll);
   }
@@ -112,13 +112,14 @@ const byWeapon = <T>(f: (w: WeaponId, i: number) => T) => Object.fromEntries(WEA
 export function newHero(weapon: WeaponId, classId?: ClassId): HeroState {
   const quick: QuickSlots = classId ? [...CLASS_QUICK[classId]] : ['sword', 'bow', 'staff'];
   if (!quick.includes(weapon)) quick[0] = weapon;
+  const worn = (uid: number, base: string): Item => ({ uid, base, rarity: 'common', level: 1, main: 1, affixes: [] }), dress = (classId && CLASS_GEAR[classId]) ?? [];
   return {
     level: 1, xp: 0, ascension: 0, spent: zeroAttributes(), bonus: { ...zeroAttributes(), ...(classId ? CLASS_ATTRIBUTES[classId] : {}) },
     hp: null, mana: null, map: FIRST_MAP, pos: null, door: null, kills: 0, weapon, quick,
     proficiency: byWeapon(() => ({ level: 1, xp: 0 })), loadouts: byWeapon((): Loadout => [null, null, null, null]),
     inventory: {
-      gear: byWeapon((w, i): Item => ({ uid: i + 1, base: `${w}-1`, rarity: 'common', level: 1, main: 1, affixes: [] })),
-      bag: [], stacks: { ...STARTING_POTIONS }, coins: 0, nextUid: WEAPON_IDS.length + 1, drought: 0,
+      gear: { ...byWeapon((w, i) => worn(i + 1, `${w}-1`)), ...Object.fromEntries(dress.map(([slot, base], i) => [slot, worn(WEAPON_IDS.length + i + 1, base)])) },
+      bag: [], stacks: { ...STARTING_POTIONS }, coins: 0, nextUid: WEAPON_IDS.length + dress.length + 1, drought: 0,
     },
     clock: 0, quests: { active: {}, done: [] }, documents: [], places: [], returns: {}, shop: null, markers: [], guide: null,
   };

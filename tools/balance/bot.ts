@@ -22,7 +22,7 @@ export function typicalHero(weapon: WeaponId, level: number): HeroState {
   h.spent = { ...zeroAttributes(), [MAIN[weapon]]: Math.round(n * 0.5), vit: Math.round(n * 0.3), luk: n - Math.round(n * 0.5) - Math.round(n * 0.3) };
   let uid = 900;
   const piece = (icon: string, affix: AttributeId | 'hpPct' | 'defensePct' | 'damage' | 'crit') => ({
-    uid: uid++, base: Object.values(ITEM_BASES).filter((b) => (b.kind === icon) && b.from <= level && !b.id.startsWith('u-')).at(-1)?.id ?? `${icon}-1`,
+    uid: uid++, base: Object.values(ITEM_BASES).filter((b) => b.kind === icon && !b.cloth && b.from <= level && !b.id.startsWith('u-')).at(-1)?.id ?? `${icon}-1`,
     rarity: 'uncommon' as const, level, main: 1, affixes: [{ id: affix, roll: 1 }],
   });
   if (geared) { h.inventory.gear[weapon] = piece(weapon, MAIN[weapon]); for (const [slot, icon, affix] of PIECES) h.inventory.gear[slot as SlotId] = piece(icon, affix ?? MAIN[weapon]); }

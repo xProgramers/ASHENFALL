@@ -140,7 +140,7 @@ const wearable = sheetsOf(WORN.filter(([at]) => at in PLACES));
 
 describe('nomes das folhas', () => {
   it('cada modelo em cada raridade, e cada lendário que aparece no corpo ou na mão, tem a sua', () => {
-    const expected = [...[...PLACE_IDS, ...WEAPON_IDS.map((w) => `arma-${w}`)].flatMap((p) => [1, 2, 3, 4, 5].flatMap((t) => [...'abcd'].map((r) => `${p}-${t}${r}`))), ...Object.keys(LEGENDS)];
+    const expected = [...[...PLACE_IDS, ...WEAPON_IDS.map((w) => `arma-${w}`)].flatMap((p) => (p === 'elmo' || p === 'torso' ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : [1, 2, 3, 4, 5]).flatMap((t) => [...'abcd'].map((r) => `${p}-${t}${r}`))), ...Object.keys(LEGENDS)];
     expect(sheetsOf(WORN).sort()).toEqual(expected.sort());
     for (const [id, place] of Object.entries(LEGENDS)) expect(UNIQUES[id]?.kind, id).toBe(place in PLACES ? PLACES[place as Place] : place);
   });

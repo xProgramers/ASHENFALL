@@ -24,19 +24,70 @@ export interface QuestDef {
 }
 
 export const QUESTS: Record<string, QuestDef> = Object.fromEntries(([
+  /* ---------- Vale de Greenfall: a história está em docs/12-historia-do-vale.md ---------- */
   {
     id: 'q-slimes', title: 'Água turva', level: 2, giver: 'maeve', where: { map: 'greenfall-01', place: 'santuario' },
-    objectives: [{ kind: 'kill', target: 'slime', count: 6, text: 'Geleias de musgo derrotadas' }],
-    offer: 'As geleias subiram o riacho e estão no santuário. Limpe o lugar antes que cheguem ao poço. É um bom começo para quem acabou de chegar.',
-    during: 'Siga o caminho que sobe da vila para o norte, até as pedras antigas.', done: 'Sem um arranhão? Quase. Fique com isto.',
+    objectives: [{ kind: 'kill', target: 'slime', count: 6, text: 'Geleias de musgo derrotadas' }, { kind: 'read', document: 'd-marco', text: 'Ler o marco do santuário' }],
+    offer: 'As geleias desceram com a água e pararam no santuário. Limpe o lugar antes que cheguem ao poço. E leia o marco, já que vai estar lá. Quase ninguém lê.',
+    during: 'Siga o caminho que sobe da vila para o norte, até as pedras antigas. O marco fica no meio delas.',
+    done: 'Onze riscados, sim. Conto toda vez que passo por lá, e dá sempre onze. Hoje me preocupa mais saber de onde vêm as geleias. Fique com isto.',
     reward: { coins: 30, xp: 0.5, potions: 2, gear: { kinds: ['chest'], rarity: 'common' } },
+  },
+  {
+    id: 'q-orchard', title: 'Maçãs azedas', level: 3, giver: 'tobin', where: { map: 'greenfall-01', place: 'pomar' },
+    objectives: [{ kind: 'kill', target: 'boar', count: 6, text: 'Javalis derrotados' }, { kind: 'read', document: 'd-pomar', text: 'Ver o que há de errado no pomar' }],
+    offer: 'Os javalis tomaram o meu pomar. Não tocam nas maçãs, e nisso dou razão a eles. Mas javali que não come está fugindo de alguma coisa. Tire-os de lá e olhe em volta.',
+    during: 'Passe o santuário e siga a trilha para o norte, sem cruzar o riacho. Procure a cerca e as árvores em fila.',
+    done: 'Prata por este pomar? Nem eu pagaria, e fui eu que plantei. Quem oferece tanto por maçã azeda não quer a maçã. Tome, isto serve nos pés.',
+    reward: { coins: 40, xp: 0.4, gear: { kinds: ['boots'], rarity: 'common' } },
+  },
+  {
+    id: 'q-mill', title: 'A roda parada', level: 4, giver: 'ilda', requires: ['q-slimes'], where: { map: 'greenfall-01', place: 'moinho' },
+    objectives: [{ kind: 'read', document: 'd-moinho', text: 'Descobrir o que houve com o moleiro' }, { kind: 'kill', target: 'slime', count: 8, text: 'Geleias derrotadas' }],
+    offer: 'Há nove dias não chega farinha do moinho, e a água que desce de lá mancha os meus panos. Nuno é teimoso, mas não é de sumir. Vá ver. Se ele estiver verde, não encoste.',
+    during: 'O moinho fica ao norte, depois do pomar de Tobin. Nuno anota tudo o que vende. Procure o caderno ao lado da casa.',
+    done: 'Vendeu metade da farinha verde. Preciso saber quem comeu pão. E se ele subiu atrás da água, a doença vem de mais acima. Use luvas da próxima vez.',
+    reward: { coins: 55, xp: 0.4, potions: 4, gear: { kinds: ['gloves'], rarity: 'uncommon' } },
   },
   {
     id: 'q-goblins', title: 'Fogueiras do outro lado', level: 5, giver: 'maeve', requires: ['q-slimes'], where: { map: 'greenfall-01', place: 'acampamento' },
     objectives: [{ kind: 'kill', target: 'goblin', count: 10, text: 'Goblins derrotados' }, { kind: 'read', document: 'd-goblin', text: 'Descobrir por que vieram' }],
     offer: 'Goblins nunca acamparam tão perto. Passe a ponte, espante-os e procure entender o que os tirou da mata.',
-    during: 'Atravesse a ponte a leste. Eles escrevem, sabia? Mal, mas escrevem.', done: 'Um homem de capuz pagando goblins… Isso é pior do que goblins.',
+    during: 'Siga a estrada para nordeste, atravesse a ponte e continue para leste. Eles escrevem, sabia? Mal, mas escrevem.', done: 'Um homem de capuz pagando goblins… Isso é pior do que goblins.',
     reward: { coins: 70, xp: 0.5, potions: 1, gear: { kinds: 'weapon', rarity: 'uncommon' } },
+  },
+  {
+    id: 'q-quarry', title: 'Ferro de outro dono', level: 6, giver: 'bram', requires: ['q-goblins'], where: { map: 'greenfall-01', place: 'pedreira' },
+    objectives: [{ kind: 'kill', target: 'goblin', count: 10, text: 'Goblins derrotados' }, { kind: 'read', document: 'd-pedreira', text: 'Saber para quem eles cavam' }],
+    offer: 'Os goblins tomaram a pedreira, com o meu ferro dentro. Goblin não forja, não constrói e não paga. Alguém está usando esse ferro. Tire-os de lá e me diga quem.',
+    during: 'Passe o acampamento e siga a estrada para leste, até as rochas. Eles deixam tudo perto da fogueira, até as contas.',
+    done: 'Corrente para fechar estrada. Com o meu ferro, e batida por gente que não sabe bater. Não decidi o que me ofende mais. Leve este elmo. É trabalho honesto.',
+    reward: { coins: 75, xp: 0.45, gear: { kinds: ['helmet'], rarity: 'uncommon' } },
+  },
+  {
+    id: 'q-spring', title: 'Água com inquilino', level: 7, giver: 'ilda', requires: ['q-mill'], where: { map: 'greenfall-01', place: 'nascente' },
+    objectives: [{ kind: 'read', document: 'd-nascente', text: 'Seguir o rastro do moleiro' }, { kind: 'kill', target: 'slime-spitter', count: 3, text: 'Geleias da gruta derrotadas' }, { kind: 'kill', target: 'slime', count: 8, text: 'Geleias derrotadas, ao todo' }],
+    offer: "Fervi a água três vezes e ela ainda se mexe. Isso já não é sujeira, é inquilino. Suba até o Olho d'Água e veja onde começa. Nuno foi para lá e não voltou.",
+    during: 'Do moinho, continue para o norte até o círculo de pedras. As que cospem são de gruta: vivem no escuro. Não deviam estar ao sol.',
+    done: 'Então a água só passa por aqui. Já vem doente do norte, por baixo da pedra. E Nuno foi à torre avisar a guarda. Que guarda? Ponha isto no pescoço e não perca.',
+    reward: { coins: 80, xp: 0.45, potions: 3, gear: { kinds: ['amulet'], rarity: 'uncommon' } },
+  },
+  {
+    id: 'q-casco', title: 'Casco-Rachado', level: 8, giver: 'tobin', receiver: 'bram', requires: ['q-orchard'], where: { map: 'greenfall-01', place: 'casco' },
+    objectives: [{ kind: 'kill', target: 'boar-old', count: 1, text: 'Casco-Rachado derrotado' }, { kind: 'read', document: 'd-casco', text: 'Descobrir por que ele tilinta' }],
+    offer: 'Tem um javali do tamanho de uma carroça no canto sudeste do vale. Quando anda, tilinta. Bicho não tilinta. Derrube-o e leve a Bram o que ele arrasta.',
+    // Enquanto a missão corre, quem fala dela é quem recebe.
+    during: 'Tobin me contou. Cruze o pasto e a lagoa, sempre para leste, até a terra virar lama. Ele corre em linha reta: fique com uma pedra às costas e saia da frente.',
+    done: 'Este elo saiu do meu ferro. Torto, mas saiu. Prenderam um bicho desses para puxar pedra? Mereceram. O couro dá umas calças. Diga a Tobin que ele não exagerou.',
+    reward: { coins: 90, xp: 0.4, gear: { kinds: ['pants'], rarity: 'rare' } },
+  },
+  {
+    id: 'q-tower', title: 'A torre sem fumaça', level: 10, giver: 'maeve', requires: ['q-goblins', 'q-quarry'], where: { map: 'greenfall-01', place: 'torre' },
+    objectives: [{ kind: 'visit', place: 'torre', text: 'Chegar à Torre Caída' }, { kind: 'kill', target: 'bandit', count: 8, text: 'Bandidos derrotados' }, { kind: 'read', document: 'd-torre', text: 'Achar o livro da guarda' }],
+    offer: 'A torre de vigia está vazia desde que a Ordem se foi. Agora sobe pedra para lá, e não sai fumaça nenhuma. Quem conserta uma torre e esconde o fogo? Traga o que estiver escrito.',
+    during: 'Fica no canto nordeste do vale, depois da Colina das Lanças. Há arqueiros no fundo das ruínas. Não deixe que eles escolham a distância.',
+    done: 'Nuno, o moleiro. Hoje não conto a Ilda. Alguém quer o vale fechado, e as ordens descem do norte. Vá antes da lua nova e procure Rowan, na estrada. Ele ainda responde quando escrevo.',
+    reward: { coins: 125, xp: 0.45, potions: 3, gear: { kinds: 'weapon', rarity: 'rare' } },
   },
   {
     id: 'q-boars', title: 'Lavoura revirada', level: 8, giver: 'tobin', requires: ['q-goblins'], where: { map: 'greenfall-02', place: 'campos' },
@@ -84,6 +135,11 @@ export const QUESTS: Record<string, QuestDef> = Object.fromEntries(([
     id: 'c-goblins', title: 'Contrato: goblins', level: 6, giver: 'rowan', requires: ['q-goblins'], repeat: true, where: { map: 'greenfall-01', place: 'acampamento' },
     objectives: [{ kind: 'kill', target: 'goblin', count: 12, text: 'Goblins derrotados' }],
     offer: 'Eles sempre voltam. O pagamento também.', during: 'Do outro lado da ponte, como sempre.', done: 'Contei doze. Aqui está.', reward: { coins: 60, xp: 0.2, potions: 1 },
+  },
+  {
+    id: 'c-slimes', title: 'Contrato: água coada', level: 5, giver: 'ilda', requires: ['q-mill'], repeat: true, where: { map: 'greenfall-01', place: 'moinho' },
+    objectives: [{ kind: 'kill', target: 'slime', count: 12, text: 'Geleias derrotadas' }],
+    offer: 'Preciso de gelatina fresca e de menos geleias. Por sorte, é o mesmo serviço.', during: 'No moinho, ao norte do pomar. Ou onde a água estiver olhando para você.', done: 'Doze, e nenhuma grudou em você. Está aprendendo.', reward: { coins: 50, xp: 0.2, potions: 3 },
   },
   {
     id: 'c-wolves', title: 'Contrato: lobos', level: 11, giver: 'tobin', requires: ['q-alpha'], repeat: true, where: { map: 'greenfall-02', place: 'toca' },

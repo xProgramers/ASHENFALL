@@ -28,6 +28,10 @@ export const MAIN: Record<ItemKind, { stat: 'power' | 'defense' | 'hp' | 'mana';
   ring: { stat: 'hp', base: 8 }, amulet: { stat: 'mana', base: 6 },
 };
 
+/** Roupa de mago (chapéu e túnica). `defense`: parte da defesa da peça comum que ela mantém. `mana`: mana de uma peça comum de nível 1, que cresce como o resto.
+ *  `share`: chance de a peça sorteada para cabeça ou peito ser de pano, para quem leva ou não cajado ou livro nas teclas. */
+export const CLOTH = { defense: 0.6, mana: { helmet: 5, chest: 8 }, share: { caster: 0.6, other: 0.15 } } as const;
+
 /** Propriedades. `value` é uma fração, exceto nos atributos, que valem pontos e crescem com o nível. */
 export const AFFIXES = {
   str: { name: 'Força', suffix: 'do Urso', value: 3, perLevel: 0.12 },
@@ -68,4 +72,8 @@ export const AFFIX_POOL: Record<ItemKind, readonly AffixId[]> = {
   helmet: [...ATTR, 'hpPct', 'defensePct', 'cooldown', 'manaPct'], chest: [...ATTR, 'hpPct', 'defensePct', 'manaPct', 'ward'],
   gloves: [...ATTR, 'damage', 'crit', 'haste', 'defensePct'], pants: [...ATTR, 'hpPct', 'defensePct', 'dodge'], boots: [...ATTR, 'speed', 'dodge', 'defensePct', 'ward'],
   ring: [...ATTR, 'damage', 'crit', 'critDamage', 'find', 'manaRegenPct'], amulet: [...ATTR, 'damage', 'hpPct', 'cooldown', 'find', 'manaPct', 'ward'],
+};
+/** O que chapéu e túnica podem ter no lugar da lista de elmo e peitoral. */
+export const CLOTH_POOL: Partial<Record<ItemKind, readonly AffixId[]>> = {
+  helmet: ['int', 'vit', 'agi', 'luk', 'hpPct', 'cooldown', 'manaPct', 'manaRegenPct'], chest: ['int', 'vit', 'agi', 'luk', 'hpPct', 'manaPct', 'manaRegenPct', 'ward'],
 };

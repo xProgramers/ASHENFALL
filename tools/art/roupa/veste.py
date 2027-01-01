@@ -12,20 +12,23 @@ from motor import Q, HEROIS, DIRS, INTEIROS
 DEST = os.path.join(motor.AQUI, '../../../public/assets/wardrobe')
 MODULO = dict(torso='torso', elmo='elmo', maos='membros', pernas='membros', pes='membros')
 LENDARIO = {'olhos-da-ruina': 'elmo', 'casca-do-rei': 'torso', 'manto-da-carpideira': 'torso', 'maos-do-oleiro': 'maos', 'marcha-longa': 'pernas', 'passos-do-andarilho': 'pes'}
+MODELOS = dict(torso=range(1, 11), elmo=range(1, 11))      # 6 a 10: roupa de mago (magia.py)
 _corpo = {}
 def corpo(id):
     if id not in _corpo: _corpo[id] = base.Corpo(id)
     return _corpo[id]
 def lugar_de(nome): return LENDARIO.get(nome) or nome.split('-')[0]
 def pecas(id, nome):
-    """as peças de uma folha. nome: 'cabeca', '<lugar>-0' (viajante), '<lugar>-<1..5><a..d>' ou lendário"""
+    """as peças de uma folha. nome: 'cabeca', '<lugar>-0' (viajante), '<lugar>-<modelo><a..d>' ou lendário"""
     cx, l = corpo(id), lugar_de(nome)
     if nome == 'cabeca' or nome.endswith('-0'): return cx.padrao(l)
     m = importlib.import_module(MODULO[l])
     if nome in LENDARIO: return m.LENDARIOS[nome](cx)
-    return m.PECAS[l](cx, int(nome[-2]), 'abcd'.index(nome[-1]))
+    t, r = int(nome.split('-')[1][:-1]), 'abcd'.index(nome[-1])
+    if t <= 5: return m.PECAS[l](cx, t, r)
+    import magia; return magia.tunica(cx, t - 5, r) if l == 'torso' else m.acerta(cx, magia.chapeu(cx, t - 5, r))
 def malha(id, nome): return motor.Malha(id, [pecas(id, nome)], fundo=4 if nome == 'cabeca' else 0, sombra=base.manequim(id, lugar_de(nome) != 'elmo') if lugar_de(nome) in ('cabeca', 'elmo', 'torso', 'maos') else None)
-def todos(): return ['cabeca'] + [f'{l}-0' for l in MODULO] + [f'{l}-{t}{r}' for l in MODULO for t in range(1, 6) for r in 'abcd'] + list(LENDARIO)
+def todos(): return ['cabeca'] + [f'{l}-0' for l in MODULO] + [f'{l}-{t}{r}' for l in MODULO for t in MODELOS.get(l, range(1, 6)) for r in 'abcd'] + list(LENDARIO)
 def feitos():
     def tem(n):
         try: return n == 'cabeca' or n.endswith('-0') or (n in importlib.import_module(MODULO[lugar_de(n)]).LENDARIOS if n in LENDARIO else lugar_de(n) in importlib.import_module(MODULO[lugar_de(n)]).PECAS)

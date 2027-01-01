@@ -34,6 +34,8 @@ export class PlayerController {
   private blockHeld = false;
   /** O bloqueio foi apertado depois que a ação atual começou? Só então ele a interrompe na preparação. */
   private blockFresh = false;
+  /** Até o fim disto, nada de correr: acabou de lutar. */
+  private sprintRestMs = 0;
 
   readonly targeting: Targeting;
 
@@ -47,6 +49,9 @@ export class PlayerController {
   canCounter(): boolean { return this.counterArmed && this.w.player.stateMs <= this.w.block.counterWindowMs; }
   gainCounter(): void { this.counterBuffMs = this.w.block.counterBuffMs; this.counterArmed = false; }
   consumeCounter(): boolean { const had = this.counterBuffMs > 0; this.counterBuffMs = 0; return had; }
+
+  /** Levar um golpe também corta a corrida. */
+  breakSprint(): void { this.sprintRestMs = this.w.data.player.sprint.breakMs; }
 
   onBlocked(): void { this.afterBlockMs = this.w.data.player.afterBlockMs; }
 
@@ -73,6 +78,7 @@ export class PlayerController {
     this.comboLeftMs = Math.max(0, this.comboLeftMs - STEP_MS);
     this.counterBuffMs = Math.max(0, this.counterBuffMs - STEP_MS);
     this.sinceBlockMs += STEP_MS;
+    this.sprintRestMs = Math.max(0, this.sprintRestMs - STEP_MS);
     if (cmd.potionPressed) this.w.drink(cmd.potionPressed);
     if (cmd.targetPressed) this.targeting.cycle();
     this.targeting.update();
@@ -89,6 +95,7 @@ export class PlayerController {
 
   update(cmd: PlayerCommand): void {
     const p = this.w.player, d = this.w.data.player;
+    p.sprinting = false;
     if (p.state === 'dead') { p.vel = { x: 0, y: 0 }; this.buffer = null; return; }
     const move = normalize(cmd.move);
     const target = this.targeting.current, watch = target && dist(p.pos, target.pos) <= FACE_RANGE ? angleTo(p.pos, target.pos) : null;
@@ -118,7 +125,7 @@ export class PlayerController {
 
     if (this.tryStart(move, cmd)) return;
 
-    if (p.action) { this.driveAction(move); return; }
+    if (p.action) { this.breakSprint(); this.driveAction(move); return; }
 
     if (cmd.block) {
       if (p.state !== 'blocking') {
@@ -127,15 +134,18 @@ export class PlayerController {
         this.w.emit({ type: 'blockStart', actorId: p.id });
       }
       this.sinceBlockMs = 0;
+      this.breakSprint();
       p.facing = watch ?? angleTo(p.pos, cmd.aim);
       this.accelerate(move, d.runSpeed * this.w.block.moveScale);
       return;
     }
     const moving = move.x !== 0 || move.y !== 0;
-    this.accelerate(move, d.runSpeed * (1 + this.w.speedBonus));
+    const sprint = p.sprinting = cmd.sprint && moving && this.sprintRestMs <= 0;
+    this.accelerate(move, d.runSpeed * (1 + this.w.speedBonus) * (sprint ? d.sprint.scale : 1));
     p.running = moving;
     setState(p, moving ? 'moving' : 'idle');
-    if (watch !== null) p.facing = watch;
+    // Correndo, olha para onde vai, mesmo com um alvo por perto.
+    if (watch !== null && !sprint) p.facing = watch;
     else if (moving) p.facing = Math.atan2(move.y, move.x);
   }
 

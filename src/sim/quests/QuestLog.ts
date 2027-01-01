@@ -12,7 +12,11 @@ export class QuestLog {
   readonly done: Set<string>;
 
   constructor(s: QuestState, private readonly emit: (e: SimEvent) => void, private readonly known: (o: Objective) => boolean) {
-    this.active = new Map(Object.entries(s.active).flatMap(([id, n]) => { const q = QUESTS[id]; return q ? [[id, q.objectives.map((o, i) => Math.min(goal(o), n[i] ?? 0))]] : []; }));
+    this.active = new Map(Object.entries(s.active).flatMap(([id, n]) => {
+      const q = QUESTS[id];
+      // Objetivo que a missão ganhou depois de aceita: o que já foi lido ou visitado conta, ou o papel não estaria mais no chão para ler.
+      return q ? [[id, q.objectives.map((o, i) => Math.min(goal(o), n[i] ?? (o.kind !== 'kill' && known(o) ? 1 : 0)))]] : [];
+    }));
     this.done = new Set(s.done.filter((id) => QUESTS[id]));
   }
 

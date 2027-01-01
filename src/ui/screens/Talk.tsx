@@ -35,7 +35,7 @@ function Chat({ talk, onShop }: { talk: TalkView; onShop(): void }) {
   const [picked, setPicked] = useState<string | null>(null);
   const area = useRef<HTMLDivElement>(null);
   useKeepFocus(area, '.linha[aria-pressed="true"]', '.linha');
-  const quest = talk.quests.find((q) => q.id === picked) ?? (talk.quests.length === 1 || talk.quests[0]?.stage === 'ready' ? talk.quests[0] : undefined);
+  const quest = talk.quests.find((q) => q.id === picked) ?? talk.quests.find((q) => q.id === talk.first);
   const blocked = quest?.stage === 'ready' && talk.bagFull && quest.rewards.some((r) => r.endsWith(')'));
   return (
     <div className="painel conversa" ref={area}>

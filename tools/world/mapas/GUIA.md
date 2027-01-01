@@ -36,6 +36,7 @@ O jogo é de caçar, subir de nível e explorar. O dono do jogo pediu, com estas
 | `PASSAGENS` | (id, x, y, w, h, mapa, porta, (saída x, y)) | portas para outros mapas |
 | `LUGARES` | (id, nome, x, y, raio) | lugares com nome |
 | `MORADORES`, `PAPEIS`, `SOIS`, `SAIDAS`, `BORDO` | como em `m1.py` | gente, documentos, feixes de sol, furos na borda, tom de outono |
+| `PAPEIS_DEPOIS` | [(id, x, y)] | papéis acrescentados a um mapa já pronto. Não reservam chão e não mudam o sorteio do cenário; por isso o ponto tem de estar livre no mapa como ele é |
 
 `povoar(s)` coloca as peças: `s.por(nome, x, y)`. Os nomes estão em `catalogo()`, em `gerar.py`. `comum.py` tem `desloca`, `Afastada`, `trilha` e `anel`.
 Peça nova só deste mapa: crie `pecas/mN.py` com `def pecas(): return {"nome": peca}`, no molde de `props2.py` e `props3.py` (mesma paleta, mesma luz do alto à esquerda, contorno, pé no chão). O nome da peça começa com `mN_`.

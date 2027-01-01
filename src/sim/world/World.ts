@@ -24,7 +24,7 @@ import { QuestLog } from '../quests/QuestLog';
 import { DOCUMENTS } from '../../data/world/documents';
 import { QUESTS, type QuestDef } from '../../data/world/quests';
 import { MAX_LEVEL } from '../../data/balance/progression';
-import { BAG_SIZE, DROP_LIFE_MS, ELEMENT } from '../../data/balance/items';
+import { BAG_SIZE, CLOTH, DROP_LIFE_MS, ELEMENT } from '../../data/balance/items';
 import { ASCENSION, ECHO, ECHO_POOL, EXTRA_BAG, hasPerk, WEAPON_MASTER, type AscensionPerk } from '../../data/balance/ascension';
 import { STACKS, type PotionId } from '../../data/items/bases';
 import { UNIQUE, type UniqueEffect } from '../../data/items/uniques';
@@ -101,6 +101,9 @@ export class World {
   mana: number;
   kills = 0;
   private sinceHurtMs = 0;
+  private sinceActMs = 1e9;
+  /** Arma empunhada: desde o primeiro golpe até a luta acabar. O desenho guarda o livro quando é falso. */
+  drawn = false;
   private events: SimEvent[] = [];
   private nextId = 1;
   private readonly spawnTimers: Map<string, number[]>;
@@ -259,17 +262,19 @@ export class World {
     if (r.gear) {
       // Arma de recompensa é sempre da família que está na mão.
       const kinds = r.gear.kinds === 'weapon' ? [this.arsenal.current] : r.gear.kinds, kind = kinds[Math.floor(this.rng.next() * kinds.length)] ?? 'ring';
-      item = rollItem(this.rng, inv.newUid(), kind, Math.max(quest.level, 1), r.gear.rarity);
+      item = rollItem(this.rng, inv.newUid(), kind, Math.max(quest.level, 1), r.gear.rarity, this.clothShare);
       inv.add(item);
     }
     this.gainXp(Math.round(xpToNext(quest.level) * r.xp));
     return { quest, item };
   }
+  /** Chance de um chapéu ou uma túnica no lugar de elmo e peitoral: alta para quem leva cajado ou livro nas teclas. */
+  private get clothShare(): number { return this.arsenal.quick.some((q) => SPELL_WEAPONS.includes(q)) ? CLOTH.share.caster : CLOTH.share.other; }
   givesGear(id: string): boolean { return !!QUESTS[id]?.reward.gear; }
 
   /** Vitrine do ferreiro, renovada de tempos em tempos. */
   get stock(): ShopState {
-    if (!this.shopState || isStale(this.shopState, this.player.level, this.hero.clock)) this.shopState = rollStock(this.rng, this.inventory, this.player.level, this.hero.clock, this.arsenal.quick);
+    if (!this.shopState || isStale(this.shopState, this.player.level, this.hero.clock)) this.shopState = rollStock(this.rng, this.inventory, this.player.level, this.hero.clock, this.arsenal.quick, this.clothShare);
     return this.shopState;
   }
   buyItem(uid: number): boolean {
@@ -353,6 +358,9 @@ export class World {
     }
   }
 
+  /** Alguém vivo ainda está atrás do jogador. */
+  private get hunted(): boolean { return this.awake.some((e) => e.actor.state !== 'dead' && e.fighting); }
+
   private heal(n: number): void { const p = this.player; p.hp = Math.min(p.maxHp, p.hp + n); }
 
   /** Avança exatamente um passo de 1/60 s. */
@@ -395,7 +403,9 @@ export class World {
 
   private rest(): void {
     const p = this.player, d = this.data.player;
-    this.sinceHurtMs += STEP_MS;
+    this.sinceHurtMs += STEP_MS; this.sinceActMs += STEP_MS;
+    if (p.action || p.state === 'blocking') { this.sinceActMs = 0; this.drawn = true; }
+    else if (this.drawn && Math.min(this.sinceActMs, this.sinceHurtMs) >= d.calmMs && !this.hunted) this.drawn = false;
     if (p.state === 'dead' || this.sinceHurtMs < d.restDelayMs) return;
     this.heal((p.maxHp * d.restHealPerSec * (this.has('steadyStep') ? 1 + UNIQUE.steadyStep.rest : 1) * STEP_MS) / 1000);
   }
@@ -660,7 +670,7 @@ export class World {
     const soaked = targetIsPlayer && this.shield ? Math.min(this.shield.left, amount) : 0, absorbed = soaked === amount;
     if (this.shield && soaked > 0 && (this.shield.left -= soaked) <= 0) this.dropShield();
     this.hurt(t, amount - soaked, weapon);
-    if (targetIsPlayer) { this.sinceHurtMs = 0; if (source.kind === 'enemy') this.controller.targeting.onHurtBy(source); }
+    if (targetIsPlayer) { this.sinceHurtMs = 0; this.controller.breakSprint(); if (source.kind === 'enemy') this.controller.targeting.onHurtBy(source); }
     t.hitstopMs = Math.max(t.hitstopMs, e.hitstopMs);
     if (melee) melee.hitstopMs = Math.max(melee.hitstopMs, e.hitstopMs);
     if (mine && e.leech) this.heal(amount * e.leech);
@@ -872,7 +882,7 @@ export class World {
     this.gainXp(brain.def.xp);
     if (this.has('killMana')) this.mana = Math.min(this.maxMana, this.mana + this.maxMana * UNIQUE.killMana.mana);
     if (this.has('secondWind') && this.player.state !== 'dead') this.heal(this.player.maxHp * UNIQUE.secondWind.hp);
-    for (const c of rollLoot(this.rng, brain.def, this.stats.find, this.inventory)) this.dropAt(a.pos, c);
+    for (const c of rollLoot(this.rng, brain.def, this.stats.find, this.inventory, this.clothShare)) this.dropAt(a.pos, c);
   }
 
   private gainXp(base: number): void {

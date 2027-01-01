@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { CharacterManifest, ClassId, ClipId, ClipMeta, Dir8, Gender, WeaponId } from '../shared/types';
 import { DIRS } from '../shared/types';
-import { heroOf, lookKey, TRAVELLER, type Look } from '../shared/wardrobe/names';
+import { CLASS_GEAR } from '../data/items/bases';
+import { heroOf, lookKey, lookOf, type Look } from '../shared/wardrobe/names';
 import { wear, type Outfit } from '../services/wardrobe';
 import { Icon } from './pecas';
 import { useReducedMotion } from './useReducedMotion';
@@ -44,6 +45,8 @@ const SHOW: Record<ClassId, Show> = {
   archer: { look: 'bow', clip: 'shoot', from: 'E', aimFrame: 3 },
   mage: { look: 'staff', clip: 'staff2', from: 'SE' },
 };
+/** A roupa com que a classe começa: o mago já tem chapéu e túnica. */
+const firstLook = (classId: ClassId): Look => lookOf(Object.fromEntries((CLASS_GEAR[classId] ?? []).map(([slot, base]) => [slot, { base, rarity: 'common' as const }])));
 const STRIKE_FRAME_MS = 48, AIM_MS = 2600;
 
 /** O personagem vestido. 'missing' se nem a primeira aparência abrir; numa troca, continua a anterior. */
@@ -98,7 +101,7 @@ export function HeroPreview({ gender, classId }: { gender: Gender; classId: Clas
   const [turn, setTurn] = useState(0);
   const canvas = useRef<HTMLCanvasElement>(null);
   const still = useReducedMotion();
-  const loaded = useOutfit(gender, TRAVELLER, SHOW[classId].look);
+  const loaded = useOutfit(gender, firstLook(classId), SHOW[classId].look);
   const hero = typeof loaded === 'object' ? loaded : null;
   const dir = DIRS[(DIRS.indexOf(SHOW[classId].from) + turn) % DIRS.length] ?? 'S';
 

@@ -214,7 +214,7 @@ test('dez minutos de luta simulada, sem desenhar, não acumulam objetos nem mem�
       const cast = i % 90 === 10 && w.arsenal.current === weapon && !!skill;
       if (cast && skill) { w.arsenal.equip(weapon, 0, skill); w.controller.onBlocked(); }
       const foe = [...w.enemies.values()].find((e) => e.actor.state !== 'dead' && Math.hypot(e.actor.pos.x - w.player.pos.x, e.actor.pos.y - w.player.pos.y) < 110);
-      input.consume = () => ({ move: { x: 0, y: 0 }, aim: foe?.actor.pos ?? { x: 0, y: 0 }, attack: !!foe, block: false, attackPressed: false, dodgePressed: false, targetPressed: false, skillPressed: cast ? 0 : null, weaponPressed: i % 90 === 1 ? 0 : null, potionPressed: null });
+      input.consume = () => ({ move: { x: 0, y: 0 }, aim: foe?.actor.pos ?? { x: 0, y: 0 }, attack: !!foe, block: false, sprint: false, attackPressed: false, dodgePressed: false, targetPressed: false, skillPressed: cast ? 0 : null, weaponPressed: i % 90 === 1 ? 0 : null, potionPressed: null });
       // Atualiza tudo menos o desenho: sem placa de vídeo, desenhar 36 mil quadros levaria muito tempo.
       g.scene.update(t += 1000 / 60, 1000 / 60);
     }
@@ -307,9 +307,16 @@ test('aceita uma missão, cumpre e recebe a recompensa', async ({ page }) => {
   await expect(page.getByText('Falar com Maeve')).toBeVisible();
   await page.keyboard.press('KeyG');
   await page.getByRole('button', { name: 'Aceitar missão' }).click();
-  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden(); // aceitou, a janela sai da frente
   await expect(page.getByRole('list', { name: 'Missões' })).toContainText('0/6');
   await page.evaluate(() => { const q = (window.__game.scene.getScene('game') as GameScene).sim.quests; for (let i = 0; i < 6; i++) q.onKill({ id: 'slime', family: 'slime' }); });
+  // Com a missão em andamento, a conversa mostra a fala, e a missão abre ao ser escolhida.
+  await page.keyboard.press('KeyG');
+  await expect(page.getByText('A fogueira da vila')).toBeVisible();
+  await page.getByRole('button', { name: /Água turva/ }).click();
+  await expect(page.getByText('Siga o caminho que sobe da vila')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { (window.__game.scene.getScene('game') as GameScene).sim.quests.onRead('d-marco'); });
   await expect(page.getByRole('list', { name: 'Missões' })).toContainText('Fale com Maeve');
   await page.keyboard.press('KeyG');
   await page.getByRole('button', { name: 'Receber recompensa' }).click();
@@ -317,6 +324,23 @@ test('aceita uma missão, cumpre e recebe a recompensa', async ({ page }) => {
   await page.keyboard.press('Escape');
   await page.keyboard.press('KeyJ');
   await expect(page.getByRole('button', { name: /Água turva/ })).toContainText('Concluída');
+});
+
+test('X liga e desliga a corrida; o livro só aparece na luta', async ({ page }) => {
+  await enter(page);
+  const running = () => page.evaluate(() => (window.__game.scene.getScene('game') as GameScene).sim.player.sprinting === true);
+  await page.keyboard.down('KeyS');
+  await page.keyboard.press('KeyX'); await expect.poll(running).toBe(true);
+  await page.keyboard.press('KeyX'); await expect.poll(running).toBe(false);
+  await page.keyboard.press('KeyX'); await expect.poll(running).toBe(true);
+  await page.keyboard.up('KeyS'); await expect.poll(running).toBe(false);
+  await page.keyboard.down('KeyW'); await page.waitForTimeout(150); expect(await running()).toBe(false); await page.keyboard.up('KeyW');
+
+  const book = () => page.evaluate(() => { const g = window.__game.scene.getScene('game') as GameScene, v = (g as unknown as { actors: Map<number, { weapon: { visible: boolean } }> }).actors.get(g.sim.player.id); return v?.weapon.visible; });
+  await page.evaluate(() => { const { arsenal } = (window.__game.scene.getScene('game') as GameScene).sim; arsenal.quick[2] = 'book'; arsenal.switchTo('book'); });
+  await expect.poll(book).toBe(false);
+  await page.mouse.move(700, 300); await page.mouse.down(); await expect.poll(book).toBe(true); await page.mouse.up();
+  await expect.poll(book, { timeout: 15000 }).toBe(false);
 });
 
 test('compra poção e arma, vende material', async ({ page }) => {

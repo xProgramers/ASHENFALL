@@ -6,7 +6,7 @@ import type { Inventory } from './Inventory';
 import { rollItem, rollRarity } from './item';
 
 /** Sorteia cada linha da tabela do inimigo. O nível dele é o nível do que cai. */
-export function rollLoot(rng: Rng, def: EnemyDef, find: number, inv: Inventory): DropContent[] {
+export function rollLoot(rng: Rng, def: EnemyDef, find: number, inv: Inventory, cloth = 0): DropContent[] {
   const out: DropContent[] = [];
   for (const row of def.loot) {
     if (def.level < (row.minLevel ?? 1) || def.level > (row.maxLevel ?? 100) || rng.next() >= row.chance) continue;
@@ -19,7 +19,7 @@ export function rollLoot(rng: Rng, def: EnemyDef, find: number, inv: Inventory):
       for (const [k, w] of pool) { kind = k; if ((r -= w) < 0) break; }
       const rarity = rollRarity(rng, find, inv.drought, d.rarity);
       inv.drought = rarity === 'epic' || rarity === 'legendary' ? 0 : inv.drought + 1;
-      out.push({ kind: 'item', item: rollItem(rng, inv.newUid(), kind, def.level, rarity) });
+      out.push({ kind: 'item', item: rollItem(rng, inv.newUid(), kind, def.level, rarity, cloth) });
     }
   }
   return out;

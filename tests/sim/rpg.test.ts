@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createGameData } from '../../src/data';
 import { CAPS } from '../../src/data/balance/attributes';
-import { BAG_SIZE, PITY } from '../../src/data/balance/items';
+import { BAG_SIZE, CLOTH, CLOTH_POOL, PITY } from '../../src/data/balance/items';
+import { ITEM_BASES } from '../../src/data/items/bases';
 import { ITEM_KINDS, RARITIES, type ItemKind, type RarityId } from '../../src/shared/types';
 import { Rng } from '../../src/shared/rng';
-import { rollItem, rollRarity, kindOf, type Item } from '../../src/sim/items/item';
+import { clothMana, mainOf, rollItem, rollRarity, kindOf, type Item } from '../../src/sim/items/item';
 import { derive, newHero, zeroAttributes } from '../../src/sim/progression/hero';
 import { scaleEnemy } from '../../src/sim/progression/scaling';
 import { STEP_MS, World } from '../../src/sim/world/World';
@@ -232,4 +233,28 @@ describe('retrato para salvar', () => {
 it('velocidade de ataque encurta o golpe básico', () => {
   const time = (haste: number) => { const r = new Rig(); r.world.stats.haste = haste; r.step({ attackPressed: true }); let t = 0; while (r.p.action && t < 3000) { r.step(); t += STEP_MS; } return t; };
   expect(time(0.3)).toBeLessThan(time(0) * 0.85);
+});
+
+describe('roupa de mago', () => {
+  const piece = (base: string): Item => ({ uid: 1, base, rarity: 'common', level: 10, main: 1, affixes: [] });
+  it('troca parte da defesa por mana', () => {
+    for (const kind of ['helmet', 'chest'] as const) {
+      const metal = mainOf(piece(`${kind}-2`)), cloth = mainOf(piece(`${kind}-7`));
+      expect(cloth.stat).toBe('defense'); expect(cloth.value / metal.value).toBeCloseTo(CLOTH.defense, 5);
+      expect(clothMana(piece(`${kind}-2`))).toBe(0); expect(clothMana(piece(`${kind}-7`))).toBeGreaterThan(CLOTH.mana[kind]);
+    }
+    const r = new Rig(), before = r.world.maxMana; r.world.inventory.gear.chest = { ...piece('chest-6'), level: 1 }; r.world.refreshStats(); expect(r.world.maxMana).toBeGreaterThan(before);
+  });
+  it('só sai quando pedida, na chance pedida, com propriedades de mago, e nunca lendária', () => {
+    const rng = new Rng(5), cloth = (share: number, rarity: RarityId = 'epic') => Array.from({ length: 400 }, () => rollItem(rng, 1, 'chest', 20, rarity, share)).filter((i) => ITEM_BASES[i.base]?.cloth);
+    expect(cloth(0)).toHaveLength(0); expect(cloth(1, 'legendary')).toHaveLength(0);
+    const some = cloth(0.6); expect(some.length / 400).toBeCloseTo(0.6, 1);
+    for (const i of some) { expect(i.base).toBe('chest-8'); for (const a of i.affixes) expect(CLOTH_POOL.chest).toContain(a.id); }
+    for (let n = 0; n < 50; n++) expect(ITEM_BASES[rollItem(rng, 1, 'boots', 20, 'rare', 1).base]?.cloth).toBeUndefined();
+  });
+  it('quem começa como mago já veste chapéu e túnica; as outras classes, não', () => {
+    expect(newHero('staff', 'mage').inventory.gear).toMatchObject({ helmet: { base: 'helmet-6' }, chest: { base: 'chest-6' } });
+    const h = newHero('staff', 'mage').inventory, uids = Object.values(h.gear).map((i) => i.uid); expect(new Set(uids).size).toBe(uids.length); expect(Math.max(...uids)).toBeLessThan(h.nextUid);
+    for (const c of ['warrior', 'rogue', 'archer'] as const) expect(newHero('sword', c).inventory.gear.chest).toBeUndefined();
+  });
 });

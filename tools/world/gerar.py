@@ -725,6 +725,8 @@ def main():
     for x, y, fr in agua:
         ef.append(obj(name=f"agua{qual_agua[id(fr)]}", type="agua", x=x, y=y, width=fr[0].w, height=fr[0].h, properties=[prop("quadros", "int", QUADROS_AGUA)]))
 
+    o_doc += [obj(name=n, type="documento", x=x, y=y, point=True) for n, x, y in getattr(M, "PAPEIS_DEPOIS", [])]
+
     def grupo(i, n, objs):
         return {"id": i, "name": n, "type": "objectgroup", "draworder": "topdown", "objects": objs, "opacity": 1, "visible": True, "x": 0, "y": 0}
 

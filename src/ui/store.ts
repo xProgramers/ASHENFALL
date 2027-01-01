@@ -64,7 +64,7 @@ export type Panel = 'skills' | 'bag' | 'hero' | 'quests' | 'map' | 'talk' | 'doc
 export interface GoalView { text: string; have: number; need: number; done: boolean }
 export interface QuestView { id: string; title: string; level: number; contract: boolean; stage: 'open' | 'active' | 'ready' | 'done'; giver: string; receiver: string; where: string; text: string; goals: GoalView[]; rewards: string[] }
 export interface ShopView { kind: 'smith' | 'apothecary'; coins: number; items: (ItemView & { price: number })[]; goods: (StackView & { price: number })[]; buys: (StackView & { value: number })[]; bagFull: boolean }
-export interface TalkView { id: string; name: string; title: string; line: string; quests: QuestView[]; shop: ShopView | null; bagFull: boolean }
+export interface TalkView { id: string; name: string; title: string; /** Missão que já abre no lugar da fala. */ first: string | null; line: string; quests: QuestView[]; shop: ShopView | null; bagFull: boolean }
 export interface DocumentView { id: string; title: string; author: string; text: string[] }
 export interface JournalView { quests: QuestView[]; documents: DocumentView[]; documentsTotal: number }
 export interface MapPin { kind: 'player' | 'npc' | 'place' | 'portal' | 'quest' | 'stone' | 'marker'; name: string; /** De 0 a 1, no tamanho do mapa. */ x: number; y: number; /** Marco para onde dá para ir agora. */ warp?: { map: string; stone: string }; /** Marco ainda não encontrado: só o sinal, sem nome. */ unlit?: true; /** Só nos pontos marcados pelo jogador. */ marker?: { id: number; kind: MarkerKind } }

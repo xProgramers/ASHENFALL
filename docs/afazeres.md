@@ -23,6 +23,8 @@ Pedidos anotados, fora da ordem das etapas. Marcar quando entrar numa versão.
 - [x] **Arte dos equipamentos** (0.10.0): desenho próprio por modelo e raridade, lendários exclusivos e espetáculo ao cair. Ver `docs/11-equipamentos.md`.
 - [x] **Armadura no corpo** (0.11.0): elmo, peito, luvas, calças e botas aparecem no personagem, no jogo e na mochila, em todos os movimentos. Ver `11-equipamentos.md`.
 - [x] **Arma equipada na mão** (0.12.0): cada modelo, raridade e lendário aparece na mão como é na mochila. Ver `11-equipamentos.md`.
+- [x] **Correr, livro e roupa de mago** (0.13.0): tecla X; a janela da missão fecha ao aceitar; o livro só aparece na luta; chapéus e túnicas. Ver `02-armas.md` e `03-rpg-e-salvamento.md`.
+- [x] **História do primeiro mapa** (0.13.0): missões, papéis e falas do Vale de Greenfall. Ver `12-historia-do-vale.md` e `13-moradores-do-vale.md`. Os outros mapas esperam o primeiro ficar aprovado.
 - [ ] **Escudo:** acompanha a espada e é sempre o mesmo; não é um item. Decidir se vira equipamento.
 
 ## Em pausa, por decisão do usuário

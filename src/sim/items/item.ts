@@ -1,5 +1,5 @@
 import type { ItemKind, RarityId, SlotId, WeaponId } from '../../shared/types';
-import { AFFIX_POOL, AFFIXES, ELEMENTS, AFFIX_ROLL, ITEM_GROWTH, MAIN, MAIN_ROLL, PITY, RARITY, type AffixId } from '../../data/balance/items';
+import { AFFIX_POOL, AFFIXES, CLOTH, CLOTH_POOL, ELEMENTS, AFFIX_ROLL, ITEM_GROWTH, MAIN, MAIN_ROLL, PITY, RARITY, type AffixId } from '../../data/balance/items';
 import { ITEM_BASES, type ItemBase } from '../../data/items/bases';
 import { UNIQUES, type UniqueDef } from '../../data/items/uniques';
 import { RARITIES, WEAPON_IDS } from '../../shared/types';
@@ -29,8 +29,13 @@ export const growth = (level: number): number => ITEM_GROWTH ** (level - 1);
 export const slotsFor = (k: ItemKind): readonly SlotId[] => (k === 'ring' ? ['ring1', 'ring2'] : [k]);
 
 export function mainOf(i: Item): { stat: 'power' | 'defense' | 'hp' | 'mana'; value: number } {
-  const m = MAIN[kindOf(i)];
-  return { stat: m.stat, value: m.base * growth(i.level) * RARITY[i.rarity].main * i.main };
+  const b = baseOf(i), m = MAIN[b.kind];
+  return { stat: m.stat, value: m.base * (b.cloth ? CLOTH.defense : 1) * growth(i.level) * RARITY[i.rarity].main * i.main };
+}
+/** A mana que só chapéu e túnica dão, além da defesa. */
+export function clothMana(i: Item): number {
+  const b = baseOf(i);
+  return b.cloth && (b.kind === 'helmet' || b.kind === 'chest') ? CLOTH.mana[b.kind] * growth(i.level) * RARITY[i.rarity].main * i.main : 0;
 }
 
 export function affixValue(id: AffixId, level: number, roll: number): number {
@@ -71,12 +76,14 @@ function pickUnique(rng: Rng, kind: ItemKind, level: number): UniqueDef | undefi
   return all.length > 1 ? all[Math.floor(rng.next() * all.length)] : all[0];
 }
 
-export function rollItem(rng: Rng, uid: number, kind: ItemKind, level: number, rarity: RarityId): Item {
+/** `cloth`: chance de sair roupa de mago, onde ela existe. */
+export function rollItem(rng: Rng, uid: number, kind: ItemKind, level: number, rarity: RarityId, cloth = 0): Item {
   const around = (v: number) => Math.round(rng.range(1 - v, 1 + v) * 1000) / 1000;
   const unique = rarity === 'legendary' ? pickUnique(rng, kind, level) : undefined;
   const all = Object.values(ITEM_BASES).filter((b) => b.kind === kind && b.from <= level);
-  const best = Math.max(...all.map((b) => b.from)), base = pick(rng, all.filter((b) => b.from === best).map((b) => [b, 1] as const));
-  let pool = AFFIX_POOL[kind].filter((a) => affixFrom(a) <= level);
+  // Lendário tem desenho e efeito próprios, e é sempre da peça comum.
+  const best = Math.max(...all.map((b) => b.from)), base = pick(rng, all.filter((b) => b.from === best).map((b) => [b, b.cloth ? (unique ? 0 : cloth) : 1 - (unique ? 0 : all.some((o) => o.cloth) ? cloth : 0)] as const));
+  let pool = ((base.cloth && CLOTH_POOL[kind]) || AFFIX_POOL[kind]).filter((a) => affixFrom(a) <= level);
   const affixes: Item['affixes'] = [];
   for (let n = RARITY[rarity].affixes; n > 0 && pool.length; n--) {
     const id = pool.splice(Math.floor(rng.next() * pool.length), 1)[0] as AffixId;

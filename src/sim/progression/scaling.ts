@@ -14,7 +14,7 @@ const armorK = (level: number) => 50 + 10 * level;
 export function referenceHero(pd: PlayerDef, level: number, geared: boolean): HeroStats {
   const n = totalPoints(level), points = { ...zeroAttributes(), str: Math.round(n * 0.5), vit: Math.round(n * 0.3), luk: Math.round(n * 0.2) };
   const piece = (base: string, affix: Item['affixes'][number]['id'] | null): Item => ({ uid: 0, base, rarity: affix ? 'uncommon' : 'common', level, main: 1, affixes: affix ? [{ id: affix, roll: 1 }] : [] });
-  const id = (icon: string) => Object.values(ITEM_BASES).filter((b) => b.icon === icon && b.from <= level).at(-1)?.id ?? `${icon}-1`;
+  const id = (icon: string) => Object.values(ITEM_BASES).filter((b) => b.icon === icon && !b.cloth && b.from <= level).at(-1)?.id ?? `${icon}-1`;
   const gear: Gear = { sword: piece(id('sword'), geared ? 'str' : null) };
   if (geared) for (const [slot, icon, affix] of [['helmet', 'helmet', 'vit'], ['chest', 'chest', 'hpPct'], ['gloves', 'gloves', 'str'], ['pants', 'pants', 'defensePct'], ['boots', 'boots', 'agi'], ['ring1', 'ring', 'damage'], ['ring2', 'ring', 'crit'], ['amulet', 'amulet', 'str']] as const) gear[slot as SlotId] = piece(id(icon), affix);
   return derive(pd, level, points, gear, 'sword');

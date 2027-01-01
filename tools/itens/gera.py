@@ -1,4 +1,4 @@
-"""Arte dos equipamentos: 15 tipos, 5 modelos, 4 acabamentos, mais um desenho por lendário.
+"""Arte dos equipamentos: 15 tipos e a roupa de mago, 5 modelos, 4 acabamentos, mais um desenho por lendário.
 
 Uso: python tools/itens/gera.py   (precisa de numpy, scipy e Pillow; leva uns 20 s)
 Saída: public/assets/ui/itens.png, lida pela interface e pelo cenário, e src/data/items/arte.json, que diz onde está cada um.
@@ -11,7 +11,8 @@ from armas import ARMAS
 from armaduras import ARMADURAS
 from forja import N
 from lendarios import LENDARIOS
-TIPOS = {**ARMAS, **ARMADURAS}
+from magia import MAGIA
+TIPOS = {**ARMAS, **ARMADURAS, **MAGIA}
 COLUNAS, CASA = 20, N + 2  # um ponto livre em volta, para um desenho não vazar no vizinho
 def desenha(tipo, t, r): return TIPOS[tipo](t, r).imagem()
 def _um(a): return LENDARIOS[a]().imagem() if isinstance(a, str) else desenha(*a)

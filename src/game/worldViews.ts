@@ -6,6 +6,7 @@ import { NPCS } from '../data/world/npcs';
 import { QUESTS, type QuestDef } from '../data/world/quests';
 import type { MapIndex } from '../shared/types';
 import { priceOf } from '../sim/items/shop';
+import { linesNow, type SmallTalk } from '../sim/quests/SmallTalk';
 import { BURN_TICK_MS, POISON_TICK_MS, type World } from '../sim/world/World';
 import type { Actor } from '../sim/types';
 import { heading } from '../sim/world/Compass';
@@ -43,11 +44,13 @@ function shopView(w: World, kind: ShopView['kind']): ShopView {
   };
 }
 
-export function talkView(w: World, id: string): TalkView | null {
+export function talkView(w: World, id: string, chat: SmallTalk): TalkView | null {
   const n = NPCS[id];
   if (!n) return null;
-  const line = n.lines.filter((l) => !l.after || w.quests.done.has(l.after)).at(-1)?.text ?? '';
-  return { id, name: n.name, title: n.title, line, quests: w.quests.of(id).map(({ quest }) => questView(w, quest)), shop: n.shop ? shopView(w, n.shop) : null, bagFull: w.inventory.full };
+  const quests = w.quests.of(id).map(({ quest }) => questView(w, quest)), [q] = quests;
+  // Uma recompensa a receber, ou a única missão do morador ainda por aceitar, toma o lugar da fala, que fica para a próxima visita.
+  const first = q && (q.stage === 'ready' || (q.stage === 'open' && quests.length === 1)) ? q.id : null;
+  return { id, name: n.name, title: n.title, first, line: first ? '' : chat.line(id, linesNow(n.lines, w.quests)), quests, shop: n.shop ? shopView(w, n.shop) : null, bagFull: w.inventory.full };
 }
 
 export const documentView = (id: string): DocumentView | null => { const d = DOCUMENTS[id]; return d ? { id: d.id, title: d.title, author: d.author, text: d.text } : null; };

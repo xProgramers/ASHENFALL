@@ -1,10 +1,13 @@
-import type { ItemKind } from '../../shared/types';
+import type { ClassId, ItemKind } from '../../shared/types';
 
 /** Modelos de equipamento. O nível só decide quando o modelo começa a cair; a força vem do nível do item. */
-export interface ItemBase { id: string; kind: ItemKind; name: string; icon: string; from: number }
+export interface ItemBase { id: string; kind: ItemKind; name: string; icon: string; from: number; /** Roupa de mago: menos defesa, mana a mais e propriedades próprias (`CLOTH`). */ cloth?: true }
 
-const tiers = (kind: ItemKind, icon: string, names: readonly [string, string, string, string, string]): ItemBase[] =>
-  names.map((name, i) => ({ id: `${icon}-${i + 1}`, kind, name, icon, from: [1, 6, 16, 24, 34][i] ?? 1 }));
+type Five = readonly [string, string, string, string, string];
+const FROM = [1, 6, 16, 24, 34] as const;
+const tiers = (kind: ItemKind, icon: string, names: Five): ItemBase[] => names.map((name, i) => ({ id: `${icon}-${i + 1}`, kind, name, icon, from: FROM[i] ?? 1 }));
+/** Modelos 6 a 10 do mesmo lugar, nos mesmos níveis. */
+const cloth = (kind: ItemKind, names: Five): ItemBase[] => names.map((name, i) => ({ id: `${kind}-${i + 6}`, kind, name, icon: kind, from: FROM[i] ?? 1, cloth: true }));
 
 export const ITEM_BASES: Record<string, ItemBase> = Object.fromEntries([
   ...tiers('sword', 'sword', ['Espada Gasta', 'Espada de Ferro', 'Espada de Cavaleiro', 'Espada de Barqueiro', 'Espada Carpideira']),
@@ -17,6 +20,8 @@ export const ITEM_BASES: Record<string, ItemBase> = Object.fromEntries([
   ...tiers('book', 'book', ['Livro Gasto', 'Livro de Glifos', 'Livro Selado', 'Livro Encharcado', 'Livro dos Afogados']),
   ...tiers('helmet', 'helmet', ['Gorro de Couro', 'Elmo de Ferro', 'Elmo de Cavaleiro', 'Capuz de Barqueiro', 'Elmo Fúnebre']),
   ...tiers('chest', 'chest', ['Gibão de Couro', 'Cota de Malha', 'Peitoral de Aço', 'Casaco Encerado', 'Couraça Fúnebre']),
+  ...cloth('helmet', ['Chapéu de Aprendiz', 'Chapéu de Feltro', 'Chapéu de Mago', 'Chapéu de Vigília', 'Chapéu do Pranto']),
+  ...cloth('chest', ['Túnica de Aprendiz', 'Túnica de Lã', 'Túnica de Mago', 'Túnica de Vigília', 'Túnica do Pranto']),
   ...tiers('gloves', 'gloves', ['Luvas de Couro', 'Manoplas de Ferro', 'Manoplas de Aço', 'Luvas Enceradas', 'Manoplas Fúnebres']),
   ...tiers('pants', 'pants', ['Calças de Couro', 'Perneiras de Malha', 'Grevas de Aço', 'Calças Enceradas', 'Grevas Fúnebres']),
   ...tiers('boots', 'boots', ['Botas de Couro', 'Botas Reforçadas', 'Botas de Aço', 'Botas de Charco', 'Botas Fúnebres']),
@@ -46,3 +51,5 @@ export const STACKS: Record<string, StackDef> = {
 export const POTIONS = ['potion-health', 'potion-mana'] as const;
 export type PotionId = (typeof POTIONS)[number];
 export const STARTING_POTIONS: Record<PotionId, number> = { 'potion-health': 3, 'potion-mana': 2 };
+/** O que cada classe já veste ao começar, além das armas gastas. */
+export const CLASS_GEAR: Partial<Record<ClassId, readonly (readonly ['helmet' | 'chest', string])[]>> = { mage: [['helmet', 'helmet-6'], ['chest', 'chest-6']] };

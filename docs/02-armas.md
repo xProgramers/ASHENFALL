@@ -31,6 +31,18 @@ O bloqueio e a esquiva são do personagem (`src/data/balance/player.ts`), mas ca
 - **Escudo:** faz parte da espada, não é um item separado; some ao trocar de arma. Só protege enquanto o jogador defende. Quanto ajuda contra três inimigos: [defesa.md](defesa.md).
 - **Adagas:** o golpe básico ficou cerca de 20% mais rápido, com 7% menos dano em cada golpe.
 
+## Correr
+
+`sprint` em `src/data/balance/player.ts`. **X** liga e desliga (parar de andar também desliga); segurar Shift depois da esquiva faz o mesmo.
+
+- 40% mais rápido que o passo normal: 343 contra 245 por segundo, antes dos bônus de Agilidade e das botas. O inimigo comum mais veloz (lobo negro) faz 238.
+- Atacar, bloquear ou levar um golpe tira a corrida por 1 segundo. Assim ela serve para viajar e para fugir de vez, não para atirar e recuar mais depressa no meio da luta.
+- Não gasta nada: é para atravessar o mapa. Correndo, o personagem olha para onde vai, mesmo com um alvo marcado.
+
+## Livro guardado
+
+O livro só aparece na mão durante a luta: abre no primeiro golpe, habilidade ou bloqueio e some quando passam 3 segundos (`calmMs`) sem golpe dado nem levado e ninguém mais persegue o personagem. As outras armas continuam sempre à mostra. Na mochila e na criação de personagem, a arma escolhida aparece sempre.
+
 ## Decisões
 
 - **Teclas 1, 2 e 3:** todo personagem tem um lugar para cada um dos oito tipos, mas leva três para a luta. A escolha é feita na mochila e vale fora de combate ou dentro dele.

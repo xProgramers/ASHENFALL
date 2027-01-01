@@ -73,7 +73,8 @@ function Controls({ onBack }: { onBack(): void }) {
           <Row keys={<Mouse button="left" />}>Atacar<small>O golpe vai para o alvo marcado, mesmo com você andando para outro lado.</small></Row>
           <Row keys={<Key>Tab</Key>}>Trocar de alvo<small>Atacar com o cursor sobre um inimigo também o escolhe.</small></Row>
           <Row keys={<><Mouse button="right" /><span>ou</span><Key>Espaço</Key></>}>Bloquear<small>No instante do golpe, o bloqueio atordoa o inimigo.</small></Row>
-          <Row keys={<Key>Shift</Key>}>Esquivar</Row>
+          <Row keys={<Key>Shift</Key>}>Esquivar<small>Segure a tecla para sair correndo da esquiva.</small></Row>
+          <Row keys={<Key>X</Key>}>Correr<small>Liga e desliga. Atacar, bloquear ou levar um golpe interrompe a corrida por um instante.</small></Row>
           <Row keys={<><Key>1</Key><Key>2</Key><Key>3</Key></>}>Trocar entre as três armas escolhidas na mochila</Row>
           <Row keys={<><Key>4</Key><Key>5</Key></>}>Beber poção de vida ou de mana</Row>
         </dl>

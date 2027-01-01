@@ -146,7 +146,8 @@ describe('missões', () => {
     expect(w.finishQuest('q-slimes')).toBeNull();
     kill(r, 'goblin');
     for (let i = 0; i < 3; i++) { kill(r, 'slime'); kill(r, 'slime-spitter'); }
-    expect(q.active.get('q-slimes')).toEqual([6]);
+    expect(q.active.get('q-slimes')).toEqual([6, 0]);
+    expect(w.read('d-marco')).toBe(true);
     expect(q.of('maeve')[0]?.stage).toBe('ready');
     const coins = w.inventory.coins, bag = w.inventory.bag.length, done = w.finishQuest('q-slimes');
     expect(done?.item?.base).toBeDefined();
@@ -167,6 +168,7 @@ describe('missões', () => {
     const r = new Rig(), w = r.world;
     w.quests.accept('q-slimes');
     for (let i = 0; i < 6; i++) kill(r, 'slime');
+    w.read('d-marco');
     while (!w.inventory.full) w.inventory.add(rollItem(w.rng, w.inventory.newUid(), 'ring', 1, 'common'));
     expect(w.finishQuest('q-slimes')).toBeNull();
     expect(w.quests.active.has('q-slimes')).toBe(true);

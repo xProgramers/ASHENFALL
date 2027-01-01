@@ -13,6 +13,8 @@ O **modelo** decide matéria e silhueta (couro, ferro, aço, azinhavre do pânta
 
 Para acrescentar um lendário, faça a função, ponha em `LENDARIOS` e rode o `gera.py`. O teste `arte.test.ts` acusa peça sem desenho.
 
+Chapéus e túnicas de mago são os modelos 6 a 10 de cabeça e peito. Têm uma linha própria na folha (`tools/itens/magia.py`) e, no corpo, `tools/art/roupa/magia.py`.
+
 ## Ao cair
 
 `src/game/views/dropShow.ts` guarda o espetáculo de cada raridade: altura do salto, facho, poça de luz, fagulhas, anéis, brasas, raios e tremor. Comum não tem nada, para os outros valerem. Com movimento reduzido no sistema ficam só a luz parada e o nome.
