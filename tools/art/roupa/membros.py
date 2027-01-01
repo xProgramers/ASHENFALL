@@ -162,6 +162,8 @@ def pes(cx, t, r):
     tom = {1: 4, 2: (3.8, 4.1, 4.3, 3.8), 3: (3.9, 4.1, 4.3, 3.9), 4: 4, 5: (3.2, 3.3, 3.3, 3.4)}[t]; tom = tom if np.isscalar(tom) else tom[r]
     b = ['couro', 'couro', 'couro2', 'cera', 'couro2'][t - 1]; tb = {1: (3.3, 3.9, 4.2, 3.9), 2: (3.2, 3.7, 3.9, 3.3), 3: (2.8, 3.1, 3.4, 3.3), 4: (3.4, 3.9, 4.2, 4.1), 5: (2.8, 3.2, 2.9, 2.9)}[t][r]; b = 'capa' if (t, r) == (1, 3) else b
     for q in (Q := no_pe(cx, 'couro_b', lambda p: bota(p, cx) + .35 * np.sin(p[..., 2] * .75 + 1.6 * np.sin(ang(p, hx, 0))) * ss(10, 16, p[..., 2]), b, tb)): suja(q, r, 0, 38, .76, 1.14)
+    if t == 3:      # o couro do peito do pé aparecia como um furo entre as placas
+        for q in Q: q.pinta(lambda V, c: mix(c, hexc(cor(m, tom - .5)), ss(19, 17, V[:, 2])))
     P += Q; P += solado(cx, 'couro2' if r < 2 else 'negro', 2.3)
     # boca do cano
     mb, tbo = (('couro2', 2.9) if t < 3 else (b, tb + .5)) if r == 0 else (o if (t, r) != (5, 1) else 'latao', 4.0)
@@ -176,9 +178,9 @@ def pes(cx, t, r):
         if t == 2: P += no_pe(cx, 'bico', lambda p: np.maximum(np.maximum(sapato(p, cx, .9), p[..., 1] + 10.2 + .25 * (p[..., 2] - 5)), 2.6 - p[..., 2]), mm, tm + .2, hi=(13, 0, 16)); P += no_pe(cx, 'cintas', lambda p: np.maximum(cano(p, cx, 1.3), np.minimum(*(np.abs(p[..., 2] - z) - 1.6 for z in (17.5, 26.5)))), mm, tm, lo=(-13, -13, 13), hi=(14, 14, 32))
         else:
             la = lambda p: 1.6 * (1 - ((p[..., 1] + 20) / 6.4) % 1)
-            for q in (Q := no_pe(cx, 'sapata', lambda p: np.maximum(np.maximum(sapato(p, cx, .3) - (1.5 - la(p)), p[..., 1] - 1 + .3 * p[..., 2]), 2.6 - p[..., 2]), mm, tm, hi=(13, 6, 18))): q.pinta(lambda V, c: mix(c, c * .66, ss(.62, .76, ((V[:, 1] + 20) / 6.4) % 1)))
+            for q in (Q := no_pe(cx, 'sapata', lambda p: np.maximum(np.maximum(sapato(p, cx, 1.0 if t == 3 else .3) - (1.5 - la(p)), p[..., 1] - (6 if t == 3 else 1) + .3 * p[..., 2]), 2.6 - p[..., 2]), mm, tm, hi=(13, 8, 20))): q.pinta(lambda V, c: mix(c, c * .66, ss(.62, .76, ((V[:, 1] + 20) / 6.4) % 1)))
             P += Q
-            if t != 5: P += no_pe(cx, 'greva', lambda p: np.maximum(faixa(cano(p, cx, 1.5) - 1.1 * np.exp(-((p[..., 0] - hx) / 1.8) ** 2), p[..., 2], 13 + .25 * np.abs(p[..., 0] - hx), 37), p[..., 1] - 2.5), mm, tm + .1, lo=(-13, -16, 10), hi=(14, 6, 40))
+            if t != 5: P += no_pe(cx, 'greva', lambda p: np.maximum(faixa(cano(p, cx, 1.5) - 1.1 * np.exp(-((p[..., 0] - hx) / 1.8) ** 2), p[..., 2], 10 + .25 * np.abs(p[..., 0] - hx), 37), p[..., 1] - 2.5), mm, tm + .1, lo=(-13, -16, 7), hi=(14, 6, 40))
     if t == 5:
         P += no_pe(cx, 'caveira_b', lambda p: np.maximum(sune(1.3, elip(p, (hx, -8.4, 26.6), (7.0, 5.6, 6.0)), caixa(p, (hx, -9.4, 20.0), (3.6, 3.6, 3.2), 1.2)), p[..., 1] + 3), 'osso', 3.5, lo=(-10, -18, 14), hi=(10, 0, 38))
         P += no_pe(cx, 'orbita_b', lambda p: une(esfera(p, (hx - 3.1, -13.0, 26.2), 1.45), esfera(p, (hx + 3.1, -13.0, 26.2), 1.45)), T.gema or 'negro', 4.5 if r else 1, .05, 'olho_caveira_b', lo=(-7, -17, 22), hi=(7, -8, 31), passo=.5)

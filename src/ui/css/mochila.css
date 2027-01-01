@@ -19,9 +19,12 @@
 .mochila .girar:active { cursor: grabbing; }
 .mochila .girar:focus-visible { outline: calc(var(--px) * 1.5) solid var(--brasa-clara); outline-offset: calc(var(--px) * -2); }
 .mochila .pes { position: absolute; left: 50%; bottom: var(--chao); }
-.mochila .pes canvas { --passo: 3; position: absolute; left: 0; top: 0; width: calc(var(--px) * var(--passo) * 96); height: calc(var(--px) * var(--passo) * 96); image-rendering: pixelated; }
+/* O passo dá um número inteiro de pontos da tela e deixa caber a pena mais alta. */
+.mochila .pes canvas { --passo: 2.5; position: absolute; left: 0; top: 0; width: calc(var(--px) * var(--passo) * 96); height: calc(var(--px) * var(--passo) * 96); image-rendering: pixelated; }
 .mochila .pes .hero-silhouette { position: absolute; left: 0; bottom: 0; height: calc(var(--px) * 110); translate: -50% 0; fill: #4d3831; opacity: 1; }
 .mochila .chao { position: absolute; left: 50%; bottom: var(--chao); translate: -50% 45%; width: calc(var(--px) * 72); height: calc(var(--px) * 13); background: radial-gradient(closest-side, #100b0d 60%, transparent 62%); opacity: 0.6; }
+@media (min-height: 1300px) and (min-width: 2200px) { .mochila .pes canvas { --passo: 2.33334; } }
+@media (min-height: 2000px) and (min-width: 3400px) { .mochila .pes canvas { --passo: 2.5; } }
 @media (max-height: 979px), (max-width: 1420px) { .mochila .pes canvas { --passo: 2; } }
 .mochila .base { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(var(--px) * 8); }
 .mochila .armas { display: grid; grid-template-columns: repeat(4, var(--casa)); gap: calc(var(--px) * 9) var(--vao); padding-bottom: calc(var(--px) * 7); margin-top: 0.3rem; }
