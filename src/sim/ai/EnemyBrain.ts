@@ -16,6 +16,7 @@ const LOSE_SIGHT_MS = 2500;
 /** Depois de ferido, persegue por este tempo mesmo sem ver o jogador e fora do próprio território. */
 const PROVOKED_MS = 9000;
 const REPATH_MS = 200;
+const RAID_SIGHT = 170, RAID_REACH = 48;
 const PROBE_ANGLES = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3];
 
 export class EnemyBrain {
@@ -37,6 +38,8 @@ export class EnemyBrain {
   private opening: string | null = null;
   private readonly resting = new Map<string, number>();
   private readonly melee: boolean;
+  /** Alvo que não é o jogador: vai até ele e o desgasta, e só larga quem o atrapalhar de perto. */
+  raid: (Vec2 & { bite(): void }) | null = null;
 
   /** `summoner`: quem chamou este inimigo. Some com ele. */
   constructor(private readonly w: World, readonly actor: Actor, readonly def: EnemyDef, readonly area: SpawnArea, readonly summoner: number | null = null) {
@@ -89,7 +92,7 @@ export class EnemyBrain {
     }
 
     const d = dist(a.pos, p.pos), alive = p.state !== 'dead';
-    const sees = alive && d <= this.def.detectRange && this.w.collision.lineOfSight(a.pos, p.pos);
+    const sees = alive && d <= (this.raid ? RAID_SIGHT : this.def.detectRange) && this.w.collision.lineOfSight(a.pos, p.pos);
     if (this.mode === 'patrol' && sees) this.alert();
     if (this.mode === 'chase') {
       this.unseenMs = sees ? 0 : this.unseenMs + STEP_MS;
@@ -120,6 +123,11 @@ export class EnemyBrain {
 
   private patrol(): void {
     const a = this.actor;
+    if (this.raid) {
+      if (dist(a.pos, this.raid) > RAID_REACH + a.radius) { this.walkTo(this.raid, this.def.runSpeed * 0.7, true); return; }
+      a.facing = angleTo(a.pos, this.raid); setState(a, 'idle'); this.raid.bite();
+      return;
+    }
     if (!this.waypoint) {
       setState(a, 'idle');
       if ((this.waitMs -= STEP_MS) > 0) return;

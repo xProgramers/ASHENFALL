@@ -1,3 +1,4 @@
+import { SPOTS, TRAILS } from '../../src/data/world/finds';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { MapDef, MapIndex, Obstacle, Vec2 } from '../../src/shared/types';
@@ -151,6 +152,8 @@ describe('Greenfall como um todo', () => {
         if (o.kind === 'kill') expect(vivos.some((e) => familyOf(o.target, e)), `${q.id}: ${o.target}`).toBe(true);
         else if (o.kind === 'read') expect(DOCUMENTS[o.document], q.id).toBeDefined();
         else if (o.kind === 'visit') expect(todos.some((m) => m.places.some((p) => p.id === o.place)), q.id).toBe(true);
+        else if (o.kind === 'use' || o.kind === 'hold') expect(SPOTS[o.spot], q.id).toBeDefined();
+        else if (o.kind === 'trail') expect(TRAILS[o.trail]?.points.length, q.id).toBe(o.count);
         else expect(NPCS[o.npc], q.id).toBeDefined();
       }
     }

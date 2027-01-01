@@ -115,6 +115,13 @@ describe('formato', () => {
     expect(parseSave(writeSave({ ...f, hero: marked })).hero).toMatchObject({ markers: marked.markers, guide: marked.guide });
   });
 
+  it('0.13 para 0.14: ganha a lista de baús, vazia, e as peças que já tinha seguem sem melhoria', () => {
+    const old = JSON.parse(writeSave(file())) as { format: number; hero: Record<string, unknown> };
+    old.format = 5; delete old.hero.opened;
+    const hero = parseSave(JSON.stringify(old)).hero;
+    expect(hero.opened).toEqual([]);
+    expect(hero.inventory).toEqual(file().hero.inventory);
+  });
   it('guarda missões, papéis, lugares e a vitrine', () => {
     const f = file();
     Object.assign(f.hero, { map: 'greenfall-02', clock: 5000, quests: { active: { 'q-boars': [3] }, done: ['q-slimes', 'q-goblins'] }, documents: ['d-goblin'], places: ['greenfall-02/campos'], returns: { 'greenfall-02/alfa': 9000 } });

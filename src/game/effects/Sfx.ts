@@ -16,7 +16,12 @@ const loadBank = (): Promise<Bank | null> => bank ??= Promise.all(['golpes.ogg',
 const CROWD = { count: 3, seconds: 0.09 } as const;
 
 /** Golpes de arma vêm de `golpes.ogg`; o resto é sintetizado na hora. */
-export type SfxId = 'swing' | 'heavySwing' | 'hit' | 'crit' | 'hurt' | 'block' | 'counter' | 'dodge' | 'cast' | 'impact' | 'death' | 'alert' | 'denied' | 'levelUp' | 'bow' | 'ice' | 'thunder' | 'blink' | 'meteor' | 'coin' | 'pickup' | 'potion' | 'thud';
+export type SfxId = 'swing' | 'heavySwing' | 'hit' | 'crit' | 'hurt' | 'block' | 'counter' | 'dodge' | 'cast' | 'impact' | 'death' | 'alert' | 'denied' | 'levelUp' | 'bow' | 'ice' | 'thunder' | 'blink' | 'meteor' | 'coin' | 'pickup' | 'potion' | 'thud' | 'smash' | 'chest' | 'anvil';
+/** Três mortes: o que é mole, o que é bicho e o que é gente (ou quase). */
+export type Body = 'goo' | 'beast' | 'folk' | 'bone';
+export type WarnId = 'slime' | 'boar' | 'wolf' | 'goblin' | 'bandit' | 'spider' | 'toad' | 'bone' | 'heavy';
+/** Avisos de golpe: no máximo tantos neste intervalo, e o mesmo inimigo nunca encavala. */
+const WARN = { count: 2, seconds: 0.35, apart: 0.16 } as const;
 
 const FROM_BANK: Partial<Record<SfxId, [HitSound, number]>> = { swing: ['ar-medio', 0.22], heavySwing: ['ar-pesado', 0.32], block: ['bloqueio', 0.7], bow: ['corda', 0.45], thud: ['objeto', 0.5],
   cast: ['arcano', 0.5], blink: ['arcano', 0.55], ice: ['gelo-acerto', 0.6], thunder: ['raio', 0.55] };
@@ -169,9 +174,55 @@ export class Sfx {
       case 'coin': this.tone('square', 988 * v, 988 * v, 60, 0.05); this.tone('square', 1319 * v, 1319 * v, 170, 0.06, 55); break;
       case 'pickup': this.tone('triangle', 520 * v, 780 * v, 110, 0.22); this.hiss(1400, 2600, 80, 0.2); break;
       case 'potion': [300, 380, 470].forEach((f, i) => this.tone('sine', f, f * 1.5, 90, 0.22, i * 85)); break;
+      case 'smash': this.hiss(1500 * v, 260, 170, 0.9); this.tone('triangle', 240 * v, 90, 120, 0.4); [0, 70, 130].forEach((d, i) => this.tone('triangle', (520 - i * 90) * v, 300, 50, 0.16, d)); break;
+      case 'chest': this.hiss(420, 900, 260, 0.3, 0, 4); this.tone('triangle', 130, 190, 240, 0.25); this.tone('square', 900, 700, 40, 0.06, 20); break;
+      case 'anvil': [0, 260, 520].forEach((d, i) => { this.tone('triangle', 1480 + i * 120, 1420 + i * 120, 320, 0.22, d); this.tone('sine', 3350, 3300, 180, 0.07, d); this.hiss(3600, 1600, 50, 0.45, d, 2); }); break;
       case 'thud': this.tone('triangle', 200 * v, 110, 80, 0.4); break;
       case 'denied': this.tone('square', 150, 120, 80, 0.08); break;
       case 'levelUp': [523, 659, 784, 1047].forEach((f, i) => this.tone('triangle', f, f, 380, 0.22, i * 90)); break;
+    }
+  }
+
+  private warned: number[] = [];
+  private readonly lastWarn = new Map<WarnId, number>();
+  /** Inimigo preparando um golpe. `near`: de 0 (longe) a 1 (ao lado). Um som curto por tipo, para se ouvir de quem vem antes de ver. */
+  warn(id: WarnId, near: number): void {
+    const ctx = this.wake();
+    if (!ctx || near <= 0) return;
+    const now = ctx.currentTime;
+    this.warned = this.warned.filter((t) => now - t < WARN.seconds);
+    if (id !== 'heavy' && (this.warned.length >= WARN.count || now - (this.lastWarn.get(id) ?? -1) < WARN.apart)) return;
+    this.warned.push(now); this.lastWarn.set(id, now);
+    const v = 0.94 + Math.random() * 0.12, g = 0.35 + near * 0.65;
+    switch (id) {
+      // Bolha que sobe.
+      case 'slime': this.tone('sine', 170 * v, 430 * v, 170, 0.34 * g); this.tone('sine', 260 * v, 620 * v, 90, 0.16 * g, 110); break;
+      // Bufada e casco no chão.
+      case 'boar': this.hiss(260 * v, 150, 210, 0.9 * g, 0, 2.5); this.tone('sawtooth', 92 * v, 66, 220, 0.2 * g); this.tone('triangle', 120, 60, 70, 0.4 * g, 230); break;
+      // Rosnado que cresce.
+      case 'wolf': for (let i = 0; i < 6; i++) this.tone('sawtooth', (118 + i * 7) * v, (104 + i * 7) * v, 46, (0.08 + i * 0.025) * g, i * 40); this.hiss(700, 420, 240, 0.25 * g, 0, 2); break;
+      // Risada curta e aguda.
+      case 'goblin': [0, 75, 150].forEach((d, i) => this.tone('square', (430 + i * 70) * v, (360 + i * 60) * v, 55, 0.08 * g, d)); break;
+      // Lâmina saindo da bainha.
+      case 'bandit': this.hiss(1900 * v, 5200 * v, 190, 0.5 * g, 0, 5); this.tone('triangle', 2100 * v, 2500 * v, 150, 0.05 * g, 60); break;
+      case 'spider': [0, 45, 90, 135].forEach((d) => this.hiss(3200 * v, 2600, 22, 0.6 * g, d, 4)); break;
+      case 'toad': this.tone('sawtooth', 84 * v, 128 * v, 190, 0.24 * g); this.hiss(320, 520, 190, 0.3 * g, 0, 3); break;
+      case 'bone': [0, 60, 105].forEach((d, i) => this.tone('triangle', (760 + i * 130) * v, 520, 38, 0.2 * g, d)); break;
+      // Golpe grande, de quem tem nome: dá tempo de sair.
+      case 'heavy': this.tone('sawtooth', 74, 148, 460, 0.26 * g); this.tone('sine', 55, 92, 480, 0.5 * g); this.hiss(200, 900, 460, 0.35 * g, 0, 1.5); break;
+    }
+  }
+
+  fall(body: Body): void {
+    const ctx = this.wake();
+    if (!ctx || ctx.currentTime - (this.last.get('death') ?? -1) < 0.05) return;
+    this.last.set('death', ctx.currentTime);
+    const v = 0.93 + Math.random() * 0.14;
+    switch (body) {
+      case 'goo': this.hiss(900 * v, 180, 200, 0.7, 0, 2); this.tone('sine', 380 * v, 70, 210, 0.36); [70, 130, 210].forEach((d, i) => this.tone('sine', (300 + i * 120) * v, (520 + i * 120) * v, 50, 0.14, d)); break;
+      case 'beast': this.tone('sawtooth', 340 * v, 110, 260, 0.2); this.tone('triangle', 250 * v, 90, 300, 0.24, 30); this.hiss(420, 140, 220, 0.5, 190); break;
+      case 'folk': this.tone('sawtooth', 200 * v, 92, 230, 0.2); this.hiss(900, 400, 140, 0.28, 0, 2); this.tone('triangle', 110, 46, 130, 0.55, 230); this.hiss(500, 130, 160, 0.5, 230); break;
+      case 'bone': [0, 50, 90, 150, 220].forEach((d, i) => this.tone('triangle', (880 - i * 90) * v, 380, 46, 0.2, d)); this.hiss(1600, 400, 200, 0.35, 40); break;
     }
   }
 

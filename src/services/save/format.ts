@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ATTRIBUTES, MARKER_KINDS, RARITIES, SLOTS, WEAPON_IDS, type SlotId, type WeaponId } from '../../shared/types';
 import { ASCENSION, EXTRA_BAG } from '../../data/balance/ascension';
 import { AFFIXES, BAG_SIZE, type AffixId } from '../../data/balance/items';
+import { UPGRADE } from '../../data/balance/upgrade';
 import { MAX_LEVEL, PROFICIENCY } from '../../data/balance/progression';
 import { ITEM_BASES, STACKS } from '../../data/items/bases';
 import { UNIQUES } from '../../data/items/uniques';
@@ -12,7 +13,7 @@ import { QUESTS } from '../../data/world/quests';
 import { MARKERS } from '../../sim/world/Compass';
 import type { HeroState } from '../../sim/progression/hero';
 
-export const FORMAT = 5;
+export const FORMAT = 6;
 
 const count = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER), amount = z.number().min(0).finite();
 const byWeapon = <T extends z.ZodType>(t: T) => z.object(Object.fromEntries(WEAPON_IDS.map((w) => [w, t])) as Record<WeaponId, T>);
@@ -23,6 +24,7 @@ const item = z.object({
   uid: count, base: z.string().refine((b) => Object.hasOwn(ITEM_BASES, b), 'item desconhecido'), rarity: z.enum(RARITIES), level: z.number().int().min(1).max(MAX_LEVEL),
   main: z.number().min(0.5).max(1.5), affixes: z.array(z.object({ id: z.enum(Object.keys(AFFIXES) as [AffixId, ...AffixId[]]), roll: z.number().min(0.5).max(1.5) })).max(6),
   unique: z.string().refine((u) => Object.hasOwn(UNIQUES, u), 'lendário desconhecido').optional(),
+  plus: z.number().int().min(0).max(UPGRADE.max).optional(),
 });
 
 const hero = z.object({
@@ -38,6 +40,7 @@ const hero = z.object({
   clock: amount,
   quests: z.object({ active: z.record(z.string().refine((q) => Object.hasOwn(QUESTS, q), 'missão desconhecida'), z.array(count).max(8)), done: z.array(z.string()).max(500) }),
   documents: z.array(z.string().refine((d) => Object.hasOwn(DOCUMENTS, d), 'documento desconhecido')).max(200), places: z.array(z.string().max(80)).max(500),
+  opened: z.array(z.string().max(80)).max(500),
   returns: z.record(z.string().max(80), amount),
   shop: z.object({ level: z.number().int().min(1).max(MAX_LEVEL), until: amount, items: z.array(item).max(20) }).nullable(),
   markers: z.array(z.object({ id: z.number().int().min(1), map: z.string().refine(isMap, 'mapa desconhecido'), x: z.number().finite(), y: z.number().finite(), kind: z.enum(MARKER_KINDS), name: z.string().max(MARKERS.name) })).max(MARKERS.max),
@@ -90,6 +93,8 @@ export const MIGRATIONS: Migrations = {
   3: (raw) => ({ ...raw, hero: { ...(raw.hero as Record<string, unknown>), pos: null, door: null } }),
   // 0.9.0: pontos marcados no mapa.
   4: (raw) => ({ ...raw, hero: { ...(raw.hero as Record<string, unknown>), markers: [], guide: null } }),
+  // 0.14.0: baús abertos e peças melhoradas.
+  5: (raw) => ({ ...raw, hero: { ...(raw.hero as Record<string, unknown>), opened: [] } }),
 };
 
 export class NewerSaveError extends Error { constructor() { super('Este personagem foi salvo por uma versão mais nova do jogo.'); } }

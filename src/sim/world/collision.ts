@@ -20,6 +20,9 @@ export class CollisionWorld {
     }
   }
 
+  /** Tira um obstáculo que foi quebrado. */
+  remove(o: Obstacle): void { for (const [k, list] of this.cells) if (list.includes(o)) this.cells.set(k, list.filter((x) => x !== o)); }
+
   private eachCell(x0: number, y0: number, x1: number, y1: number, fn: (key: number) => void): void {
     const maxC = this.cols - 1, maxR = Math.ceil(this.map.height / CELL);
     const c = (v: number, m: number) => clamp(Math.floor(v / CELL), 0, m);

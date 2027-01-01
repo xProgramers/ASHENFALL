@@ -72,7 +72,7 @@ describe('elementos nas armas', () => {
   it('lendários de Mourning só caem na faixa deles', () => {
     const rng = new Rng(8), found = new Set<string>();
     for (const kind of ITEM_KINDS) for (const level of [20, 30]) for (let i = 0; i < 60; i++) { const u = rollItem(rng, i, kind, level, 'legendary').unique; if (!u) throw new Error(kind); expect((UNIQUES[u]?.from ?? 1) <= level).toBe(true); found.add(u); }
-    expect(found.size).toBe(Object.keys(UNIQUES).length);
+    expect(found.size).toBe(Object.values(UNIQUES).filter((u) => !u.prize).length);
   });
   it('Lágrima de Morvana prende no crítico; Presa da Viúva envenena', () => {
     const data = createGameData(), r = new Rig(undefined, 1, data);

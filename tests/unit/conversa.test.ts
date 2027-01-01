@@ -5,7 +5,7 @@ import { linesNow, pickLine, SmallTalk } from '../../src/sim/quests/SmallTalk';
 
 const VALE = ['maeve', 'bram', 'ilda', 'tobin'];
 /** Missões do vale já combinadas; enquanto não entram em `QUESTS`, as falas podem citá-las. */
-const COMBINADAS = ['q-slimes', 'q-orchard', 'q-mill', 'q-goblins', 'q-quarry', 'q-spring', 'q-casco', 'q-tower', 'c-goblins', 'c-slimes'];
+const COMBINADAS = ['q-slimes', 'q-orchard', 'q-mill', 'q-goblins', 'q-quarry', 'q-spring', 'q-casco', 'q-tower', 'q-trail', 'q-iron', 'q-hold', 'q-arrows', 'q-food', 'q-grukk', 'c-goblins', 'c-slimes'];
 const falas = (l: NpcLine) => [l.text].flat();
 const em = (done: string[] = [], active: string[] = []) => ({ done: new Set(done), active: new Set(active) });
 const moradores = Object.values(NPCS), doVale = moradores.filter((n) => VALE.includes(n.id));

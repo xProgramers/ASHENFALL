@@ -39,6 +39,10 @@ O bloqueio e a esquiva são do personagem (`src/data/balance/player.ts`), mas ca
 - Atacar, bloquear ou levar um golpe tira a corrida por 1 segundo. Assim ela serve para viajar e para fugir de vez, não para atirar e recuar mais depressa no meio da luta.
 - Não gasta nada: é para atravessar o mapa. Correndo, o personagem olha para onde vai, mesmo com um alvo marcado.
 
+## Habilidade guardada
+
+Apertar uma habilidade no meio de um golpe não a perde: ela sai assim que o golpe acaba, se isso for em até 0,6 s (`skillBufferMs`). Ataque e esquiva seguem com 0,12 s. Sem mana ou em recarga, nada fica guardado.
+
 ## Livro guardado
 
 O livro só aparece na mão durante a luta: abre no primeiro golpe, habilidade ou bloqueio e some quando passam 3 segundos (`calmMs`) sem golpe dado nem levado e ninguém mais persegue o personagem. As outras armas continuam sempre à mostra. Na mochila e na criação de personagem, a arma escolhida aparece sempre.

@@ -28,6 +28,15 @@ Gravações mandadas pelo usuário (antes de vender o jogo, confirmar a licença
 
 Sinos sintetizados na hora (`treasure`, em `Sfx.ts`), do incomum ao lendário: mais notas quanto mais rara a peça. Comum cai em silêncio.
 
+## Inimigos
+
+Sintetizados na hora (`warn` e `fall`, em `Sfx.ts`); nada foi gravado nem comprado. A ligação está em `src/game/effects/foeSounds.ts`.
+
+- **Aviso:** toca quando o golpe começa a ser preparado, com um som por tipo: geleia, javali, lobo, goblin, gente, aranha, sapo e osso. Golpes marcados no chão, de elites e chefes, têm um só deles, mais grave.
+- **Morte:** geleia, bicho, osso e gente soam diferente.
+- Há um limite de avisos ao mesmo tempo, para um grupo não virar barulho.
+- Baú, barril e bigorna também têm som próprio.
+
 ## Magias
 
 Fogo, gelo e raio são gravações de uso livre (CC0: jogo grátis ou pago, sem obrigação de crédito). Vieram do acervo do [OpenGameArt](https://opengameart.org) guardado no GitHub por [zuujis-cc0](https://github.com/zuujis-cc0). Estão já recortadas em `tools/audio/fontes/magias`.

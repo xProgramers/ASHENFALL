@@ -23,6 +23,8 @@ export const NPCS: Record<string, NpcDef> = Object.fromEntries(([
       { during: 'q-orchard', text: 'Tobin pediu ajuda? Conheço esse homem há muitos invernos e nunca ouvi isso dele. Vá antes que ele diga que não pediu.' },
       { during: 'q-mill', text: 'Passei anos reclamando do barulho do moinho. Agora que ele se calou, quem não dorme sou eu.' },
       { during: 'q-quarry', text: 'Bram vai dizer que é só pelo ferro. Deixe que diga. Ferreiro sem ferro fica olhando para as próprias mãos.' },
+      { during: 'q-trail', text: 'Pegada de bota perto de casa. Hoje contei as portas da vila duas vezes. Estão todas aqui. Por enquanto.' },
+      { during: 'q-hold', text: 'Ilda vai passar a noite coando água. Leve-a a sério. Ela não perde sono por palpite.' },
       {
         after: 'q-slimes', text: [
           'No marco do santuário há doze nomes, onze riscados. O que ficou inteiro é o mais gasto. Alguém passa a mão nele há anos.',
@@ -39,6 +41,12 @@ export const NPCS: Record<string, NpcDef> = Object.fromEntries(([
         after: 'q-tower', text: [
           'Achei que o vale estava com azar. Azar não escolhe a estrada, a água e a torre. Alguém quer a gente fechada aqui dentro.',
           'Ilda perguntou do Nuno. Eu disse que ainda não sabia. Ela agradeceu. Quando Ilda agradece, é porque não acreditou.',
+        ],
+      },
+      {
+        after: 'q-grukk', text: [
+          'Crianças atravessaram a ponte hoje. Foram até o outro lado, acharam sem graça e voltaram. Foi a melhor notícia do ano.',
+          'O vale está aberto. Quem o fechou ainda está lá em cima. Descanse uma noite antes de ir. Uma só.',
         ],
       },
       {
@@ -63,6 +71,9 @@ export const NPCS: Record<string, NpcDef> = Object.fromEntries(([
       { during: 'q-orchard', text: 'O Tobin passa a vida atrás de bicho, e os bichos foram parar no pomar dele. Não ria na frente do homem. Eu já ri.' },
       { during: 'q-quarry', text: 'Pressa? Nenhuma. Olho para a estrada do leste porque gosto da vista.' },
       { during: 'q-mill', text: 'Se vir o Nuno, diga que eixo de roda se engraxa. Ele vai dizer que engraxou. Não engraxou.' },
+      { during: 'q-iron', text: 'Ferro pesa mais na volta. Não é ditado. É que na volta tem gente querendo ele.' },
+      { during: 'q-arrows', text: 'Fogo em flecha alheia? Traga as pontas, se sobrarem. Ponta não queima.' },
+      { during: 'q-food', text: 'Espalhar comida boa na serra. Não conte para a Maeve. Ela ainda guarda casca de pão.' },
       {
         after: 'q-goblins', text: [
           'Um sujeito de capuz pagando goblin para ficar parado. Eu malho desde cedo e ninguém nunca me fez essa oferta.',
@@ -79,6 +90,12 @@ export const NPCS: Record<string, NpcDef> = Object.fromEntries(([
         after: 'q-tower', text: [
           'Querem trancar o vale com corrente do meu ferro. Escolheram mal. O que sai do meu ferro eu sei abrir.',
           'Vai para o norte? Olhe a vitrine antes. Não é conversa de vendedor. Prefiro cobrar de quem volta.',
+        ],
+      },
+      {
+        after: 'q-grukk', text: [
+          'Usei o elo inteiro no anel. A corrente levou um mês para fazer. O anel, uma tarde. Prefiro o anel.',
+          'Goblin que veste ferro meu fica mais pesado, não mais esperto. Grukk provou.',
         ],
       },
       {
@@ -116,9 +133,21 @@ export const NPCS: Record<string, NpcDef> = Object.fromEntries(([
         ],
       },
       {
+        after: 'q-hold', text: [
+          'O filtro aguenta umas semanas. Depois é carvão novo. Anotei o dia na parede, porque papel eu perco.',
+          'Comi do pão. Estou sentindo nada. É a sensação mais bonita que eu tive este mês.',
+        ],
+      },
+      {
         after: 'q-tower', text: [
           'Fechar um vale é como apertar um garrote. Funciona por pouco tempo. Depois, a parte presa morre.',
           'Maeve muda de assunto quando chego, desde que você voltou da torre. Conheço o sintoma. Ainda não perguntei a causa.',
+        ],
+      },
+      {
+        after: 'q-grukk', text: [
+          'Costurei três pessoas por causa daquele capitão. Hoje vendi linha só para bainha. Mudança boa de ramo.',
+          'Se for para o norte, leve vermelho e azul. E volte antes que eu precise ir buscar. Não sei andar no mato.',
         ],
       },
       {
@@ -148,6 +177,12 @@ export const NPCS: Record<string, NpcDef> = Object.fromEntries(([
         ],
       },
       {
+        after: 'q-trail', text: [
+          'Sola nova não conhece o mato. Pisa onde é fácil. Por isso a gente acha.',
+          'Arrumei a cerca onde ele punha a mão. Pus espinho. Uma coisa de cada vez.',
+        ],
+      },
+      {
         after: 'q-casco', text: [
           'Bicho nenhum se acorrenta sozinho. Penso mais nisso do que no tamanho dele.',
           'Bram quer as presas para cabo de faca. Ilda quer coisa pior. Não perguntei.',
@@ -157,6 +192,12 @@ export const NPCS: Record<string, NpcDef> = Object.fromEntries(([
         after: 'q-tower', text: [
           'Lobo não desce por gosto. Desceu, é porque lá em cima está pior. Os goblins só correram primeiro.',
           'Norte, então. Ande contra o vento. E volte. Não gosto de seguir rastro de gente.',
+        ],
+      },
+      {
+        after: 'q-grukk', text: [
+          'O bosque voltou a ter passarinho. Passarinho não volta por educação. Volta porque acabou.',
+          'Fui cortar lenha onde ele dormia. Achei ossos, um tacho e uma lista de contas. Errada.',
         ],
       },
       {

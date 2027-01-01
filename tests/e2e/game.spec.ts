@@ -327,6 +327,7 @@ test('aceita uma missão, cumpre e recebe a recompensa', async ({ page }) => {
 });
 
 test('X liga e desliga a corrida; o livro só aparece na luta', async ({ page }) => {
+  test.setTimeout(120_000);
   await enter(page);
   const running = () => page.evaluate(() => (window.__game.scene.getScene('game') as GameScene).sim.player.sprinting === true);
   await page.keyboard.down('KeyS');
@@ -340,7 +341,10 @@ test('X liga e desliga a corrida; o livro só aparece na luta', async ({ page })
   await page.evaluate(() => { const { arsenal } = (window.__game.scene.getScene('game') as GameScene).sim; arsenal.quick[2] = 'book'; arsenal.switchTo('book'); });
   await expect.poll(book).toBe(false);
   await page.mouse.move(700, 300); await page.mouse.down(); await expect.poll(book).toBe(true); await page.mouse.up();
-  await expect.poll(book, { timeout: 15000 }).toBe(false);
+  // Guardar conta pelo tempo do jogo, que numa máquina sem placa de vídeo anda bem mais devagar que o relógio.
+  const clock = () => page.evaluate(() => (window.__game.scene.getScene('game') as GameScene).sim.timeMs), from = await clock();
+  await expect.poll(async () => !(await book()) || (await clock()) - from > 8000, { timeout: 75_000, intervals: [250] }).toBe(true);
+  expect(await book()).toBe(false);
 });
 
 test('compra poção e arma, vende material', async ({ page }) => {
@@ -362,6 +366,20 @@ test('compra poção e arma, vende material', async ({ page }) => {
   await expect.poll(bag).toMatchObject({ coins: 951, pelts: 0 });
   await page.getByRole('button', { name: /^Comprar \d/ }).click();
   await expect.poll(async () => (await bag()).bag).toBe(1);
+});
+
+test('Bram melhora a arma, e o nome e o preço mudam', async ({ page }) => {
+  await enter(page);
+  await page.evaluate(() => { const i = (window.__game.scene.getScene('game') as GameScene).sim.inventory; i.coins = 30; i.addStack('boar-tusk', 3); });
+  await byNpc(page, 'bram');
+  await expect(page.getByText('Falar com Bram')).toBeVisible();
+  await page.keyboard.press('KeyG');
+  await page.getByRole('button', { name: 'Melhorar o que você veste' }).click();
+  await page.getByRole('button', { name: 'Melhorar', exact: true }).click();
+  await expect(page.getByText(/Gast[ao]s? \+1/).first()).toBeVisible();
+  // Gastou tudo: a segunda vez espera moedas e material.
+  await expect(page.getByRole('button', { name: 'Melhorar', exact: true })).toBeDisabled();
+  expect(await page.evaluate(() => (window.__game.scene.getScene('game') as GameScene).sim.inventory.coins)).toBe(0);
 });
 
 test('atravessa para outro mapa, o mapa mostra os dois lugares, e o jogo continua de lá', async ({ page }) => {
@@ -445,7 +463,7 @@ test('a música: inimigo comum não a muda, mini boss e chefe sim, e depois volt
   expect(await playing()).toBe('ambiente');
   await alone();
 
-  await bring('goblin-captain');
+  await bring('boar-old');
   await expect.poll(playing, { timeout: 10_000 }).toBe('combate');
   await page.evaluate(() => { for (const e of (window.__game.scene.getScene('game') as GameScene).sim.enemies.values()) e.actor.hp = 1; });
   await win();
@@ -453,8 +471,8 @@ test('a música: inimigo comum não a muda, mini boss e chefe sim, e depois volt
   expect(await playing()).toBe('combate');
   await expect.poll(playing, { timeout: 25_000 }).toBe('ambiente');
 
-  await bring('aldric');
-  await expect.poll(playing, { timeout: 10_000 }).toBe('chefe');
+  // Grukk é o fim do vale: um elite que muda no meio da luta tem a música de chefe.
+  for (const id of ['goblin-captain', 'aldric']) { await alone(); await bring(id); await expect.poll(playing, { timeout: 10_000 }).toBe('chefe'); }
   await alone();
   await expect.poll(playing, { timeout: 25_000 }).toBe('ambiente');
 

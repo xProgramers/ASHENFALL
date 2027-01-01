@@ -31,6 +31,12 @@ import { mapKey, WorldView } from '../world/WorldView';
 import { heroId, indexKey } from './PreloadScene';
 import { GuideView } from '../views/GuideView';
 import { PeopleView } from '../views/PeopleView';
+import { FindsView } from '../views/FindsView';
+import { Lessons } from '../Lessons';
+import { bodyOf, warnOf } from '../effects/foeSounds';
+import { HOLD } from '../../data/balance/finds';
+import { targetOf } from '../../sim/quests/target';
+import { MAPS } from '../../data/world/maps';
 import { documentView, journalView, harmView, mapViews, radarView, questView, talkView } from '../worldViews';
 import { PERKS, WEAPON_MASTER } from '../../data/balance/ascension';
 import { QUESTS } from '../../data/world/quests';
@@ -38,7 +44,7 @@ import { DOCUMENTS } from '../../data/world/documents';
 import { isMap } from '../../data/world/maps';
 import { NPCS } from '../../data/world/npcs';
 import { SmallTalk } from '../../sim/quests/SmallTalk';
-import type { MapIndex } from '../../shared/types';
+import type { Guide, MapIndex } from '../../shared/types';
 
 /** Após uma pausa longa (janela minimizada), o tempo perdido é descartado, não simulado de uma vez. */
 const MAX_FRAME_MS = 100;
@@ -50,6 +56,8 @@ const BOSS_BAR_RANGE = 950;
 /** Um pouco além do que a tela mostra: só ali os inimigos têm desenho. */
 const SIGHT = { x: 1500, y: 950 } as const;
 const ARROW = /arrow|quarrel|shard|ricochet|ballista|knife|net|javelin/i;
+/** De mais longe do que isto, um golpe sendo preparado não se ouve. */
+const WARN_RANGE = 620;
 const HEAVY = new Set(['smash', 'ironSpin', 'breaker', 'spearWheel']);
 
 export class GameScene extends Phaser.Scene {
@@ -62,6 +70,14 @@ export class GameScene extends Phaser.Scene {
   private drops!: DropsView;
   private people!: PeopleView;
   private guide!: GuideView;
+  private finds!: FindsView;
+  private lessons!: Lessons;
+  /** O que aconteceu desde a última dica conferida. */
+  private lately = { attacked: false, dodged: false, drank: false, hurt: false };
+  private sinceLesson = 0;
+  private lesson: HudState['lesson'] = null;
+  /** Caminho posto pelo jogo, e de que missão: só ele é trocado sem pedir. */
+  private led: { quest: string | null; guide: Guide } | null = null;
   private leaving = false;
   private keeper: AutoSave | null = null;
   private readonly actors = new Map<number, ActorView>();
@@ -89,6 +105,10 @@ export class GameScene extends Phaser.Scene {
     this.view = new WorldView(this, raw, hero.map, this.sim.map.ambience);
     this.people = new PeopleView(this, this.sim);
     this.drops = new DropsView(this, this.sim, (rarity, show) => { this.sfx.treasure(rarity); if (show.shake) this.shake(show.shake); });
+    this.finds = new FindsView(this, this.sim);
+    const g0 = this.sim.compass.guide;
+    this.led = g0 && g0.marker === null ? { quest: null, guide: g0 } : null;
+    this.lessons = new Lessons(new Set(useUi.getState().settings.taught), (id) => { const s = useUi.getState(); s.updateSettings({ taught: [...new Set([...s.settings.taught, id])] }); });
     this.guide = new GuideView(this, this.sim, (id) => this.index(id));
     this.keeper = session && character ? new AutoSave(this.sim, session, character) : null;
     this.fx = new Effects(this);
@@ -105,6 +125,7 @@ export class GameScene extends Phaser.Scene {
     };
     this.controls.onZoom = (step) => { const s = useUi.getState(); s.updateSettings({ minimapZoom: clamp(s.settings.minimapZoom + step, 0, 2) as MinimapZoom }); };
     this.controls.onInteract = () => this.interact();
+    this.controls.onSkipHints = () => { if (this.lesson) { useUi.getState().updateSettings({ hints: false }); this.lesson = null; this.pushHud(); } };
     this.controls.onTuning = () => this.tuning.toggle();
     this.controls.onMetrics = () => useUi.setState({ devPanel: !useUi.getState().devPanel });
 
@@ -121,6 +142,7 @@ export class GameScene extends Phaser.Scene {
     this.placeCamera(0);
 
     const unsubscribe = useUi.subscribe((s, prev) => {
+      if (s.settings.hints && !prev.settings.hints) this.lessons = new Lessons(new Set(), (id) => { const u = useUi.getState(); u.updateSettings({ taught: [...new Set([...u.settings.taught, id])] }); });
       if (s.settings !== prev.settings) this.sfx.setVolume(s.settings.volume);
       if (s.respawnRequest !== prev.respawnRequest) this.sim.respawnPlayer();
       if (s.heroRequest !== prev.heroRequest && s.heroRequest) {
@@ -181,12 +203,14 @@ export class GameScene extends Phaser.Scene {
       for (const v of this.actors.values()) v.update(alpha, dt);
       this.drops.update(alpha, dt);
       this.fx.update(alpha, dt, this.inSight, this.sim.controller.targeting.current, this.sim.shield ? this.sim.player : null, this.sim.player);
+      this.teach(dt);
       this.footsteps(dt);
       this.placeCamera(dt);
     }
     music.update(this.fight(), ui.settings.volume * ui.settings.music * (ui.paused ? 0.4 : 1));
     const p = this.actors.get(this.sim.player.id);
     this.people.update(time);
+    this.finds.update(time);
     this.guide.update(time, p?.x ?? 0, p?.y ?? 0);
     this.view.update(time, dt, p?.x ?? 0, p?.y ?? 0);
     this.sinceHud += delta;
@@ -234,6 +258,7 @@ export class GameScene extends Phaser.Scene {
       case 'actionActive': {
         const a = actor(e.actorId);
         if (!a?.action) break;
+        if (a.kind === 'player') this.lately.attacked = true;
         this.fx.slash(a, a.action.def, e.angle, e.strike, a.kind === 'player' ? sim.controller.targeting.current : null);
         const kind = a.action.def.effect.kind;
         const weapon = a.kind === 'player' ? weaponOf(a.action.def.id) : null;
@@ -249,6 +274,7 @@ export class GameScene extends Phaser.Scene {
       }
       case 'hit': {
         const mine = e.targetId === sim.player.id, v = this.actors.get(e.targetId);
+        if (mine) this.lately.hurt = true;
         this.fx.impact(e.pos, e.angle, e.crit || e.countered, e.blocked);
         v?.flash(mine ? 0x7a1c12 : 0x6b6152);
         this.shake(mine ? (e.blocked ? 0.22 : 0.5) : e.crit || e.countered ? 0.38 : e.actionId === 'sword.thrust' ? 0.32 : 0.16);
@@ -265,18 +291,19 @@ export class GameScene extends Phaser.Scene {
         this.actors.get(e.actorId)?.flash(0x4a7f9f, 140); this.shake(0.3); this.sfx.play('counter');
         break;
       case 'evade': this.fx.text(e.pos, 'Esquivou', '#cfe6c4'); break;
-      case 'dodge': this.fx.puff(sim.player.pos.x, sim.player.pos.y, 9); this.sfx.play('dodge'); break;
+      case 'dodge': if (e.actorId === sim.player.id) this.lately.dodged = true; this.fx.puff(sim.player.pos.x, sim.player.pos.y, 9); this.sfx.play('dodge'); break;
       case 'projectileSpawn': { const p = sim.projectiles.get(e.id); if (p) this.fx.boltSpawn(p); const el = elementOf(e.visual), own = p && p.ownerId === sim.player.id ? basicSound(p.def.id, 'attack') : null; if (own) this.sfx.spell(own, 0.85); else if (el) this.sfx.spell(CAST[el], 0.85); else this.sfx.play(ARROW.test(e.visual) ? 'bow' : e.visual === 'hammer' ? 'heavySwing' : e.visual === 'shockwave' ? 'impact' : e.visual === 'lightning' ? 'thunder' : 'cast'); break; }
       case 'projectileEnd': this.fx.boltEnd(e.id, e.pos, e.reason); { const arrow = ARROW.test(e.visual), el = elementOf(e.visual); if (el) { if (e.reason === 'wall') this.sfx.spell(LAND[el], 0.35); } else if (e.reason === 'wall') this.sfx.play(arrow ? 'thud' : 'impact'); else if (e.reason === 'hit' && !arrow) this.sfx.play('impact'); } break;
       case 'death':
-        this.fx.puff(e.pos.x, e.pos.y, 14); this.sfx.play('death');
+        this.fx.puff(e.pos.x, e.pos.y, 14);
+        { const d = sim.enemies.get(e.actorId)?.def; if (d) this.sfx.fall(bodyOf(d)); else this.sfx.play('death'); }
         if (e.actorId === sim.player.id) { this.shake(0.8); this.time.delayedCall(900, () => { if (sim.player.state === 'dead') useUi.setState({ dead: true }); }); }
         break;
       case 'respawn': useUi.setState({ dead: false }); this.cam = { ...sim.player.pos }; break;
       case 'alert': { const a = actor(e.actorId); if (a) this.fx.text({ x: a.pos.x, y: a.pos.y - 8 }, '!', '#ffcf5c', true); this.sfx.play('alert'); break; }
       case 'denied': this.sfx.play('denied'); break;
       case 'levelUp': this.keeper?.mark(); useUi.getState().notify(`Nível ${e.level}`, `${sim.freePoints} ${sim.freePoints === 1 ? 'ponto' : 'pontos'} de atributo para distribuir. Aperte C.`); this.fx.levelUp(sim.player); this.fx.text(sim.player.pos, `Nível ${e.level}`, '#ffd75e', true); this.sfx.play('levelUp'); break;
-      case 'actionStart': { const a = actor(e.actorId); if (a?.action) this.fx.windup(a, a.action.def); break; }
+      case 'actionStart': { const a = actor(e.actorId); if (!a?.action) break; this.fx.windup(a, a.action.def); const d = sim.enemies.get(e.actorId)?.def; if (d) this.sfx.warn(warnOf(d, !!a.action.def.telegraph), 1 - Phaser.Math.Distance.BetweenPoints(a.pos, sim.player.pos) / WARN_RANGE); break; }
       case 'blast': this.fx.blast(e.visual, e.pos, e.radius); this.shake(0.28); { const el = elementOf(e.visual); if (el) { const land = LAND[el]; if (land) this.sfx.spell(land, 0.6); else this.sfx.spell(CAST[el], 0.85, 0.6); } else this.sfx.play('impact'); } break;
       case 'bounce': this.fx.chain(e.from, e.to); this.sfx.play('thunder'); break;
       case 'areaStart': this.fx.areaStart(e.area); break;
@@ -335,7 +362,7 @@ export class GameScene extends Phaser.Scene {
         break;
       }
       case 'bagFull': useUi.getState().notify('Mochila cheia', 'Aperte I e desmonte o que não for usar. O item espera 3 minutos no chão.'); this.sfx.play('denied'); break;
-      case 'potion': this.fx.text(sim.player.pos, STACKS[e.id]?.name ?? '', e.id === 'potion-health' ? '#ff9a80' : '#9fe3ff'); this.actors.get(sim.player.id)?.flash(e.id === 'potion-health' ? 0x5c2a1c : 0x1c3f5c, 160); this.sfx.play('potion'); break;
+      case 'potion': this.lately.drank = true; this.fx.text(sim.player.pos, STACKS[e.id]?.name ?? '', e.id === 'potion-health' ? '#ff9a80' : '#9fe3ff'); this.actors.get(sim.player.id)?.flash(e.id === 'potion-health' ? 0x5c2a1c : 0x1c3f5c, 160); this.sfx.play('potion'); break;
       case 'potionDenied': this.fx.text(sim.player.pos, { empty: 'Sem poções', cooldown: 'Ainda recarregando', full: e.id === 'potion-health' ? 'Vida cheia' : 'Mana cheia' }[e.reason], '#d3dad0'); this.sfx.play('denied'); break;
       case 'saved': this.fx.levelUp(sim.player); this.fx.text(e.pos, 'Vigília!', '#ffd75e', true); this.sfx.play('counter'); break;
       case 'phase': {
@@ -353,14 +380,66 @@ export class GameScene extends Phaser.Scene {
       case 'quest': {
         this.keeper?.mark();
         const q = QUESTS[e.id];
-        if (!q || e.change === 'progress') break;
+        if (!q) break;
+        this.lead(q.id, e.change);
+        if (e.change === 'progress') break;
         if (e.change === 'accepted') { useUi.getState().notify(q.title, 'Missão aceita. Aperte J para ver.'); this.sfx.play('pickup'); }
         else if (e.change === 'ready') { useUi.getState().notify(q.title, `Objetivos cumpridos. Volte a falar com ${NPCS[q.receiver ?? q.giver]?.name ?? 'quem pediu'}.`); this.sfx.play('levelUp'); }
         break;
       }
+      case 'chest': this.keeper?.mark(); this.sfx.play('chest'); this.fx.puff(e.pos.x, e.pos.y, 6); break;
+      case 'barrel': this.keeper?.mark(); this.sfx.play('smash'); this.fx.propHit(e.pos, -Math.PI / 2); this.fx.puff(e.pos.x, e.pos.y, 10); this.shake(0.16); break;
+      case 'errand': this.errand(e); break;
       case 'warp': this.fx.blink(e.from, e.to); this.cam = { ...e.to }; this.cameras.main.fadeIn(260, 12, 16, 14); this.keeper?.mark(); this.sfx.play('blink'); break;
       case 'spawn': case 'blockStart': case 'xp': break;
     }
+  }
+
+  /** O que acontece nas missões de carregar, seguir e defender. */
+  private errand(e: Extract<SimEvent, { type: 'errand' }>): void {
+    const say = (title: string, text: string) => useUi.getState().notify(title, text);
+    this.keeper?.mark();
+    switch (e.kind) {
+      case 'step': this.sfx.play('pickup'); break;
+      case 'use':
+        this.sfx.play(e.spot === 'flechas' ? 'meteor' : 'thud');
+        if (e.spot === 'flechas') this.fx.blast('fireball', e.pos, 130); else this.fx.puff(e.pos.x, e.pos.y, 14);
+        if (this.sim.errands.carrying) say('Ferro nas costas', 'Você não corre nem usa os marcos até entregar. Eles vão tentar tomar a carga.');
+        break;
+      case 'hold': this.sfx.play('anvil'); say('Filtro montado', 'Elas vêm pelo filtro. Não saia de perto.'); break;
+      case 'wave': this.sfx.play('alert'); say(`Onda ${e.n} de ${e.of}`, ''); break;
+      case 'held': this.sfx.play('levelUp'); this.fx.levelUp(this.sim.player); break;
+      case 'lost': this.sfx.play('denied'); this.fx.puff(e.pos.x, e.pos.y, 18); say('O filtro se perdeu', 'Há outro barril no moinho. Monte de novo quando estiver pronto.'); break;
+      case 'ambush': this.sfx.play('alert'); say('Emboscada', ''); break;
+      case 'dropped': say('A carga caiu', 'Os goblins a levaram de volta para a pedreira.'); break;
+    }
+  }
+
+  /** Liga a seta: ao aceitar, para onde a missão manda; cumprida, para quem recebe; entregue, para a próxima. Um ponto marcado pelo jogador nunca é trocado. */
+  private lead(id: string, change: 'accepted' | 'progress' | 'ready' | 'done'): void {
+    const w = this.sim, { compass: c, quests } = w, mine = !!c.guide && c.guide === this.led?.guide;
+    if (!useUi.getState().settings.autoGuide || c.guide?.marker != null) return;
+    if (change !== 'accepted' && c.guide && !(mine && (this.led?.quest === id || this.led?.quest === null))) return;
+    if (change === 'progress' && !c.guide) { if (this.led?.quest !== id || !QUESTS[id]?.objectives.some((o) => o.kind === 'deliver')) return; }
+    const next = change !== 'done' ? id : [...quests.active.keys()].sort((a, b) => Number(this.isReady(b)) - Number(this.isReady(a)) || (QUESTS[a]?.level ?? 0) - (QUESTS[b]?.level ?? 0))[0];
+    const q = next ? QUESTS[next] : undefined, to = q && targetOf(quests, q, (m) => this.index(m), Object.keys(MAPS));
+    if (to && c.guide && to.map === c.guide.map && to.x === c.guide.x && to.y === c.guide.y) return;
+    c.guide = to ? { ...to, marker: null } : null;
+    if (c.guide && next) this.led = { quest: next, guide: c.guide };
+  }
+  private isReady(id: string): boolean { const q = QUESTS[id]; return !!q && this.sim.quests.stage(q) === 'ready'; }
+
+  /** Confere as dicas de quem está começando umas dez vezes por segundo. */
+  private teach(dt: number): void {
+    if (!useUi.getState().settings.hints) { this.lesson = null; return; }
+    if ((this.sinceLesson += dt) < 100) return;
+    const w = this.sim, p = w.player, near = (r: number) => this.inSight.filter((e) => e.actor.state !== 'dead' && Phaser.Math.Distance.BetweenPoints(e.actor.pos, p.pos) < r);
+    this.lesson = this.lessons.update({
+      ...this.lately, moving: p.state === 'moving', foe: near(460).length > 0, threat: this.lately.hurt || near(170).some((e) => e.actor.action?.phase === 'windup'),
+      hp: p.hp / p.maxHp, potions: w.inventory.stacks['potion-health'] ?? 0, dtMs: this.sinceLesson,
+    });
+    this.lately = { attacked: false, dodged: false, drank: false, hurt: false };
+    this.sinceLesson = 0;
   }
 
   private sizeOf(id: string): { width: number; height: number } { return id === this.sim.map.id ? this.sim.map : this.index(id); }
@@ -384,7 +463,10 @@ export class GameScene extends Phaser.Scene {
     const near = this.sim.nearby;
     if (s.paused || s.dead || s.panel || this.leaving || !near) return;
     if (near.kind === 'npc') { this.sim.quests.onTalk(near.spot.id); this.talkingTo = near.spot.id; this.chat.start(s.session?.id); this.refreshViews(); s.setPanel('talk'); }
+    else if (near.kind === 'stone' && this.sim.errands.carrying) { this.sfx.play('denied'); return; }
     else if (near.kind === 'stone') { this.refreshViews(); s.setPanel('map'); }
+    else if (near.kind === 'chest') this.sim.openChest(near.spot.id);
+    else if (near.kind === 'spot') this.sim.errands.use(near.spot.id);
     else { this.sim.read(near.spot.id); this.keeper?.mark(); useUi.setState({ document: documentView(near.spot.id) }); s.setPanel('document'); }
     for (const e of this.sim.drainEvents()) this.onEvent(e);
     this.sfx.play('pickup');
@@ -436,13 +518,15 @@ export class GameScene extends Phaser.Scene {
         this.sfx.play('pickup');
         break;
       }
-      case 'accept': w.quests.accept(r.quest); this.talkingTo = null; useUi.getState().setPanel(null); break; // Aceitou, a conversa acabou.
+      case 'accept': w.acceptQuest(r.quest); this.talkingTo = null; useUi.getState().setPanel(null); break; // Aceitou, a conversa acabou.
       case 'finish': {
         const done = w.finishQuest(r.quest);
         this.sfx.play(done ? 'levelUp' : 'denied');
+        if (done) this.lead(r.quest, 'done');
         if (done) useUi.getState().notify(`${done.quest.title}: concluída`, done.item ? `Você recebeu ${itemName(done.item)} e ${done.quest.reward.coins} moedas.` : `Você recebeu ${done.quest.reward.coins} moedas.`);
         break;
       }
+      case 'upgrade': this.sfx.play(w.upgradeItem(r.uid) ? 'anvil' : 'denied'); break;
       case 'buyItem': this.sfx.play(w.buyItem(r.uid) ? 'coin' : 'denied'); break;
       case 'buyStack': this.sfx.play(w.buyStack(r.id, r.amount) ? 'coin' : 'denied'); break;
       case 'sellStack': this.sfx.play(w.sellStack(r.id, r.amount) ? 'coin' : 'denied'); break;
@@ -505,7 +589,7 @@ export class GameScene extends Phaser.Scene {
         ascension: w.hero.ascension, coins: w.inventory.coins, freePoints: w.freePoints,
         potions: POTIONS.map((id, i) => ({ id, key: String(4 + i), name: STACKS[id]?.name ?? id, icon: id, amount: w.inventory.stacks[id] ?? 0, leftMs: w.potionLeftMs(id), totalMs: STACKS[id]?.potion?.cooldownMs ?? 1 })),
         weapon: { id: held.id, name: arm ? itemName(arm) : held.title, icon: arm ? baseOf(arm).icon : held.icon, level: prof.level, xp: prof.xp, xpToNext: Number.isFinite(next) ? next : 0 }, arms: w.arsenal.quick.map((id) => ({ id, icon: w.data.weapons[id].icon, art: artOf(w.inventory.gear[id]), held: id === w.arsenal.current })), skills, effects, mapName: w.map.name,
-        boss: this.bossBar(), focus: this.focusText(),
+        lesson: this.lesson, boss: this.bossBar(), focus: this.focusText(),
         tracker: [...w.quests.active.keys()].flatMap((id) => { const q = QUESTS[id]; if (!q) return []; const v = questView(w, q); return [{ id, title: v.title, ready: v.stage === 'ready' ? `Fale com ${v.receiver}` : null, goals: v.goals }]; }).slice(0, 4),
       },
     });
@@ -517,7 +601,8 @@ export class GameScene extends Phaser.Scene {
     if (this.sim.player.state === 'dead') return found;
     for (const e of this.sim.awake) {
       if (e.def.rank === 'normal' || !e.fighting || e.actor.state === 'dead' || !this.sim.enemies.has(e.actor.id) || Phaser.Math.Distance.BetweenPoints(e.actor.pos, this.sim.player.pos) > BOSS_BAR_RANGE) continue;
-      if (e.def.rank === 'boss') return 'boss';
+      // Quem muda de fase ganha a música dos chefes.
+      if (e.def.rank === 'boss' || e.def.phases) return 'boss';
       found = 'elite';
     }
     return found;
@@ -525,14 +610,16 @@ export class GameScene extends Phaser.Scene {
 
   /** Chefe em luta primeiro; senão, o elite mais ferido. */
   private bossBar(): HudState['boss'] {
+    const h = this.sim.errands.hold, o = h && QUESTS[h.quest]?.objectives[h.i];
+    if (h && o?.kind === 'hold') return { name: h.spot.name, level: 0, hp: Math.ceil(h.hp), maxHp: HOLD.hp, marks: [], elite: true, note: `onda ${Math.min(o.waves.length, (this.sim.quests.active.get(h.quest)?.[h.i] ?? 0) + 1)} de ${o.waves.length}` };
     const all = this.sim.awake.filter((e) => e.def.rank !== 'normal' && e.summoner === null && e.fighting && e.actor.state !== 'dead' && Phaser.Math.Distance.BetweenPoints(e.actor.pos, this.sim.player.pos) < BOSS_BAR_RANGE);
     const e = all.find((x) => x.def.rank === 'boss') ?? all.sort((a, b) => a.actor.hp / a.actor.maxHp - b.actor.hp / b.actor.maxHp)[0];
-    return e ? { name: e.def.name, level: e.actor.level, hp: Math.ceil(e.actor.hp), maxHp: Math.round(e.actor.maxHp), marks: e.def.rank === 'elite' ? [] : (e.def.phases ?? []).map((p) => p.below), elite: e.def.rank === 'elite' } : null;
+    return e ? { name: e.def.name, level: e.actor.level, hp: Math.ceil(e.actor.hp), maxHp: Math.round(e.actor.maxHp), marks: (e.def.phases ?? []).map((p) => p.below), elite: e.def.rank === 'elite' } : null;
   }
 
   private focusText(): string | null {
     const n = this.sim.nearby;
-    return n ? (n.kind === 'npc' ? `Falar com ${NPCS[n.spot.id]?.name ?? 'morador'}` : n.kind === 'stone' ? 'Viajar pelos marcos' : `Ler: ${DOCUMENTS[n.spot.id]?.title ?? 'papel'}`) : null;
+    return n ? (n.kind === 'npc' ? `Falar com ${NPCS[n.spot.id]?.name ?? 'morador'}` : n.kind === 'stone' ? (this.sim.errands.carrying ? 'O marco não leva este peso' : 'Viajar pelos marcos') : n.kind === 'chest' ? 'Abrir o baú' : n.kind === 'spot' ? n.spot.verb : `Ler: ${DOCUMENTS[n.spot.id]?.title ?? 'papel'}`) : null;
   }
 
   /** Retrato das armas para a tela de habilidades. */

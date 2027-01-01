@@ -52,7 +52,7 @@ export type HeroRequest =
   | { type: 'skill'; weapon: WeaponId; slot: 0 | 1 | 2 | 3; skillId: string }
   | { type: 'quick'; key: 0 | 1 | 2; weapon: WeaponId } | { type: 'ascend' }
   | { type: 'equip'; uid: number; slot?: SlotId } | { type: 'unequip'; slot: SlotId } | { type: 'dismantle'; uids: number[] }
-  | { type: 'warp'; map: string; stone: string } | { type: 'accept' | 'finish'; quest: string } | { type: 'buyItem'; uid: number } | { type: 'buyStack'; id: string; amount: number } | { type: 'sellStack'; id: string; amount: number }
+  | { type: 'warp'; map: string; stone: string } | { type: 'accept' | 'finish'; quest: string } | { type: 'buyItem'; uid: number } | { type: 'upgrade'; uid: number } | { type: 'buyStack'; id: string; amount: number } | { type: 'sellStack'; id: string; amount: number }
   | { type: 'addMarker'; map: string; /** De 0 a 1, no tamanho do mapa. */ x: number; y: number; kind: MarkerKind; name: string; /** Já segue para lá. */ follow: boolean }
   | { type: 'editMarker'; id: number; name?: string; kind?: MarkerKind } | { type: 'removeMarker'; id: number }
   /** Escolhe um destino (0 a 1) ou, com null, para de seguir. */
@@ -62,8 +62,10 @@ export type HeroRequest =
 export type Panel = 'skills' | 'bag' | 'hero' | 'quests' | 'map' | 'talk' | 'document';
 
 export interface GoalView { text: string; have: number; need: number; done: boolean }
-export interface QuestView { id: string; title: string; level: number; contract: boolean; stage: 'open' | 'active' | 'ready' | 'done'; giver: string; receiver: string; where: string; text: string; goals: GoalView[]; rewards: string[] }
-export interface ShopView { kind: 'smith' | 'apothecary'; coins: number; items: (ItemView & { price: number })[]; goods: (StackView & { price: number })[]; buys: (StackView & { value: number })[]; bagFull: boolean }
+export interface QuestView { id: string; title: string; level: number; contract: boolean; stage: 'open' | 'active' | 'ready' | 'done'; giver: string; receiver: string; where: string; text: string; goals: GoalView[]; rewards: string[]; /** Missão que se perde ao aceitar esta. */ closes: string | null; /** O que muda no mundo depois. */ effect: string | null }
+/** Peça vestida que o ferreiro pode melhorar; sem custo, já chegou ao limite. */
+export interface UpgradeView { item: ItemView; plus: number; max: number; cost: { coins: number; material: string; icon: string; amount: number; have: number; from: string; to: string; what: string } | null }
+export interface ShopView { kind: 'smith' | 'apothecary'; coins: number; items: (ItemView & { price: number })[]; goods: (StackView & { price: number })[]; buys: (StackView & { value: number })[]; upgrades: UpgradeView[]; bagFull: boolean }
 export interface TalkView { id: string; name: string; title: string; /** Missão que já abre no lugar da fala. */ first: string | null; line: string; quests: QuestView[]; shop: ShopView | null; bagFull: boolean }
 export interface DocumentView { id: string; title: string; author: string; text: string[] }
 export interface JournalView { quests: QuestView[]; documents: DocumentView[]; documentsTotal: number }
@@ -96,13 +98,17 @@ export interface HudState {
   effects: StatusEffect[];
   mapName: string;
   /** Chefe ou elite em luta. */
-  boss: { name: string; level: number; hp: number; maxHp: number; marks: number[]; elite: boolean } | null;
+  boss: { name: string; level: number; hp: number; maxHp: number; marks: number[]; elite: boolean; /** No lugar do nível, para o que não é inimigo. */ note?: string } | null;
+  /** Dica de quem está começando. */
+  lesson: LessonId | null;
   /** O que a tecla G faz agora. */
   focus: string | null;
   tracker: { id: string; title: string; ready: string | null; goals: GoalView[] }[];
 }
 
-export interface Settings { volume: number; music: number; screenShake: boolean; damageNumbers: boolean; /** Aproximação do minimapa. */ minimapZoom: MinimapZoom }
+export const LESSONS = ['move', 'attack', 'dodge', 'potion'] as const;
+export type LessonId = (typeof LESSONS)[number];
+export interface Settings { volume: number; music: number; screenShake: boolean; damageNumbers: boolean; /** A seta liga sozinha quando uma missão é aceita. */ autoGuide: boolean; hints: boolean; /** Dicas já aprendidas, por qualquer personagem. */ taught: LessonId[]; /** Aproximação do minimapa. */ minimapZoom: MinimapZoom }
 export type MinimapZoom = 0 | 1 | 2;
 
 export interface UiStore {
@@ -151,7 +157,7 @@ export interface UiStore {
 }
 
 const SETTINGS_KEY = 'ashenfall.settings';
-const defaults: Settings = { volume: 0.6, music: 0.5, screenShake: true, damageNumbers: true, minimapZoom: 1 };
+const defaults: Settings = { volume: 0.6, music: 0.5, screenShake: true, damageNumbers: true, autoGuide: true, hints: true, taught: [], minimapZoom: 1 };
 
 function loadSettings(): Settings {
   try {
@@ -162,6 +168,9 @@ function loadSettings(): Settings {
       music: typeof s.music === 'number' && s.music >= 0 && s.music <= 1 ? s.music : defaults.music,
       screenShake: typeof s.screenShake === 'boolean' ? s.screenShake : defaults.screenShake,
       damageNumbers: typeof s.damageNumbers === 'boolean' ? s.damageNumbers : defaults.damageNumbers,
+      autoGuide: typeof s.autoGuide === 'boolean' ? s.autoGuide : defaults.autoGuide,
+      hints: typeof s.hints === 'boolean' ? s.hints : defaults.hints,
+      taught: Array.isArray(s.taught) ? LESSONS.filter((l) => s.taught?.includes(l)) : defaults.taught,
       minimapZoom: s.minimapZoom === 0 || s.minimapZoom === 2 ? s.minimapZoom : defaults.minimapZoom,
     };
   } catch {

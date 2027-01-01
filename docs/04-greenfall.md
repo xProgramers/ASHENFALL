@@ -36,16 +36,43 @@ Na 0.7.0 estes mapas foram refeitos muito maiores. Passagens, marcos de viagem, 
 ## Moradores, missões e papéis
 
 - **G** fala e lê. "!" é missão nova; "?" amarelo, recompensa a receber.
-- Quatorze missões contam a história até Sir Aldric: oito no vale e seis nos três mapas seguintes. Cinco contratos podem ser repetidos.
+- Vinte missões contam a história até Sir Aldric: quatorze no vale, das quais se fazem treze (flechas ou comida), e seis nos três mapas seguintes. Cinco contratos podem ser repetidos.
 - A história do vale, a ordem das missões e a conta da experiência: [12-historia-do-vale.md](12-historia-do-vale.md).
 - Um papel lido antes de aceitar a missão já conta. Se a recompensa é uma peça e a mochila está cheia, a missão espera.
 - Arma de recompensa é sempre do tipo que está na mão.
-- A história aparece só em falas curtas, missões e treze papéis. Nada interrompe a caça.
+- A história aparece só em falas curtas, missões e quatorze papéis. Nada interrompe a caça.
 - **J** abre o diário.
+
+### Formas de missão (0.14.0)
+
+Números em `src/data/balance/finds.ts`; regras em `src/sim/quests/Errands.ts`.
+
+| Forma | Como funciona |
+|---|---|
+| Seguir pegadas | 12 pontos. Chegar a um mostra o seguinte; a ordem não se pula. A seta só leva ao primeiro |
+| Carregar | Com o ferro não se corre nem se usam os marcos. A cada 1.300 unidades andadas, 3 goblins, até 3 vezes. Quem cai perde a carga, que volta à pedreira |
+| Defender | O filtro tem 100 de vida; cada geleia encostada tira 5 por segundo. 3 ondas, 5 s entre elas. Quebrou, ou ficou a mais de 1.000 unidades: recomeça |
+| Escolher | Flechas: um arqueiro a menos na torre. Comida: dois bandidos a menos. Uma fecha a outra |
+
+### Grukk
+
+- Com a missão aberta, aparece no Bosque da Lenha no nível 12, com 1,5 vez a vida, mesmo que tenha sido vencido há pouco. Fora dela segue como antes.
+- Na metade da vida fala, muda e passa a investir. A barra marca esse ponto, e a música de chefe toca (por enquanto, a de combate).
+- Duração medida: 18 a 30 s conforme a arma, com vitória em todas (linha "Grukk, na missão" em [lutas-greenfall.md](lutas-greenfall.md)). É luta de elite longa, não de chefe: o chefe da região continua a ser Sir Aldric.
+- Prêmio: **Elo de Grukk**, anel épico que só ele dá. Com menos da metade da vida, 15% menos dano.
+
+## Fora da estrada
+
+- **12 baús**, um por canto do vale. Abrem uma vez por personagem com G: 12 moedas + 3 por nível, 2 poções e uma peça no nível de quem abre, entre o nível do baú e 4 acima. Um é comum, sete incomuns e quatro raros. Não aparecem no mapa.
+- **21 barris, caixotes e sacos** que quebram com um golpe: 55% de chance de 1 a 4 moedas, 12% de uma poção. Voltam depois de 15 minutos de jogo.
+- Lugares em `src/data/world/finds.ts`. Um teste confere que cada um está livre e que se chega nele a pé.
 
 ## Lojas
 
 - Bram vende oito peças do nível do personagem, sempre com as três armas, e renova a vitrine de tempos em tempos. Compra materiais.
+- **Bram melhora o que se veste**, até 3 vezes por peça. Cada vez soma 6% do valor principal (poder, defesa, vida ou mana), e o nome ganha +1, +2, +3.
+  - Preço: (20 + 10 × nível da peça) × 1, 2 e 3,5 moedas, mais 3, 5 e 8 de um material.
+  - Armas pedem presa de javali ou osso velho; armaduras, couro ou seda de aranha; anéis e amuletos, lacre de bandido ou moeda afogada.
 - Ilda vende poções e compra gelatina e orelhas de goblin.
 - Peças se desmontam na mochila (**I**), que já paga o valor delas. Comprar e desmontar nunca dá lucro.
 

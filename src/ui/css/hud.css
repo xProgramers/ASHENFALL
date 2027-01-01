@@ -80,10 +80,15 @@
 
 /* ---------- Controles e quadros por segundo ---------- */
 .alto { position: absolute; left: 1rem; top: 1rem; display: grid; gap: 0.5rem; justify-items: start; }
-#ui .hud .controles { display: grid; gap: 0.25rem; padding: 0.4rem 0.9rem 0.6rem 0.6rem; font-size: 1rem; line-height: 1.3; animation: surge 0.4s; }
-.controles > div { display: grid; grid-template-columns: 7.6rem auto; align-items: center; }
-.controles dt { display: flex; align-items: center; gap: 0.15rem; }
-.controles dt i { margin: 0 0.15rem; font-style: normal; color: var(--medio); }
+#ui .hud .licao { position: absolute; left: 57%; bottom: 1rem; translate: -50% 0; display: grid; grid-template-columns: auto 1fr; gap: 0 0.9rem; align-items: center; max-width: 30rem; padding: 0.6rem 1.1rem 0.7rem; animation: surge 0.3s; }
+/* A dica fica embaixo, longe do personagem; o que a tecla G faz sobe para cima dela. */
+#ui .hud:has(.licao) .sobre { bottom: 8.2rem; }
+/* Janela estreita: não cabe entre as poções e as habilidades, e sobe para a linha das armas, à esquerda delas. */
+@media (max-width: 1200px) { #ui .hud .licao { left: 50%; bottom: 8.6rem; } #ui .hud:has(.licao) .sobre { bottom: 15.6rem; } }
+#ui .licao h2 { font-size: 1.35rem; line-height: 1.1; }
+#ui .licao .teclas { grid-row: 1 / 3; display: flex; gap: 0.15rem; font-size: 1.25rem; }
+#ui .licao p:not(.teclas) { font-size: 1.05rem; line-height: 1.25; }
+#ui .licao small { grid-column: 2; margin-top: 0.3rem; font-size: 0.95rem; color: var(--medio); }
 #ui .hud .fps { padding: 0 0.6rem 0.1rem; }
 
 @keyframes surge { from { opacity: 0; } }

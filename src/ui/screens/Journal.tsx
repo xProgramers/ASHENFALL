@@ -35,6 +35,9 @@ export function Rewards({ quest }: { quest: QuestView }) {
   );
 }
 
+/** O que a missão muda além da recompensa: outra que se perde, ou o mundo depois dela. */
+export const Price = ({ quest }: { quest: QuestView }) => <>{quest.effect && <p className="melhor">Depois: {quest.effect.charAt(0).toLowerCase() + quest.effect.slice(1)}.</p>}{quest.closes && <p className="pior">Aceitar esta fecha “{quest.closes}”.</p>}</>;
+
 /** Missões aceitas, concluídas e papéis já lidos. */
 export function JournalScreen() {
   const journal = useUi((s) => s.journal);

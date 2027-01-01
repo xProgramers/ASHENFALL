@@ -13,7 +13,7 @@ const sampleHud = (): HudState => ({
   weapon: { id: 'sword', name: 'Espada de recruta', icon: 'sword', level: 4, xp: 60, xpToNext: 137 },
   arms: [{ id: 'sword', icon: 'sword', art: 2, held: true }, { id: 'hammer', icon: 'hammer', art: 45, held: false }, { id: 'bow', icon: 'bow', art: 84, held: false }],
   freePoints: 3, potions: [{ id: 'potion-health', key: '4', name: 'Poção de vida', icon: 'potion-health', amount: 3, leftMs: 0, totalMs: 15000 }, { id: 'potion-mana', key: '5', name: 'Poção de mana', icon: 'potion-mana', amount: 0, leftMs: 0, totalMs: 15000 }],
-  mapName: 'Vale de Greenfall', boss: null, focus: 'Falar com Maeve', tracker: [{ id: 'q', title: 'Água turva', ready: null, goals: [{ text: 'Geleias de musgo derrotadas', have: 2, need: 6, done: false }] }],
+  mapName: 'Vale de Greenfall', boss: null, lesson: null, focus: 'Falar com Maeve', tracker: [{ id: 'q', title: 'Água turva', ready: null, goals: [{ text: 'Geleias de musgo derrotadas', have: 2, need: 6, done: false }] }],
   skills: [
     skill('Q', { id: 'thrust', name: 'Estocada', description: 'Avanço curto com dano concentrado.', icon: 'thrust', manaCost: 12, cooldownMs: 5000 }),
     skill('E', { id: 'bolt', name: 'Projétil arcano', description: 'Disparo que atinge o primeiro inimigo no caminho.', icon: 'bolt', manaCost: 20, cooldownMs: 8000, cooldownLeftMs: 5200 }),

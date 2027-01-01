@@ -5,7 +5,15 @@ export type Objective =
   | { kind: 'kill'; target: string; count: number; text: string }
   | { kind: 'read'; document: string; text: string }
   | { kind: 'visit'; place: string; text: string }
-  | { kind: 'talk'; npc: string; text: string };
+  | { kind: 'talk'; npc: string; text: string }
+  /** Mexer num objeto de missão (`SPOTS`) com a tecla G. */
+  | { kind: 'use'; spot: string; text: string }
+  /** Levar até o morador o que foi pego no objetivo `use` anterior, sem correr e sob ataque. */
+  | { kind: 'deliver'; npc: string; text: string }
+  /** Seguir um rastro (`TRAILS`), ponto a ponto. */
+  | { kind: 'trail'; trail: string; count: number; text: string }
+  /** Defender um objeto de tantas ondas. */
+  | { kind: 'hold'; spot: string; waves: { enemy: string; count: number }[][]; text: string };
 
 export interface QuestDef {
   id: string; title: string;
@@ -15,10 +23,16 @@ export interface QuestDef {
   requires?: string[];
   /** Contrato: pode ser aceito de novo. */
   repeat?: boolean;
+  /** Missão que esta fecha: só se faz uma das duas. */
+  rival?: string;
+  /** Enquanto ela corre, quem nasce nesta área vem com este nível, mesmo que tenha sido vencido há pouco. */
+  duel?: { area: string; level: number; /** Multiplica a vida. */ hp: number };
+  /** Depois de concluída, esta área do mapa da missão fica com tantos a menos. */
+  eases?: { area: string; less: number; text: string };
   objectives: Objective[];
   offer: string; during: string; done: string;
   /** `xp`: fração do que falta para subir no nível indicado. */
-  reward: { coins: number; xp: number; potions?: number; gear?: { kinds: ItemKind[] | 'weapon'; rarity: RarityId } };
+  reward: { coins: number; xp: number; potions?: number; gear?: { kinds: ItemKind[] | 'weapon'; rarity: RarityId; /** Peça com nome e efeito próprios (`UNIQUES`). */ unique?: string } };
   /** Onde procurar, para o mapa e o rastreador. */
   where: { map: string; place?: string };
 }
@@ -57,12 +71,28 @@ export const QUESTS: Record<string, QuestDef> = Object.fromEntries(([
     reward: { coins: 70, xp: 0.5, potions: 1, gear: { kinds: 'weapon', rarity: 'uncommon' } },
   },
   {
+    id: 'q-trail', title: 'Passo de gente', level: 6, giver: 'tobin', requires: ['q-orchard', 'q-goblins'], where: { map: 'greenfall-01', place: 'pomar' },
+    objectives: [{ kind: 'trail', trail: 'capuz', count: 12, text: 'Seguir as pegadas' }, { kind: 'read', document: 'd-rastro', text: 'Ver o que havia no fim delas' }],
+    offer: 'Tem pegada de bota no meu pomar. Sola nova, passo curto, uma mão sempre na cerca. Não é caçador, e daqui ninguém compra bota nova. Siga. Eu olho rastro de bicho. De gente, prefiro que seja você.',
+    during: 'Começa na beira do pomar, do lado de baixo. Olhe o chão e não corra: quem corre perde a próxima. Onde uma acaba, a outra já aparece.',
+    done: 'Duas remessas por noite, e a gente dormindo. Ele contou as casas, contou as portas e errou na conta do Bram. Fique com o anel. Achei numa armadilha. O dono não voltou.',
+    reward: { coins: 60, xp: 0.2, gear: { kinds: ['ring'], rarity: 'uncommon' } },
+  },
+  {
     id: 'q-quarry', title: 'Ferro de outro dono', level: 6, giver: 'bram', requires: ['q-goblins'], where: { map: 'greenfall-01', place: 'pedreira' },
     objectives: [{ kind: 'kill', target: 'goblin', count: 10, text: 'Goblins derrotados' }, { kind: 'read', document: 'd-pedreira', text: 'Saber para quem eles cavam' }],
     offer: 'Os goblins tomaram a pedreira, com o meu ferro dentro. Goblin não forja, não constrói e não paga. Alguém está usando esse ferro. Tire-os de lá e me diga quem.',
     during: 'Passe o acampamento e siga a estrada para leste, até as rochas. Eles deixam tudo perto da fogueira, até as contas.',
     done: 'Corrente para fechar estrada. Com o meu ferro, e batida por gente que não sabe bater. Não decidi o que me ofende mais. Leve este elmo. É trabalho honesto.',
     reward: { coins: 75, xp: 0.45, gear: { kinds: ['helmet'], rarity: 'uncommon' } },
+  },
+  {
+    id: 'q-iron', title: 'Peso de volta', level: 7, giver: 'bram', requires: ['q-quarry'], where: { map: 'greenfall-01', place: 'pedreira' },
+    objectives: [{ kind: 'use', spot: 'ferro', text: 'Pegar o ferro na pedreira' }, { kind: 'deliver', npc: 'bram', text: 'Levar o ferro até Bram' }],
+    offer: 'Sobrou uma carga do meu ferro na pedreira, já amarrada. Traga. Com ela nas costas você não corre nem passa pelos marcos, e goblin sente cheiro de ferro de longe. Não vou fingir que é passeio.',
+    during: 'Fica perto da fogueira da pedreira. Se cair pelo caminho, eles levam a carga de volta para lá. Então não caia.',
+    done: 'Pesei. Está tudo aqui, e você também. Com isto dá para mexer no que você já usa: traga a peça, o material e as moedas. Peça boa não se troca, se melhora.',
+    reward: { coins: 70, xp: 0.2, gear: { kinds: ['boots'], rarity: 'uncommon' } },
   },
   {
     id: 'q-spring', title: 'Água com inquilino', level: 7, giver: 'ilda', requires: ['q-mill'], where: { map: 'greenfall-01', place: 'nascente' },
@@ -73,6 +103,14 @@ export const QUESTS: Record<string, QuestDef> = Object.fromEntries(([
     reward: { coins: 80, xp: 0.45, potions: 3, gear: { kinds: ['amulet'], rarity: 'uncommon' } },
   },
   {
+    id: 'q-hold', title: 'Uma noite de farinha', level: 8, giver: 'ilda', requires: ['q-spring'], where: { map: 'greenfall-01', place: 'moinho' },
+    objectives: [{ kind: 'hold', spot: 'filtro', waves: [[{ enemy: 'slime', count: 3 }], [{ enemy: 'slime', count: 3 }, { enemy: 'slime-spitter', count: 1 }], [{ enemy: 'slime', count: 4 }, { enemy: 'slime-spitter', count: 2 }]], text: 'Ondas de geleias detidas no moinho' }],
+    offer: 'Não curo a água, mas posso coar o que chega ao moinho. Carvão, areia e um barril. Falta alguém que fique ao lado enquanto assenta. As geleias vão odiar, e vão dizer isso de perto.',
+    during: 'Monte o filtro junto à casa do moinho e não saia de perto. Elas vão nele, não em você. Se quebrar, há barril de sobra: comece de novo.',
+    done: 'Saiu branca. Farinha branca, depois de três semanas. Fiz um pão e não deixei ninguém agradecer. Leve esta veste. Aguenta respingo, e agora eu sei que você precisa.',
+    reward: { coins: 80, xp: 0.2, potions: 4, gear: { kinds: ['chest'], rarity: 'uncommon' } },
+  },
+  {
     id: 'q-casco', title: 'Casco-Rachado', level: 8, giver: 'tobin', receiver: 'bram', requires: ['q-orchard'], where: { map: 'greenfall-01', place: 'casco' },
     objectives: [{ kind: 'kill', target: 'boar-old', count: 1, text: 'Casco-Rachado derrotado' }, { kind: 'read', document: 'd-casco', text: 'Descobrir por que ele tilinta' }],
     offer: 'Tem um javali do tamanho de uma carroça no canto sudeste do vale. Quando anda, tilinta. Bicho não tilinta. Derrube-o e leve a Bram o que ele arrasta.',
@@ -81,6 +119,25 @@ export const QUESTS: Record<string, QuestDef> = Object.fromEntries(([
     done: 'Este elo saiu do meu ferro. Torto, mas saiu. Prenderam um bicho desses para puxar pedra? Mereceram. O couro dá umas calças. Diga a Tobin que ele não exagerou.',
     reward: { coins: 90, xp: 0.4, gear: { kinds: ['pants'], rarity: 'rare' } },
   },
+  /* Duas missões, uma escolha: aceitar uma fecha a outra, e a torre muda conforme a que foi feita. */
+  {
+    id: 'q-arrows', title: 'Cortar as flechas', level: 9, giver: 'tobin', requires: ['q-trail', 'q-quarry'], rival: 'q-food', where: { map: 'greenfall-01', place: 'arvoredo' },
+    eases: { area: 'torre-arco', less: 1, text: 'Um arqueiro a menos na Torre Caída' },
+    objectives: [{ kind: 'use', spot: 'flechas', text: 'Queimar a remessa de flechas' }, { kind: 'kill', target: 'goblin', count: 5, text: 'Goblins da escolta derrotados' }],
+    offer: 'Duas remessas para a torre, na mesma noite. Só dá tempo de uma. Pelo arvoredo vão as flechas, com goblins em volta. Queime, e sobra um arqueiro só lá em cima.',
+    during: 'Arvoredo Partido, perto da barraca. Siga a estrada do norte e vire para leste. Fogo primeiro, conversa depois.',
+    done: 'Vi a fumaça daqui. A comida passou, então eles comem bem e atiram mal. Tome esta arma. Era do meu irmão, e ele atirava pior.',
+    reward: { coins: 90, xp: 0.2, gear: { kinds: 'weapon', rarity: 'rare' } },
+  },
+  {
+    id: 'q-food', title: 'Cortar a comida', level: 9, giver: 'tobin', requires: ['q-trail', 'q-quarry'], rival: 'q-arrows', where: { map: 'greenfall-01', place: 'serra' },
+    eases: { area: 'torre', less: 2, text: 'Dois bandidos a menos na Torre Caída' },
+    objectives: [{ kind: 'use', spot: 'comida', text: 'Espalhar a remessa de comida' }, { kind: 'kill', target: 'wolf', count: 5, text: 'Lobos atraídos pelo cheiro derrotados' }],
+    offer: 'A outra remessa vai pelo pé da serra: carne e pão, com lobo atrás do cheiro. Sem comida, metade do bando desce e não volta. Mas aí as flechas passam. Escolha você.',
+    during: 'Pé da Serra, no alto da estrada do leste. Espalhe tudo e saia de perto. Os lobos não vão esperar você terminar.',
+    done: 'Dois desceram a estrada hoje cedo, de mãos vazias e barriga também. Flecha eles têm de sobra. Leve estas calças. São de couro grosso, e você vai querer couro grosso.',
+    reward: { coins: 90, xp: 0.2, gear: { kinds: ['pants'], rarity: 'rare' } },
+  },
   {
     id: 'q-tower', title: 'A torre sem fumaça', level: 10, giver: 'maeve', requires: ['q-goblins', 'q-quarry'], where: { map: 'greenfall-01', place: 'torre' },
     objectives: [{ kind: 'visit', place: 'torre', text: 'Chegar à Torre Caída' }, { kind: 'kill', target: 'bandit', count: 8, text: 'Bandidos derrotados' }, { kind: 'read', document: 'd-torre', text: 'Achar o livro da guarda' }],
@@ -88,6 +145,15 @@ export const QUESTS: Record<string, QuestDef> = Object.fromEntries(([
     during: 'Fica no canto nordeste do vale, depois da Colina das Lanças. Há arqueiros no fundo das ruínas. Não deixe que eles escolham a distância.',
     done: 'Nuno, o moleiro. Hoje não conto a Ilda. Alguém quer o vale fechado, e as ordens descem do norte. Vá antes da lua nova e procure Rowan, na estrada. Ele ainda responde quando escrevo.',
     reward: { coins: 125, xp: 0.45, potions: 3, gear: { kinds: 'weapon', rarity: 'rare' } },
+  },
+  {
+    id: 'q-grukk', title: 'O dono da ponte', level: 12, giver: 'bram', receiver: 'maeve', requires: ['q-tower'], where: { map: 'greenfall-01', place: 'bosque' }, duel: { area: 'bosque-chefe', level: 12, hp: 1.5 },
+    objectives: [{ kind: 'kill', target: 'goblin-captain', count: 1, text: 'Grukk, o capitão, derrotado' }, { kind: 'visit', place: 'bosque', text: 'Entrar no Bosque da Lenha' }],
+    offer: 'Você vai para o norte, e Grukk sabe. Ficou com o resto da corrente e fechou o Bosque da Lenha. No dia em que você sair, ele passa a ponte. Derrube-o antes, ou não haverá vila para onde voltar.',
+    // Quem fala dela enquanto corre é quem recebe.
+    during: 'Bosque da Lenha, depois da ponte, no fim da estrada que desce. Ele gasta metade da força e então muda: corre de cabeça baixa. Fique com uma árvore às costas e saia da frente.',
+    done: 'Hoje atravessei a ponte sozinha, só para ver se dava. Dava. Bram fez um anel do elo que Grukk usava. O vale está de pé. Agora vá para o norte, e volte para contar.',
+    reward: { coins: 150, xp: 0.3, potions: 4, gear: { kinds: ['ring'], rarity: 'epic', unique: 'elo-de-grukk' } },
   },
   {
     id: 'q-boars', title: 'Lavoura revirada', level: 8, giver: 'tobin', requires: ['q-goblins'], where: { map: 'greenfall-02', place: 'campos' },
@@ -132,7 +198,7 @@ export const QUESTS: Record<string, QuestDef> = Object.fromEntries(([
     reward: { coins: 500, xp: 0.6, gear: { kinds: 'weapon', rarity: 'epic' } },
   },
   {
-    id: 'c-goblins', title: 'Contrato: goblins', level: 6, giver: 'rowan', requires: ['q-goblins'], repeat: true, where: { map: 'greenfall-01', place: 'acampamento' },
+    id: 'c-goblins', title: 'Contrato: goblins', level: 6, giver: 'bram', requires: ['q-goblins'], repeat: true, where: { map: 'greenfall-01', place: 'acampamento' },
     objectives: [{ kind: 'kill', target: 'goblin', count: 12, text: 'Goblins derrotados' }],
     offer: 'Eles sempre voltam. O pagamento também.', during: 'Do outro lado da ponte, como sempre.', done: 'Contei doze. Aqui está.', reward: { coins: 60, xp: 0.2, potions: 1 },
   },

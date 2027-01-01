@@ -2,12 +2,12 @@
 
 Pedidos anotados, fora da ordem das etapas. Marcar quando entrar numa versão.
 
-- [ ] **Efeitos sonoros:** golpes das armas e magias refeitos (ver `09-som.md`). Faltam passos, interface e os avisos dos inimigos.
+- [ ] **Efeitos sonoros:** golpes das armas e magias refeitos (ver `09-som.md`). Os avisos dos inimigos entraram na 0.14.0. Faltam passos e interface.
 - [ ] **Música:** a troca entre ambiente, combate (mini boss) e chefe está pronta, com ambiente e combate no jogo; falta baixar a do chefe (até lá toca a de combate).
 - [x] **Bola de fogo** (0.2.0): chama, rastro, explosão e queimadura.
 - [x] **Animação das habilidades** (0.2.0): 30 habilidades com efeito próprio, círculos de runas no chão, explosões, raios, gelo.
 - [ ] Opção de qualidade gráfica baixa (oferecida, sem resposta).
-- [ ] Objetos do cenário quebráveis (oferecido, sem resposta).
+- [x] **Barris e baús** (0.14.0): ver `04-greenfall.md`.
 - [x] **Arma na tela de seleção** (0.3.0): muda com a classe, com um golpe de demonstração; o arqueiro espera mirando.
 - [x] **Movimentação** (0.3.0): trote ereto, sem agachar nem levantar o joelho até o peito.
 - [ ] **Ladino:** golpes e habilidades próprios entraram na 0.5.0. Falta rever a aparência junto com o usuário.
@@ -25,6 +25,8 @@ Pedidos anotados, fora da ordem das etapas. Marcar quando entrar numa versão.
 - [x] **Arma equipada na mão** (0.12.0): cada modelo, raridade e lendário aparece na mão como é na mochila. Ver `11-equipamentos.md`.
 - [x] **Correr, livro e roupa de mago** (0.13.0): tecla X; a janela da missão fecha ao aceitar; o livro só aparece na luta; chapéus e túnicas. Ver `02-armas.md` e `03-rpg-e-salvamento.md`.
 - [x] **História do primeiro mapa** (0.13.0): missões, papéis e falas do Vale de Greenfall. Ver `12-historia-do-vale.md` e `13-moradores-do-vale.md`. Os outros mapas esperam o primeiro ficar aprovado.
+- [x] **Nove propostas da revisão do vale** (0.14.0): habilidade que não se perde, seta automática, Grukk como fim do vale, avisos por som, dicas ao jogar, baús, quatro formas novas de missão, melhoria no ferreiro e armas mais suas.
+- [ ] **Da mesma revisão, deixadas de fora pelo usuário:** perigo para quem só corre ou atira de longe, especiais que andam pelo mapa, papéis como pista e contar a Ilda sobre Nuno.
 - [ ] **Escudo:** acompanha a espada e é sempre o mesmo; não é um item. Decidir se vira equipamento.
 
 ## Em pausa, por decisão do usuário

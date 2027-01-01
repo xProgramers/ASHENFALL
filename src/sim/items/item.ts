@@ -1,5 +1,6 @@
 import type { ItemKind, RarityId, SlotId, WeaponId } from '../../shared/types';
 import { AFFIX_POOL, AFFIXES, CLOTH, CLOTH_POOL, ELEMENTS, AFFIX_ROLL, ITEM_GROWTH, MAIN, MAIN_ROLL, PITY, RARITY, type AffixId } from '../../data/balance/items';
+import { UPGRADE } from '../../data/balance/upgrade';
 import { ITEM_BASES, type ItemBase } from '../../data/items/bases';
 import { UNIQUES, type UniqueDef } from '../../data/items/uniques';
 import { RARITIES, WEAPON_IDS } from '../../shared/types';
@@ -11,6 +12,8 @@ export interface Item {
   main: number;
   affixes: { id: AffixId; roll: number }[];
   unique?: string;
+  /** Melhorias feitas no ferreiro. */
+  plus?: number;
 }
 
 export const baseOf = (i: Item): ItemBase => {
@@ -28,14 +31,15 @@ export const cappedTo = (i: Item, level: number): Item => (i.level > level ? { .
 export const growth = (level: number): number => ITEM_GROWTH ** (level - 1);
 export const slotsFor = (k: ItemKind): readonly SlotId[] => (k === 'ring' ? ['ring1', 'ring2'] : [k]);
 
+const better = (i: Item): number => 1 + UPGRADE.gain * (i.plus ?? 0);
 export function mainOf(i: Item): { stat: 'power' | 'defense' | 'hp' | 'mana'; value: number } {
   const b = baseOf(i), m = MAIN[b.kind];
-  return { stat: m.stat, value: m.base * (b.cloth ? CLOTH.defense : 1) * growth(i.level) * RARITY[i.rarity].main * i.main };
+  return { stat: m.stat, value: m.base * (b.cloth ? CLOTH.defense : 1) * growth(i.level) * RARITY[i.rarity].main * i.main * better(i) };
 }
 /** A mana que só chapéu e túnica dão, além da defesa. */
 export function clothMana(i: Item): number {
   const b = baseOf(i);
-  return b.cloth && (b.kind === 'helmet' || b.kind === 'chest') ? CLOTH.mana[b.kind] * growth(i.level) * RARITY[i.rarity].main * i.main : 0;
+  return b.cloth && (b.kind === 'helmet' || b.kind === 'chest') ? CLOTH.mana[b.kind] * growth(i.level) * RARITY[i.rarity].main * i.main * better(i) : 0;
 }
 
 export function affixValue(id: AffixId, level: number, roll: number): number {
@@ -44,9 +48,8 @@ export function affixValue(id: AffixId, level: number, roll: number): number {
 }
 
 export function itemName(i: Item): string {
-  const u = uniqueOf(i), first = i.affixes[0];
-  if (u) return u.name;
-  return first ? `${baseOf(i).name} ${AFFIXES[first.id].suffix}` : baseOf(i).name;
+  const u = uniqueOf(i), first = i.affixes[0], plus = i.plus ? ` +${i.plus}` : '';
+  return `${u ? u.name : first ? `${baseOf(i).name} ${AFFIXES[first.id].suffix}` : baseOf(i).name}${plus}`;
 }
 
 /** Moedas ao desmontar. */
@@ -72,7 +75,7 @@ export const isElement = (id: AffixId): boolean => (ELEMENTS as readonly string[
 
 /** Entre os lendários da peça que já podem cair neste nível, um qualquer. */
 function pickUnique(rng: Rng, kind: ItemKind, level: number): UniqueDef | undefined {
-  const all = Object.values(UNIQUES).filter((u) => u.kind === kind && (u.from ?? 1) <= level);
+  const all = Object.values(UNIQUES).filter((u) => u.kind === kind && !u.prize && (u.from ?? 1) <= level);
   return all.length > 1 ? all[Math.floor(rng.next() * all.length)] : all[0];
 }
 

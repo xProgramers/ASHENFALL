@@ -84,6 +84,6 @@ test('o destino aparece na plaquinha, diz por qual mapa ir e some ao chegar', as
   await expect(page.locator('.arsenal .acesa')).toHaveCount(1);
   await expect(page.locator('.arsenal .guardada')).toHaveCount(2);
   await page.evaluate(() => { const w = (window.__game.scene.getScene('game') as GameScene).sim; w.player.pos.x += 600; w.player.prev = { ...w.player.pos }; });
-  await expect(page.getByRole('status')).toHaveText('Você chegou: Cogumelos raros');
+  await expect(page.locator('.dica.aviso')).toHaveText('Você chegou: Cogumelos raros');
   await expect(plate).not.toContainText('Cogumelos raros');
 });

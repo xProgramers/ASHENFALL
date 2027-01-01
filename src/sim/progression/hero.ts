@@ -37,6 +37,8 @@ export interface HeroState {
   documents: string[];
   /** Lugares já visitados, como "mapa/lugar". */
   places: string[];
+  /** Baús já abertos, como "mapa/baú". */
+  opened: string[];
   /** Hora do relógio em que cada chefe ou elite volta, por "mapa/área". */
   returns: Record<string, number>;
   shop: ShopState | null;
@@ -121,6 +123,6 @@ export function newHero(weapon: WeaponId, classId?: ClassId): HeroState {
       gear: { ...byWeapon((w, i) => worn(i + 1, `${w}-1`)), ...Object.fromEntries(dress.map(([slot, base], i) => [slot, worn(WEAPON_IDS.length + i + 1, base)])) },
       bag: [], stacks: { ...STARTING_POTIONS }, coins: 0, nextUid: WEAPON_IDS.length + dress.length + 1, drought: 0,
     },
-    clock: 0, quests: { active: {}, done: [] }, documents: [], places: [], returns: {}, shop: null, markers: [], guide: null,
+    clock: 0, quests: { active: {}, done: [] }, documents: [], places: [], opened: [], returns: {}, shop: null, markers: [], guide: null,
   };
 }

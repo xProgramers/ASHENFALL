@@ -1,3 +1,4 @@
+import { goal } from '../../src/sim/quests/QuestLog';
 import { describe, expect, it } from 'vitest';
 import { createGameData } from '../../src/data';
 import type { EnemyAttack } from '../../src/data/schema';
@@ -189,12 +190,12 @@ describe('missões', () => {
   });
 
   it('a corrente principal inteira é possível, do começo ao chefe', () => {
-    const r = new Rig(), w = r.world, q = w.quests, main = Object.values(QUESTS).filter((x) => !x.repeat);
+    const r = new Rig(), w = r.world, q = w.quests, main = Object.values(QUESTS).filter((x) => !x.repeat && x.id !== 'q-food');
     for (let round = 0; round < 20 && q.done.size < main.length; round++) for (const x of main) {
       if (!q.accept(x.id)) continue;
-      for (const o of x.objectives) if (o.kind === 'kill') q.onKill({ id: o.target, family: o.target }); else if (o.kind === 'read') w.read(o.document); else if (o.kind === 'visit') q.onVisit(o.place); else q.onTalk(o.npc);
+      for (const o of x.objectives) if (o.kind === 'kill') q.onKill({ id: o.target, family: o.target }); else if (o.kind === 'read') w.read(o.document); else if (o.kind === 'visit') q.onVisit(o.place); else if (o.kind === 'use') q.onUse(o.spot); else if (o.kind === 'deliver') q.onDeliver(o.npc); else if (o.kind === 'talk') q.onTalk(o.npc);
       const n = q.active.get(x.id);
-      x.objectives.forEach((o, i) => { if (n && o.kind === 'kill') n[i] = o.count; });
+      x.objectives.forEach((o, i) => { if (n) n[i] = goal(o); });
       expect(w.finishQuest(x.id), x.id).not.toBeNull();
     }
     expect([...q.done].sort()).toEqual(main.map((x) => x.id).sort());

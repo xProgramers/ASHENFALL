@@ -13,7 +13,7 @@ import type { World } from '../sim/world/World';
 
 const n1 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }), n0 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
 const pct = (v: number) => `${n1.format(v * 100)}%`;
-const MAIN_NAME = { power: 'de poder', defense: 'de defesa', hp: 'de vida', mana: 'de mana' } as const;
+export const MAIN_NAME = { power: 'de poder', defense: 'de defesa', hp: 'de vida', mana: 'de mana' } as const;
 
 /** Linhas da ficha, na ordem em que aparecem. */
 const STATS: { label: string; get: (s: HeroStats) => number; show: (v: number) => string; step: number; /** Só aparece na ficha quando não é zero. */ rare?: boolean }[] = [

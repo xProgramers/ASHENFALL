@@ -143,7 +143,7 @@ export class PlayerController {
       return;
     }
     const moving = move.x !== 0 || move.y !== 0;
-    const sprint = p.sprinting = cmd.sprint && moving && this.sprintRestMs <= 0;
+    const sprint = p.sprinting = cmd.sprint && moving && this.sprintRestMs <= 0 && !this.w.errands.carrying;
     this.accelerate(move, d.runSpeed * (1 + this.w.speedBonus) * (sprint ? d.sprint.scale : 1));
     p.running = moving;
     setState(p, moving ? 'moving' : 'idle');

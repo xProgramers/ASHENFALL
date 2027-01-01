@@ -1,4 +1,4 @@
-import type { ClipId, Vec2, WeaponId } from '../shared/types';
+import type { ClipId, RarityId, Vec2, WeaponId } from '../shared/types';
 import type { ActionDef } from '../data/schema';
 import type { PotionId } from '../data/items/bases';
 import type { Item } from './items/item';
@@ -146,4 +146,8 @@ export type SimEvent =
   | { type: 'place'; id: string; name: string; first: boolean }
   | { type: 'portal'; to: string; door: string }
   | { type: 'quest'; id: string; change: 'accepted' | 'progress' | 'ready' | 'done' }
+  | { type: 'chest'; id: string; rarity: RarityId; pos: Vec2 }
+  | { type: 'barrel'; id: string; pos: Vec2 }
+  /** Missões de outra forma. `hold`: começou a defesa; `held` e `lost`: como ela acabou; `dropped`: a carga ficou para trás. */
+  | { type: 'errand'; kind: 'use' | 'step' | 'hold' | 'wave' | 'held' | 'lost' | 'ambush' | 'dropped'; spot: string; pos: Vec2; n?: number; of?: number }
   | { type: 'respawn'; actorId: number };

@@ -1,5 +1,5 @@
-import { memo, useEffect, useRef, useState } from 'react';
-import type { HudState, PotionSlot, SkillSlot, UiStore } from '../store';
+import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
+import type { HudState, LessonId, PotionSlot, SkillSlot, UiStore } from '../store';
 import { useUi } from '../store';
 import { Icon, Piece, Mini } from '../pecas';
 import { Minimap, PlacePlate } from './Minimap';
@@ -28,6 +28,7 @@ export function Hud() {
           </aside>
           <Notice />
           <Focus />
+          <LessonHint />
           <div className="canto">
             <Effects />
             <div className="avulsos"><Purse /><FreePoints /></div>
@@ -38,7 +39,7 @@ export function Hud() {
       )}
       <div className="alto">
         {devPanel && <Fps />}
-        {ready && <ControlsHint />}
+        
       </div>
     </div>
   );
@@ -261,16 +262,17 @@ function MapName() {
   return name && seen !== name ? <p className="chegada">{name}</p> : null;
 }
 
-/** Vida do chefe no alto da tela, com um traço onde cada fase começa. Elite usa a mesma barra, sem traços. */
+/** Vida do chefe no alto da tela, com um traço onde cada fase começa. Elite e defesas usam a mesma barra. */
 function Boss() {
   const name = useUi(hud((h) => h.boss?.name ?? '', ''));
   const level = useUi(hud((h) => h.boss?.level ?? 0, 0));
+  const note = useUi(hud((h) => h.boss?.note ?? '', ''));
   const share = useUi(hud((h) => (h.boss ? Math.round(ratio(h.boss.hp, h.boss.maxHp) * 500) / 500 : 0), 0));
   const marks = useUi(hud((h) => h.boss?.marks.join(' ') ?? '', ''));
   if (!name) return null;
   return (
     <div className="chefe" role="meter" aria-label={name} aria-valuenow={Math.round(share * 100)} aria-valuemin={0} aria-valuemax={100}>
-      <h2>{name} <small>nível {level}</small></h2>
+      <h2>{name} <small>{note || `nível ${level}`}</small></h2>
       <div className="chefe-barra vida" style={{ '--v': share }}><i className="rastro" /><i className="cheia" />{marks && marks.split(' ').map((m) => <u key={m} style={{ left: `${Number(m) * 100}%` }} />)}</div>
     </div>
   );
@@ -298,10 +300,6 @@ function Focus() {
   return text ? <p className="dica sobre"><Key>G</Key> {text}</p> : null;
 }
 
-const HINT_MS = 16000;
-/** Personagem que já viu a lista de controles: não repete a cada mapa. */
-let hintSeenBy: string | null = null;
-
 const NOTICE_MS = 5000;
 
 /** Aviso do jogo: some sozinho e recomeça a contagem a cada novo. */
@@ -317,36 +315,18 @@ function Notice() {
   return <div key={notice.id} className="dica aviso" role="status"><h2>{notice.title}</h2>{notice.text && <p>{notice.text}</p>}</div>;
 }
 
-function ControlsHint() {
-  const hero = useUi((s) => s.session?.id ?? '');
-  const [visible, setVisible] = useState(hintSeenBy !== hero);
-  const paused = useUi((s) => s.paused);
-  const q = useUi((s) => s.hud?.skills.find((k) => k.key === 'Q' && k.id !== null)?.name);
-  const e = useUi((s) => s.hud?.skills.find((k) => k.key === 'E' && k.id !== null)?.name);
-  useEffect(() => {
-    if (paused || !visible) return;
-    const timer = setTimeout(() => { hintSeenBy = hero; setVisible(false); }, HINT_MS);
-    return () => clearTimeout(timer);
-  }, [paused, visible, hero]);
-  if (!visible) return null;
-  return (
-    <dl className="dica controles">
-      <div><dt>{moveKeys}</dt><dd>Andar</dd></div>
-      <div><dt><Mouse button="left" /></dt><dd>Atacar</dd></div>
-      <div><dt><Mouse button="right" /><i>ou</i><Key>Espaço</Key></dt><dd>Bloquear</dd></div>
-      <div><dt><Key>Shift</Key></dt><dd>Esquivar</dd></div>
-      <div><dt><Key>X</Key></dt><dd>Correr</dd></div>
-      <div><dt><Key>Tab</Key></dt><dd>Trocar alvo</dd></div>
-      <div><dt><Key>1</Key><Key>2</Key><Key>3</Key></dt><dd>Trocar de arma</dd></div>
-      <div><dt><Key>4</Key><Key>5</Key></dt><dd>Beber poção</dd></div>
-      <div><dt><Key>I</Key><Key>C</Key><Key>K</Key></dt><dd>Mochila, atributos, habilidades</dd></div>
-      <div><dt><Key>G</Key></dt><dd>Falar, ler</dd></div>
-      <div><dt><Key>J</Key><Key>M</Key></dt><dd>Missões, mapa</dd></div>
-      <div><dt><Key>+</Key><Key>−</Key></dt><dd>Aproximar o minimapa</dd></div>
-      {q && <div><dt><Key>Q</Key></dt><dd>{q}</dd></div>}
-      {e && <div><dt><Key>E</Key></dt><dd>{e}</dd></div>}
-    </dl>
-  );
+/** Uma dica de cada vez, até a pessoa fazer o que ela diz. A lista completa das teclas fica na pausa. */
+const LESSON: Record<LessonId, { title: string; keys: ReactNode; text: string }> = {
+  move: { title: 'Andar', keys: moveKeys, text: 'Maeve espera por você na praça.' },
+  attack: { title: 'Atacar', keys: <Mouse button="left" />, text: 'Segure para continuar batendo. O cursor escolhe a direção.' },
+  dodge: { title: 'Esquivar', keys: <Key>Shift</Key>, text: 'O inimigo se prepara antes de bater. Saia nessa hora.' },
+  potion: { title: 'Beber poção de vida', keys: <Key>4</Key>, text: 'Ela age aos poucos. Não espere o fim da vida.' },
+};
+function LessonHint() {
+  const id = useUi(hud((h) => h.lesson, null));
+  if (!id) return null;
+  const l = LESSON[id];
+  return <div key={id} className="dica licao" role="status"><p className="teclas">{l.keys}</p><h2>{l.title}</h2><p>{l.text}</p><small><Key>H</Key> Dispensar as dicas</small></div>;
 }
 
 function Fps() {

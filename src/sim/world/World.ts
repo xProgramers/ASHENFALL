@@ -1,6 +1,6 @@
 import { SPELL_WEAPONS, WEAPON_IDS } from '../../shared/types';
 import { Compass } from './Compass';
-import type { AttributeId, DocumentSpot, MapDef, NpcSpot, Place, SlotId, SpawnArea, Vec2, WeaponId } from '../../shared/types';
+import type { AttributeId, DocumentSpot, MapDef, Obstacle, NpcSpot, Place, SlotId, SpawnArea, Vec2, WeaponId, ItemKind } from '../../shared/types';
 import type { GameData } from '../../data';
 import type { ActionDef, EffectDef, EnemyDef, PlayerDef } from '../../data/schema';
 import { Rng } from '../../shared/rng';
@@ -19,8 +19,12 @@ import { scaleEnemy } from '../progression/scaling';
 import { Inventory } from '../items/Inventory';
 import { rollLoot } from '../items/loot';
 import { isStale, priceOf, rollStock, type ShopState } from '../items/shop';
-import { rollItem, type Item } from '../items/item';
+import { kindOf, rollItem, type Item } from '../items/item';
 import { QuestLog } from '../quests/QuestLog';
+import { Errands } from '../quests/Errands';
+import { BARRELS, CHESTS, type BarrelDef, type ChestDef, type SpotDef } from '../../data/world/finds';
+import { BARREL, CHEST } from '../../data/balance/finds';
+import { materialOf, UPGRADE } from '../../data/balance/upgrade';
 import { DOCUMENTS } from '../../data/world/documents';
 import { QUESTS, type QuestDef } from '../../data/world/quests';
 import { MAX_LEVEL } from '../../data/balance/progression';
@@ -33,6 +37,8 @@ export const STEP_MS = 1000 / 60;
 const CORPSE_MS = 2600;
 /** Distância mínima do jogador para um inimigo surgir quando o mapa abre. */
 const SPAWN_CLEARANCE = 600;
+/** Quem chega por uma missão pode aparecer mais perto: fora da tela na vertical, na beira dela nos lados. */
+const RAID_CLEARANCE = 400;
 /** Quem foi vencido só volta com o jogador a mais que isto da beira da área: a tela alcança 1142 no canto. */
 const RETURN_CLEARANCE = 1250;
 /** Folga visual entre corpos: os sprites são mais largos que o raio de colisão. */
@@ -57,7 +63,7 @@ const TRAP_TRIGGER = 0.55;
 /** Distância para falar com alguém ou ler algo, e espaço que cada morador ocupa. */
 /** Além disto (bem fora da tela) ninguém age: um mapa grande custa o mesmo que um pequeno. Quem persegue continua acordado. */
 const WAKE_RANGE = 2400;
-const TALK_RANGE = 92, NPC_RADIUS = 18;
+const TALK_RANGE = 92, NPC_RADIUS = 18, CHEST_RADIUS = 18, BARREL_RADIUS = 15;
 /** O que demora pelo menos isto para voltar (elites, chefes, guardas) é lembrado entre um mapa e outro. */
 const REMEMBER_MS = 200000;
 /** O que cai espera um instante no chão, depois vem até o jogador que chega perto. */
@@ -110,6 +116,10 @@ export class World {
   /** Áreas em que alguém já foi vencido: dali em diante, ninguém volta à vista do jogador. */
   private readonly thinned = new Set<string>();
   readonly quests: QuestLog;
+  readonly errands: Errands;
+  readonly opened: Set<string>;
+  /** Barris ainda inteiros neste mapa, com o corpo de cada um. */
+  readonly barrels = new Map<BarrelDef, Obstacle>();
   readonly documents: Set<string>;
   readonly places: Set<string>;
   readonly compass: Compass;
@@ -119,15 +129,19 @@ export class World {
 
   constructor(o: WorldOptions) {
     // Morador ocupa lugar: ninguém passa por dentro.
-    this.map = { ...o.map, obstacles: [...o.map.obstacles, ...o.map.npcs.map((n) => ({ kind: 'circle' as const, x: n.x, y: n.y, r: NPC_RADIUS, blocksProjectiles: false }))] };
+    const solid = (p: Vec2, r: number, hard: boolean): Obstacle => ({ kind: 'circle', x: p.x, y: p.y, r, blocksProjectiles: hard, blocksSight: false }), clock = o.hero?.clock ?? 0;
+    for (const b of BARRELS) if (b.map === o.map.id && (o.hero?.returns[`${b.map}/${b.id}`] ?? 0) <= clock) this.barrels.set(b, solid(b, BARREL_RADIUS, true));
+    this.map = { ...o.map, spawnAreas: o.map.spawnAreas.map((a) => ({ ...a })), obstacles: [...o.map.obstacles, ...o.map.npcs.map((n) => solid(n, NPC_RADIUS, false)), ...CHESTS.filter((c) => c.map === o.map.id).map((c) => solid(c, CHEST_RADIUS, false)), ...this.barrels.values()] };
     this.data = o.data;
     this.rng = new Rng(o.seed);
     this.collision = new CollisionWorld(this.map);
     this.nav = new Navigator(this.map, this.collision);
     const h = this.hero = structuredClone(o.hero ?? newHero(o.weapon ?? 'sword'));
     this.inventory = new Inventory(h.inventory, BAG_SIZE + (hasPerk(h.ascension, 'satchel') ? EXTRA_BAG : 0));
-    this.documents = new Set(h.documents); this.places = new Set(h.places); this.shopState = h.shop; this.compass = new Compass(h);
+    this.documents = new Set(h.documents); this.places = new Set(h.places); this.opened = new Set(h.opened); this.shopState = h.shop; this.compass = new Compass(h);
     this.quests = new QuestLog(h.quests, (e) => this.emit(e), (k) => (k.kind === 'read' ? this.documents.has(k.document) : k.kind === 'visit' && [...this.places].some((v) => v.endsWith(`/${k.place}`))));
+    this.errands = new Errands(this);
+    for (const id of this.quests.done) this.ease(id);
     this.arsenal = new Arsenal(o.data, h, (e) => this.emit(e));
     this.player = this.createPlayer(h.level);
     this.refreshStats();
@@ -137,7 +151,7 @@ export class World {
     this.mana = Math.min(this.maxMana, h.mana ?? this.maxMana);
     this.xp = h.xp; this.kills = h.kills;
     this.controller = new PlayerController(this);
-    this.spawnTimers = new Map(o.map.spawnAreas.map((a) => [a.id, Array.from({ length: a.maxAlive }, () => Math.max(0, (h.returns[`${o.map.id}/${a.id}`] ?? 0) - h.clock))]));
+    this.spawnTimers = new Map(this.map.spawnAreas.map((a) => [a.id, Array.from({ length: a.maxAlive }, () => Math.max(0, (h.returns[`${o.map.id}/${a.id}`] ?? 0) - h.clock))]));
     this.updateSpawns();
   }
 
@@ -192,7 +206,7 @@ export class World {
     return structuredClone({
       ...this.hero, level: p.level, xp: this.xp, kills: this.kills,
       hp: dead ? null : p.hp, mana: dead ? null : this.mana, map: this.map.id, pos: dead ? null : p.pos, door: null,
-      quests: this.quests.snapshot(), documents: [...this.documents], places: [...this.places], shop: this.shopState, markers: this.compass.markers, guide: this.compass.guide,
+      quests: this.quests.snapshot(), documents: [...this.documents], places: [...this.places], opened: [...this.opened], shop: this.shopState, markers: this.compass.markers, guide: this.compass.guide,
       weapon: this.arsenal.current, quick: this.arsenal.quick, proficiency: this.arsenal.proficiency, loadouts: this.arsenal.loadouts, inventory: this.inventory.snapshot(),
     });
   }
@@ -236,10 +250,11 @@ export class World {
   /* ---------- Moradores, papéis, missões e loja ---------- */
 
   /** O que está ao alcance da mão, do mais perto para o mais longe. */
-  get nearby(): { kind: 'npc'; spot: NpcSpot } | { kind: 'document'; spot: DocumentSpot } | { kind: 'stone'; spot: Place } | null {
+  get nearby(): { kind: 'npc'; spot: NpcSpot } | { kind: 'document'; spot: DocumentSpot } | { kind: 'stone'; spot: Place } | { kind: 'chest'; spot: ChestDef } | { kind: 'spot'; spot: SpotDef } | null {
     const p = this.player;
     if (p.state === 'dead') return null;
-    const all = [...this.map.npcs.map((spot) => ({ kind: 'npc' as const, spot })), ...this.map.documents.filter((d) => !this.documents.has(d.id)).map((spot) => ({ kind: 'document' as const, spot })), ...this.map.places.filter((l) => l.stone).map((spot) => ({ kind: 'stone' as const, spot }))];
+    const all = [...this.map.npcs.map((spot) => ({ kind: 'npc' as const, spot })), ...this.map.documents.filter((d) => !this.documents.has(d.id)).map((spot) => ({ kind: 'document' as const, spot })), ...this.map.places.filter((l) => l.stone).map((spot) => ({ kind: 'stone' as const, spot })),
+      ...CHESTS.filter((c) => c.map === this.map.id && !this.opened.has(`${c.map}/${c.id}`)).map((spot) => ({ kind: 'chest' as const, spot })), ...this.errands.usable().map((spot) => ({ kind: 'spot' as const, spot }))];
     const near = all.map((o) => ({ o, d: dist(p.pos, o.spot) })).filter((x) => x.d <= TALK_RANGE).sort((a, b) => a.d - b.d)[0];
     return near?.o ?? null;
   }
@@ -248,6 +263,87 @@ export class World {
     if (!DOCUMENTS[id] || this.documents.has(id)) return false;
     this.documents.add(id);
     this.quests.onRead(id);
+    return true;
+  }
+
+  openChest(id: string): boolean {
+    const c = CHESTS.find((x) => x.map === this.map.id && x.id === id), key = `${this.map.id}/${id}`, inv = this.inventory;
+    if (!c || this.opened.has(key)) return false;
+    this.opened.add(key);
+    const level = Math.max(c.level, Math.min(c.level + CHEST.span, this.player.level)), at = { x: c.x, y: c.y + 30 };
+    const kinds: ItemKind[] = [...this.arsenal.quick, 'helmet', 'chest', 'gloves', 'pants', 'boots', 'ring', 'amulet'], kind = kinds[Math.floor(this.rng.next() * kinds.length)] ?? 'ring';
+    this.dropAt(at, { kind: 'coins', amount: Math.round((CHEST.coins.base + CHEST.coins.perLevel * level) * this.rng.range(0.8, 1.2)) });
+    this.dropAt(at, { kind: 'stack', id: 'potion-health', amount: CHEST.potions });
+    this.dropAt(at, { kind: 'item', item: rollItem(this.rng, inv.newUid(), kind, level, c.rarity, this.clothShare) });
+    this.emit({ type: 'chest', id, rarity: c.rarity, pos: { x: c.x, y: c.y } });
+    return true;
+  }
+
+  /** Quebra os barris que `hit` alcança. */
+  private smash(hit: (b: BarrelDef) => boolean): void {
+    for (const [b, body] of this.barrels) {
+      if (!hit(b)) continue;
+      this.barrels.delete(b);
+      this.collision.remove(body);
+      this.hero.returns[`${this.map.id}/${b.id}`] = Math.round(this.hero.clock + BARREL.everyMs);
+      if (this.rng.next() < BARREL.coins.chance) this.dropAt(b, { kind: 'coins', amount: Math.round(this.rng.range(BARREL.coins.min, BARREL.coins.max)) });
+      if (this.rng.next() < BARREL.potion) this.dropAt(b, { kind: 'stack', id: 'potion-health', amount: 1 });
+      this.emit({ type: 'barrel', id: b.id, pos: { x: b.x, y: b.y } });
+    }
+  }
+
+  acceptQuest(id: string): boolean {
+    if (!this.quests.accept(id)) return false;
+    const d = QUESTS[id]?.duel;
+    if (d) { delete this.hero.returns[`${QUESTS[id]?.where.map}/${d.area}`]; this.renew(d.area); }
+    return true;
+  }
+  /** Uma missão concluída pode deixar uma área mais vazia. */
+  private ease(id: string): void {
+    const q = QUESTS[id], area = q?.eases && q.where.map === this.map.id && this.map.spawnAreas.find((a) => a.id === q.eases?.area);
+    if (area && q.eases) { area.maxAlive = Math.max(1, area.maxAlive - q.eases.less); if (this.spawnTimers) this.renew(area.id); }
+  }
+  /** Recomeça uma área: quem está nela sai de cena e os novos já podem vir. */
+  private renew(id: string): void {
+    const area = this.map.spawnAreas.find((a) => a.id === id);
+    if (!area) return;
+    for (const e of [...this.enemies.values()]) if (e.area === area) this.banish(e.actor.id);
+    this.spawnTimers.set(id, Array.from({ length: area.maxAlive }, () => 0));
+  }
+  banish(id: number): void {
+    const e = this.enemies.get(id);
+    if (!e || e.actor.state === 'dead') return;
+    this.dismiss(id);
+    this.enemies.delete(id);
+    this.awake = this.awake.filter((x) => x !== e);
+    this.emit({ type: 'despawn', actorId: id });
+  }
+  /** Inimigo que chega de longe, por missão: a uma distância entre as duas de `near`, num lugar de onde haja caminho até lá. */
+  raider(enemy: string, level: number, near: Vec2, [min, max]: readonly [number, number]): EnemyBrain | null {
+    const def = scaleEnemy(this.enemyDef(enemy), level, this.data.player);
+    for (let i = 0; i < 24; i++) {
+      const a = this.rng.range(0, Math.PI * 2), r = this.rng.range(min, max), at = { x: near.x + Math.cos(a) * r, y: near.y + Math.sin(a) * r };
+      if (this.collision.overlaps(at, def.radius) || dist(at, this.player.pos) < RAID_CLEARANCE || !this.nav.next(at, near, def.radius)) continue;
+      return this.spawnEnemy(def, at, { id: '', enemyId: enemy, x: near.x, y: near.y, radius: 80, maxAlive: 0, respawnMs: 0 });
+    }
+    return null;
+  }
+
+  /** O que custa a próxima melhoria desta peça; nulo se ela já chegou ao fim. Dos materiais que servem, vale o que há de sobra. */
+  upgradeCost(item: Item): { coins: number; material: string; amount: number; have: number } | null {
+    const n = item.plus ?? 0, step = UPGRADE.coins.steps[n], amount = UPGRADE.material[n];
+    if (step === undefined || amount === undefined) return null;
+    const have = (id: string) => this.inventory.stacks[id] ?? 0, material = [...materialOf(kindOf(item))].sort((a, b) => have(b) - have(a))[0] ?? 'leather';
+    return { coins: Math.round((UPGRADE.coins.base + UPGRADE.coins.perLevel * item.level) * step), material, amount, have: have(material) };
+  }
+  /** Melhora uma peça vestida. */
+  upgradeItem(uid: number): boolean {
+    const inv = this.inventory, item = Object.values(inv.gear).find((i) => i?.uid === uid), cost = item && this.upgradeCost(item);
+    if (!item || !cost || inv.coins < cost.coins || cost.have < cost.amount) return false;
+    inv.coins -= cost.coins;
+    for (let i = 0; i < cost.amount; i++) inv.takeStack(cost.material);
+    item.plus = (item.plus ?? 0) + 1;
+    this.refreshStats();
     return true;
   }
 
@@ -262,9 +358,10 @@ export class World {
     if (r.gear) {
       // Arma de recompensa é sempre da família que está na mão.
       const kinds = r.gear.kinds === 'weapon' ? [this.arsenal.current] : r.gear.kinds, kind = kinds[Math.floor(this.rng.next() * kinds.length)] ?? 'ring';
-      item = rollItem(this.rng, inv.newUid(), kind, Math.max(quest.level, 1), r.gear.rarity, this.clothShare);
+      item = { ...rollItem(this.rng, inv.newUid(), kind, Math.max(quest.level, 1), r.gear.rarity, this.clothShare), ...(r.gear.unique ? { unique: r.gear.unique } : {}) };
       inv.add(item);
     }
+    this.ease(quest.id);
     this.gainXp(Math.round(xpToNext(quest.level) * r.xp));
     return { quest, item };
   }
@@ -393,6 +490,7 @@ export class World {
     this.updateDrops();
     this.updateSpawns();
     this.explore();
+    this.errands.step();
   }
 
   /** Acorda quem está perto ou já se envolveu; os outros esperam parados. */
@@ -419,7 +517,7 @@ export class World {
   /** Viaja até outro marco deste mapa. Só de pé, junto de um marco, e para um já descoberto. */
   warp(id: string): boolean {
     const to = this.map.places.find((l) => l.stone && l.id === id), p = this.player;
-    if (!to || this.nearby?.kind !== 'stone' || !this.places.has(`${this.map.id}/${id}`)) return false;
+    if (!to || this.errands.carrying || this.nearby?.kind !== 'stone' || !this.places.has(`${this.map.id}/${id}`)) return false;
     const from = { ...p.pos };
     p.pos = { x: to.x, y: to.y }; p.prev = { ...p.pos }; p.knock = { x: 0, y: 0 };
     for (const e of this.enemies.values()) e.forget();
@@ -585,6 +683,8 @@ export class World {
   private strikeProps(a: Actor, def: ActionDef, angle: number): void {
     const e = def.effect;
     if (!isMelee(e)) return;
+    const reach = e.kind === 'arc' ? e.range : e.length, half = e.kind === 'arc' ? (e.angleDeg * Math.PI) / 360 : 0.35;
+    this.smash((b) => dist(a.pos, b) <= reach + BARREL_RADIUS && Math.abs(angleDiff(angle, angleTo(a.pos, b))) <= half + 0.2);
     const at = e.kind === 'arc' ? this.collision.struck(a.pos, angle, e.range, (e.angleDeg * Math.PI) / 360) : this.collision.struck(a.pos, angle, e.length, 0.25);
     if (at) this.emit({ type: 'propHit', pos: at, angle: angleTo(a.pos, at) });
   }
@@ -665,7 +765,7 @@ export class World {
     const guarded = !!foe && !e.stunMs && foe.guards(source.pos), poise = foe?.def.poise ?? 1;
     const spell = weapon !== null && SPELL_WEAPONS.includes(weapon), soft = foe ? (1 - (spell ? foe.def.resist.magic : foe.def.resist.physical)) * (guarded ? 1 - (foe.def.guard?.reduction ?? 0) : 1) * (1 + (t.exposed?.damage ?? 0)) : 1 - this.boost('guard');
     blocked ||= guarded;
-    const thick = targetIsPlayer && this.has('thickSkin') && t.hp > t.maxHp * UNIQUE.thickSkin.above ? 1 - UNIQUE.thickSkin.reduction : 1;
+    const thick = targetIsPlayer && this.has('thickSkin') && t.hp > t.maxHp * UNIQUE.thickSkin.above ? 1 - UNIQUE.thickSkin.reduction : targetIsPlayer && this.has('lastLink') && t.hp < t.maxHp * UNIQUE.lastLink.below ? 1 - UNIQUE.lastLink.reduction : 1;
     const amount = blocked || thick < 1 || soft !== 1 ? Math.max(1, Math.round(raw * (blocked && targetIsPlayer ? 1 - guard.reduction : 1) * thick * soft)) : raw;
     const soaked = targetIsPlayer && this.shield ? Math.min(this.shield.left, amount) : 0, absorbed = soaked === amount;
     if (this.shield && soaked > 0 && (this.shield.left -= soaked) <= 0) this.dropShield();
@@ -1070,6 +1170,7 @@ export class World {
   private endProjectile(p: Projectile, reason: 'hit' | 'wall' | 'range' | 'cleared'): void {
     this.projectiles.delete(p.id);
     const e = p.def.effect;
+    if (reason === 'wall' && p.ownerId === this.player.id) this.smash((b) => dist(p.pos, b) <= BARREL_RADIUS + p.radius + 8);
     if (e.kind === 'projectile' && e.blast && reason !== 'cleared') {
       this.emit({ type: 'blast', visual: p.visual, pos: { ...p.pos }, radius: e.blast });
       const owner = this.ownerOf(p.ownerId);
@@ -1083,6 +1184,7 @@ export class World {
   /** Atinge todos no círculo. `sure`: quem já foi tocado em cheio não depende de linha de visão. */
   private strikeCircle(owner: Actor, at: Vec2, radius: number, def: ActionDef, sure?: Set<number>, once?: Set<number>): void {
     const far = def.effect.kind === 'area' ? groundDist : dist;
+    if (owner === this.player) this.smash((b) => far(at, b) <= radius + BARREL_RADIUS);
     for (const t of this.targetsOf(owner)) {
       if (once?.has(t.id)) continue;
       if (far(at, t.pos) > radius + t.radius && !sure?.has(t.id)) continue;
@@ -1193,10 +1295,19 @@ export class World {
         timers[i] = (timers[i] ?? 0) - STEP_MS;
         if ((timers[i] ?? 0) > 0) continue;
         const pos = inSight ? null : this.findSpawnPoint(area.x, area.y, area.radius, area.enemyId);
-        if (pos) { timers.splice(i, 1); this.spawnEnemy(this.maybeEcho(scaleEnemy(this.enemyDef(area.enemyId), this.levelIn(area), this.data.player)), pos, area); }
+        if (pos) { timers.splice(i, 1); this.spawnEnemy(this.born(area), pos, area); }
         else timers[i] = 500; // Jogador perto demais ou sem espaço: tenta de novo em meio segundo.
       }
     }
+  }
+
+  private born(area: SpawnArea): EnemyDef {
+    const base = this.enemyDef(area.enemyId);
+    for (const id of this.quests.active.keys()) {
+      const q = QUESTS[id], d = q?.duel;
+      if (d?.area === area.id && q?.where.map === this.map.id) { const e = scaleEnemy(base, d.level, this.data.player); return { ...e, hp: Math.round(e.hp * d.hp) }; }
+    }
+    return this.maybeEcho(scaleEnemy(base, this.levelIn(area), this.data.player));
   }
 
   /** Acompanha o jogador, mas só dentro da faixa da área: lugar perigoso continua perigoso, lugar fácil fica para trás. */

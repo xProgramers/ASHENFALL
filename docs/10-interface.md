@@ -111,6 +111,14 @@ A trilha clara na vida mostra o que acabou de ser perdido. Abaixo de 25% de vida
 
 **Abates.** Saem do HUD e vão para a ficha, em Atributos. O número não ajuda durante a luta.
 
+### Dicas
+
+Uma de cada vez, embaixo, entre as poções e as habilidades, só quando serve: andar, atacar (com inimigo à vista), esquivar (com um golpe sendo preparado) e poção (abaixo de metade da vida). Some quando a pessoa faz o que ela diz e não volta. Vale só para o primeiro personagem; **H** dispensa todas, e Configurações as liga de novo.
+
+### Seta
+
+Ao aceitar uma missão, a seta já aponta para ela e, com tudo feito, para quem recebe. Um ponto marcado pelo jogador no mapa nunca é trocado. Nas pegadas ela some depois da primeira. Desliga em Configurações.
+
 ### Minimapa
 
 - Redondo, no alto à direita, com uma linha marrom grossa em volta e sem moldura: 128 pontos de diâmetro, ou 98 em janela com menos de 900 px de altura. Norte sempre para cima.
@@ -242,6 +250,8 @@ Uma placa pendurada por correntes, a 24% do alto. Desce em 180 ms; com movimento
 **Missões.** `.painel` com a lista à esquerda em `.recuo` (20rem, `.linha`) e a missão à direita sobre as tábuas. Objetivos com visto ou contagem, recompensas em `.casa`. `Seguir no mapa` usa o destino do mapa, se a missão tiver um local conhecido.
 
 **Conversa e loja.** `.painel` baixo, na parte de baixo da tela, para a pessoa continuar visível: nome em título, fala em texto corrido e respostas em `.linha`. A loja usa duas colunas como a mochila, com a mercadoria à esquerda e o que é seu à direita, e as mesmas fichas de comparação. Preço que não dá para pagar fica em `--pior` com `Faltam 40 moedas`.
+
+**Melhorar.** Mesma grade da loja: peças vestidas à esquerda, com as três armas primeiro; o cartão no meio; preço, material e o valor antes e depois à direita. Na loja, cada linha reserva o lugar do desenho, e nomes longos quebram em duas linhas.
 
 **Documento.** `.papel` sozinho, 38rem no máximo, texto em `--tinta` a 1,15rem. Sem madeira em volta: é o objeto que está na mão. `Fechar` fica abaixo, fora do papel.
 

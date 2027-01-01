@@ -29,7 +29,7 @@ BORDO = 0.015
 SOIS = ((520, 300, 1.0), (640, 1000, 0.9), (1290, 520, 1.15), (1560, 640, 1.0), (1420, 1050, 1.0), (760, 640, 0.8), (250, 1110, 0.8))
 # nome, inimigo, x, y, raio, quantos, (nível mín., máx.), volta em s
 INIMIGOS = [
-    ("santuario", "slime", 486, 418, 84, 4, (1, 3), 12), ("margem", "slime", 704, 790, 84, 2, (1, 2), 12), ("margem-cuspe", "slime-spitter", 700, 840, 58, 1, (2, 4), 16),
+    ("santuario", "slime", 486, 418, 112, 3, (1, 3), 12), ("margem", "slime", 704, 790, 84, 2, (1, 2), 12), ("margem-cuspe", "slime-spitter", 700, 840, 58, 1, (2, 4), 16),
     ("acampamento", "goblin", 1440, 610, 130, 4, (3, 6), 12), ("trilha-norte", "goblin", 1250, 345, 60, 1, (5, 7), 16),
     ("bosque", "goblin", 1440, 1164, 90, 3, (5, 8), 12), ("bosque-chefe", "goblin-captain", 1450, 1150, 60, 1, (8, 8), 240)]
 MORADORES = [("maeve", 380, 1082, 180), ("bram", 268, 1022, 90), ("ilda", 506, 1036, 120), ("tobin", 604, 1062, 170)]
@@ -99,7 +99,7 @@ REGIOES = [
     (4300, 900, [("bandit", 2, (8, 10)), ("wolf", 3, (8, 10))]),
 ]
 # Papéis postos depois de o cenário estar pronto: não reservam chão, e por isso não mudam nada em volta (ids no fim do arquivo). Precisam cair em lugar já livre.
-PAPEIS_DEPOIS = [("d-pomar", 930, 1615), ("d-moinho", 800, 1085), ("d-pedreira", 3420, 2460), ("d-nascente", 660, 560), ("d-casco", 4340, 3400), ("d-torre", 4480, 640)]
+PAPEIS_DEPOIS = [("d-pomar", 930, 1615), ("d-moinho", 800, 1085), ("d-pedreira", 3420, 2460), ("d-nascente", 660, 560), ("d-casco", 4340, 3400), ("d-torre", 4480, 640), ("d-rastro", 1625, 1255)]
 PASSAGENS = [("norte", 2510, 0, 100, 30, "greenfall-02", "sul", (2560, 86))]
 MARCOS = [("marco-vila", "Marco da Vila", 850, 3440), ("marco-estrada", "Marco da Estrada Real", 2350, 420), ("marco-pasto", "Marco do Pasto", 2200, 3330), ("marco-serra", "Marco da Serra", 4040, 2420), ("marco-moinho", "Marco do Moinho", 1180, 1500)]
 LUGARES += [("pasto", "Pasto Revirado", 2720, 3420, 280), ("lagoa", "Lagoa das Garças", 3500, 3090, 260), ("pedreira", "Pedreira Tomada", 3380, 2540, 260), ("casco", "Lamaçal do Casco-Rachado", 4400, 3440, 230),

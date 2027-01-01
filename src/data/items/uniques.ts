@@ -1,8 +1,8 @@
 import type { ItemKind } from '../../shared/types';
 
 /** Lendários: nome próprio e um efeito que nenhum outro item tem. O mesmo efeito não se acumula. */
-export type UniqueEffect = 'bloodCrit' | 'stunPower' | 'crowdHeart' | 'opener' | 'freeCast' | 'emberHits' | 'farShot' | 'killMana' | 'swiftDodge' | 'lastFlame' | 'vigil' | 'thickSkin' | 'secondWind' | 'openHand' | 'steadyStep' | 'venomHits' | 'critFreeze' | 'antivenom' | 'predator';
-export interface UniqueDef { id: string; kind: ItemKind; name: string; effect: UniqueEffect; text: string; /** Nível de item a partir do qual cai. */ from?: number }
+export type UniqueEffect = 'bloodCrit' | 'stunPower' | 'crowdHeart' | 'opener' | 'freeCast' | 'emberHits' | 'farShot' | 'killMana' | 'swiftDodge' | 'lastFlame' | 'vigil' | 'thickSkin' | 'secondWind' | 'openHand' | 'steadyStep' | 'venomHits' | 'critFreeze' | 'antivenom' | 'predator' | 'lastLink';
+export interface UniqueDef { id: string; kind: ItemKind; name: string; effect: UniqueEffect; text: string; /** Nível de item a partir do qual cai. */ from?: number; /** Só como prêmio de missão: nunca cai. */ prize?: true }
 
 export const UNIQUE = {
   bloodCrit: { damage: 0.5, ms: 5000 },
@@ -23,6 +23,7 @@ export const UNIQUE = {
   venomHits: { damage: 0.25, ms: 4000 },
   critFreeze: { ms: 700 },
   predator: { damage: 0.12 },
+  lastLink: { below: 0.5, reduction: 0.15 },
 } as const;
 
 export const UNIQUES: Record<string, UniqueDef> = Object.fromEntries(([
@@ -45,4 +46,5 @@ export const UNIQUES: Record<string, UniqueDef> = Object.fromEntries(([
   { id: 'lagrima-de-morvana', kind: 'staff', from: 24, name: 'Lágrima de Morvana', effect: 'critFreeze', text: 'Acertos críticos prendem o alvo no lugar por um instante.' },
   { id: 'manto-da-carpideira', kind: 'chest', from: 24, name: 'Manto da Carpideira', effect: 'antivenom', text: 'Nenhum veneno faz efeito em quem o veste.' },
   { id: 'alianca-do-afogado', kind: 'ring', from: 24, name: 'Aliança do Afogado', effect: 'predator', text: 'Causa 12% a mais de dano em alvos envenenados, em chamas, lentos ou sangrando.' },
+  { id: 'elo-de-grukk', kind: 'ring', prize: true, name: 'Elo de Grukk', effect: 'lastLink', text: 'Com menos da metade da vida, sofre 15% menos dano.' },
 ] satisfies UniqueDef[]).map((u) => [u.id, u]));

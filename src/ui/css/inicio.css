@@ -136,7 +136,9 @@
 #ui .pausa .painel { width: 21rem; padding: 0.9rem 1.5rem 1.3rem; display: grid; gap: 0.45rem; margin-top: calc(var(--px) * -2); }
 #ui .pausa.leave .painel { width: 27rem; gap: 1rem; }
 #ui .pausa.settings .painel { width: 30rem; gap: 1rem; padding: 0.9rem 1.6rem 1.3rem; }
+#ui .pausa.settings .painel { max-height: calc(100vh - var(--queda) - 0.5rem); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #664434 transparent; }
 #ui .pausa.controls .painel { width: 34rem; }
+@media (max-height: 760px) { .pausa.settings { --queda: 2.5vh; } #ui .pausa.settings .painel { gap: 0.55rem; } }
 #ui .pausa.inicial h2 { text-align: center; margin-bottom: 0.4rem; }
 .pausa nav { display: grid; gap: 0.45rem; }
 #ui .pausa nav .botao { width: 100%; padding-block: 0.4rem 0.45rem; font-size: 1.15rem; }

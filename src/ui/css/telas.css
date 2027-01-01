@@ -145,6 +145,12 @@
 .loja .escolhida { grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; }
 .loja .rola { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--linha) transparent; }
 #ui .loja .ficha { width: 100%; }
+.loja .melhoria { align-content: start; }
+#ui .loja .ganho { display: flex; align-items: center; gap: 0.5rem; font-size: 1.2rem; }
+.loja .ganho b:first-of-type { margin-left: auto; }
+.loja .custa { display: grid; gap: 0.5rem; margin: 0.3rem 0 0.5rem; font-size: 1.1rem; }
+.loja .custa li { display: flex; align-items: center; gap: 0.6rem; }
+.loja .custa small { display: block; }
 .loja .fechar-compra { display: grid; gap: 0.3rem; min-height: 4.6rem; align-content: start; text-align: center; }
 .loja .fechar-compra .botao { font-size: 1.15rem; }
 .loja .seu { grid-template-rows: auto minmax(6rem, auto) auto auto; }

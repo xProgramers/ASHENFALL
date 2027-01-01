@@ -44,6 +44,8 @@ Chapéu e túnica, cinco modelos cada, nos mesmos níveis das outras peças (1, 
 - Lojas: veja [Greenfall](04-greenfall.md). Desmontar rende moedas, para que nada recolhido seja inútil.
 - Poções: teclas 4 e 5, com efeito aos poucos e recarga.
 
+- **Armas mais suas** (0.14.0): quando cai uma arma, metade das vezes ela é sorteada só entre as três escolhidas; na outra metade, entre as oito. O número é `OWN_ARM_CHANCE`.
+
 ## Inimigos
 
 Cada área tem uma faixa de níveis, e os inimigos acompanham o jogador dentro dela. Morrer não tira nada.

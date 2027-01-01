@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { loadFinds, readyFinds } from '../views/FindsView';
 import { useUi } from '../../ui/store';
 import { getManifest, preloadCharacter } from '../assets/characters';
 import { CLASS_WEAPON, ENEMIES } from '../../data';
@@ -29,6 +30,7 @@ export class PreloadScene extends Phaser.Scene {
     HeroSkin.of(this.game).wear(heroId(), lookOf(hero.inventory.gear), hero.weapon, hero.quick);
     for (const id of PEOPLE) preloadCharacter(this, id);
     loadItemArt(this);
+    loadFinds(this);
     this.load.atlas(FX, 'assets/effects/fx.png', 'assets/effects/fx.json');
   }
 
@@ -38,6 +40,7 @@ export class PreloadScene extends Phaser.Scene {
     for (const id of PEOPLE) { getManifest(this, id); crispTexture(this, `${id}-body`); }
     crispTexture(this, FX);
     createEffectTextures(this);
+    readyFinds(this);
     createDropTextures(this);
     HeroSkin.of(this.game).whenReady((ok) => {
       if (ok) this.scene.start('map', { from: COMMON_SHARE });
