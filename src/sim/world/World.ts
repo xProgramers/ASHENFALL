@@ -31,8 +31,10 @@ import { UNIQUE, type UniqueEffect } from '../../data/items/uniques';
 
 export const STEP_MS = 1000 / 60;
 const CORPSE_MS = 2600;
-/** Distância mínima do jogador para um inimigo surgir: fora da tela na maioria dos casos. */
+/** Distância mínima do jogador para um inimigo surgir quando o mapa abre. */
 const SPAWN_CLEARANCE = 600;
+/** Quem foi vencido só volta com o jogador a mais que isto da beira da área: a tela alcança 1142 no canto. */
+const RETURN_CLEARANCE = 1250;
 /** Folga visual entre corpos: os sprites são mais largos que o raio de colisão. */
 const ENEMY_SPACING = 1.7;
 const PLAYER_SPACING = 1.3;
@@ -56,8 +58,8 @@ const TRAP_TRIGGER = 0.55;
 /** Além disto (bem fora da tela) ninguém age: um mapa grande custa o mesmo que um pequeno. Quem persegue continua acordado. */
 const WAKE_RANGE = 2400;
 const TALK_RANGE = 92, NPC_RADIUS = 18;
-/** O que demora mais do que isto para voltar é lembrado entre um mapa e outro. */
-const REMEMBER_MS = 60000;
+/** O que demora pelo menos isto para voltar (elites, chefes, guardas) é lembrado entre um mapa e outro. */
+const REMEMBER_MS = 200000;
 /** O que cai espera um instante no chão, depois vem até o jogador que chega perto. */
 const DROP_REST_MS = 450, DROP_PULL_RANGE = 120, DROP_PULL_SPEED = 420, DROP_TAKE_RANGE = 24;
 
@@ -102,6 +104,8 @@ export class World {
   private events: SimEvent[] = [];
   private nextId = 1;
   private readonly spawnTimers: Map<string, number[]>;
+  /** Áreas em que alguém já foi vencido: dali em diante, ninguém volta à vista do jogador. */
+  private readonly thinned = new Set<string>();
   readonly quests: QuestLog;
   readonly documents: Set<string>;
   readonly places: Set<string>;
@@ -860,7 +864,9 @@ export class World {
     this.kills++;
     this.quests.onKill(brain.def);
     if (brain.area.respawnMs >= REMEMBER_MS) this.hero.returns[`${this.map.id}/${brain.area.id}`] = Math.round(this.hero.clock + brain.area.respawnMs);
-    this.spawnTimers.get(brain.area.id)?.push(brain.area.respawnMs);
+    // A contagem do grupo recomeça a cada morte: ele volta junto, um tempo depois da última, e nunca no meio da luta.
+    const timers = this.spawnTimers.get(brain.area.id);
+    if (timers) { timers.push(0); timers.fill(brain.area.respawnMs); this.thinned.add(brain.area.id); }
     // Cada arma aprende na medida do dano que causou.
     for (const [id, share] of brain.shares()) this.arsenal.gainXp(id, brain.def.xp * share);
     this.gainXp(brain.def.xp);
@@ -1172,10 +1178,11 @@ export class World {
     for (const area of this.map.spawnAreas) {
       const timers = this.spawnTimers.get(area.id);
       if (!timers) continue;
+      const inSight = this.thinned.has(area.id) && dist(area, this.player.pos) < area.radius + RETURN_CLEARANCE;
       for (let i = timers.length - 1; i >= 0; i--) {
         timers[i] = (timers[i] ?? 0) - STEP_MS;
         if ((timers[i] ?? 0) > 0) continue;
-        const pos = this.findSpawnPoint(area.x, area.y, area.radius, area.enemyId);
+        const pos = inSight ? null : this.findSpawnPoint(area.x, area.y, area.radius, area.enemyId);
         if (pos) { timers.splice(i, 1); this.spawnEnemy(this.maybeEcho(scaleEnemy(this.enemyDef(area.enemyId), this.levelIn(area), this.data.player)), pos, area); }
         else timers[i] = 500; // Jogador perto demais ou sem espaço: tenta de novo em meio segundo.
       }

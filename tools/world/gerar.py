@@ -603,6 +603,11 @@ def prop(n, t, v):
     return {"name": n, "type": t, "value": v}
 
 
+def tempo_de_volta(s):
+    """Segundos para um grupo voltar. Nos mapas, o de inimigos comuns é só a proporção entre eles; elites, chefes e guardas têm o tempo exato."""
+    return s * 5 if s < 60 else s
+
+
 def main():
     SAIDA.mkdir(parents=True, exist_ok=True)
     c = calcular()
@@ -679,7 +684,7 @@ def main():
 
     inimigos = [*M.INIMIGOS, *soltos(c)]
     o_spawn = [obj(name=nome, type="spawn", x=x, y=y, point=True, properties=[
-        prop("enemyId", "string", quem), prop("maxAlive", "int", qtd), prop("respawnMs", "int", volta * 1000), prop("radius", "float", raio),
+        prop("enemyId", "string", quem), prop("maxAlive", "int", qtd), prop("respawnMs", "int", tempo_de_volta(volta) * 1000), prop("radius", "float", raio),
         prop("levelMin", "int", niveis[0]), prop("levelMax", "int", niveis[1])]) for nome, quem, x, y, raio, qtd, niveis, volta in inimigos]
     o_npc = [obj(name=n, type="npc", x=x, y=y, point=True, properties=[prop("graus", "float", g)]) for n, x, y, g in M.MORADORES]
     o_doc = [obj(name=n, type="documento", x=x, y=y, point=True) for n, x, y in M.PAPEIS]

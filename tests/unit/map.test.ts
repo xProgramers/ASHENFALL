@@ -79,9 +79,9 @@ describe.each(Object.entries(mapas))('%s', (id, m) => {
     }
   });
 
-  it('elites e chefe demoram a voltar; os outros voltam logo, menos os guardas de sala', () => {
+  it('elites e chefe demoram a voltar; os outros levam de um a dois minutos e meio, menos os guardas de sala', () => {
     for (const a of m.spawnAreas) {
-      if (inimigos[a.enemyId]?.rank === 'normal') { if (!a.id.endsWith('-guarda')) expect(a.respawnMs, a.id).toBeLessThanOrEqual(30000); }
+      if (inimigos[a.enemyId]?.rank === 'normal') { if (!a.id.endsWith('-guarda')) { expect(a.respawnMs, a.id).toBeGreaterThanOrEqual(60000); expect(a.respawnMs, a.id).toBeLessThanOrEqual(150000); } }
       else { expect(a.maxAlive, a.id).toBe(1); expect(a.respawnMs, a.id).toBeGreaterThanOrEqual(120000); }
     }
   });

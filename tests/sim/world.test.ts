@@ -94,6 +94,25 @@ describe('ciclo de vida', () => {
     expect(max).toBe(3);
     expect(r.world.enemies.has(g.actor.id)).toBe(false);
   });
+  it('o grupo só volta depois da última morte, junto, e longe da vista do jogador', () => {
+    const r = new Rig(arena([], { spawnAreas: [{ ...area, respawnMs: 5000 }] })), alive = () => [...r.world.enemies.values()].filter((e) => e.actor.state !== 'dead').length;
+    const slay = () => {
+      const g = [...r.world.enemies.values()].find((e) => e.actor.state !== 'dead');
+      if (!g) throw new Error('sem inimigo');
+      g.actor.hp = 1; r.p.hp = r.p.maxHp; r.p.pos = { x: g.actor.pos.x - 60, y: g.actor.pos.y };
+      for (let i = 0; i < 90 && g.actor.state !== 'dead'; i++) { r.p.hp = r.p.maxHp; r.step({ attackPressed: i % 30 === 0, aim: g.actor.pos }); }
+      expect(g.actor.state).toBe('dead');
+      r.p.pos = { x: 200, y: 2800 };
+    };
+    slay(); r.run(4000); slay(); r.run(4000);
+    // Oito segundos depois da primeira morte, mas só quatro depois da segunda.
+    expect(alive()).toBe(1);
+    slay();
+    r.p.pos = { x: area.x - area.radius - 1100, y: area.y }; r.run(12000);
+    expect(alive()).toBe(0);
+    r.p.pos = { x: 200, y: 2800 }; r.run(700);
+    expect(alive()).toBe(3);
+  });
   it('não faz surgir inimigo ao lado do jogador', () => {
     const r = new Rig(arena([], { spawnAreas: [{ ...area, x: 1100, radius: 100 }] }));
     r.run(3000);

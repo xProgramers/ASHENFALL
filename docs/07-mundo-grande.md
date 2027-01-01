@@ -59,6 +59,17 @@ O elite sempre dá uma peça, ao menos incomum; a rara da tabela sai em 35% das 
 
 Eles deixam peças com chance 35% maior e o resto com chance 20% maior. As metas de duração de luta são as mesmas: 3 a 5 s para os comuns, 15 a 25 s para os elites. Medidas em [lutas-greenfall.md](lutas-greenfall.md) e [lutas-mourning.md](lutas-mourning.md).
 
+## Quando os inimigos voltam
+
+Desde a 0.9.3, a pedido do usuário: antes, cada um voltava sozinho em 12 a 28 s, às vezes à vista do jogador.
+
+- **Tempo.** Comuns: 60 a 140 s, a maioria 90 s. Elites, chefes e guardas de sala: 4 a 10 min, como antes.
+- **Em grupo.** A contagem da área recomeça a cada morte. O grupo volta junto, esse tempo depois da última.
+- **Fora da vista.** Ninguém volta enquanto o jogador estiver a menos de 1.250 unidades da beira da área; o canto da tela fica a 1.142. Quem fica parado no lugar não vê ninguém renascer.
+- Ao trocar de mapa, os comuns já estão de volta. Elites, chefes e guardas são lembrados.
+
+Os tempos estão em `tools/world/gerar.py` (`tempo_de_volta`) e nos `.tmj` (`respawnMs`); as outras regras, em `World.updateSpawns`.
+
 ## Desempenho
 
 - Inimigos a mais de 2.400 unidades (cerca de duas telas) dormem. Quem já persegue o jogador não dorme: termina a perseguição e volta para casa.
