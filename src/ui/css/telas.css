@@ -131,7 +131,7 @@
 #ui .loja .linha { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 0.7rem; }
 #ui .loja .mercadoria .linha { padding: 0.32rem 0.7rem 0.36rem 0.7rem; }
 .loja .mercadoria .linha .nome { color: var(--raridade); }
-#ui .loja .mercadoria .linha .casa { width: calc(var(--px) * 30); height: calc(var(--px) * 30); }
+#ui .loja .mercadoria .linha .casa { width: calc(var(--px) * 32); height: calc(var(--px) * 32); place-content: center; }
 .loja .nome { min-width: 0; line-height: 1.2; }
 .loja .preco { text-align: right; }
 #ui .loja .preco small { color: inherit; line-height: 1.1; }
@@ -162,7 +162,8 @@
   #ui .conversa { width: min(76rem, calc(100vw - 2rem)); }
   /* As oito peças da vitrine sem precisar rolar. */
   #ui .loja .mercadoria .linha { padding-block: 0.22rem 0.26rem; }
-  #ui .loja .mercadoria .linha .casa { width: calc(var(--px) * 26); height: calc(var(--px) * 26); }
+  #ui .loja .mercadoria .linha .casa { width: calc(var(--px) * 27); height: calc(var(--px) * 27); }
+  #ui .loja .mercadoria .peca { --lado: calc(var(--px) * 20); image-rendering: auto; }
 }
 
 /* Janela muito baixa: a tela inteira encolhe um pouco para caber. */

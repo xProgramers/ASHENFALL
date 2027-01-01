@@ -85,12 +85,15 @@ export class PlayerController {
     if (!cmd.block) this.blockFresh = false;
     else if (!this.blockHeld) this.blockFresh = true;
     this.blockHeld = cmd.block;
-    if (this.buffer && (this.buffer.leftMs -= STEP_MS) <= 0) this.buffer = null;
-    const leftMs = this.w.data.player.inputBufferMs;
+    const skillWaits = this.buffer?.cmd.kind === 'skill';
+    // Habilidade pedida no meio de um golpe não se perde: o tempo dela só corre quando o golpe acaba.
+    if (this.buffer && !(skillWaits && this.w.player.action) && (this.buffer.leftMs -= STEP_MS) <= 0) this.buffer = null;
+    const { inputBufferMs: leftMs, skillBufferMs } = this.w.data.player;
     if (cmd.dodgePressed) this.buffer = { cmd: { kind: 'dodge' }, leftMs };
-    else if (cmd.skillPressed !== null) { if (this.checkSkill(cmd.skillPressed)) this.buffer = { cmd: { kind: 'skill', slot: cmd.skillPressed }, leftMs }; }
+    else if (cmd.skillPressed !== null) { if (this.checkSkill(cmd.skillPressed)) this.buffer = { cmd: { kind: 'skill', slot: cmd.skillPressed }, leftMs: skillBufferMs }; }
     else if (cmd.weaponPressed !== null) { const id = this.w.arsenal.quick[cmd.weaponPressed]; if (id !== this.w.arsenal.current) this.buffer = { cmd: { kind: 'weapon', id }, leftMs: 600 }; }
-    else if (cmd.attackPressed) this.buffer = { cmd: { kind: 'attack' }, leftMs };
+    // Clicar de novo para atacar não toma o lugar da habilidade que já está na fila.
+    else if (cmd.attackPressed && this.buffer?.cmd.kind !== 'skill') this.buffer = { cmd: { kind: 'attack' }, leftMs };
   }
 
   update(cmd: PlayerCommand): void {

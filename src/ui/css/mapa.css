@@ -44,9 +44,10 @@
 /* Marco para onde dá para ir agora: um pulso o separa dos outros. */
 .marca.viaja > .pino { animation: pulsa 0.8s steps(3) infinite alternate; }
 .aro { position: absolute; top: 50%; left: 50%; translate: -50% -50%; width: calc(var(--px) * 26); height: calc(var(--px) * 26); border: calc(var(--px) * 1.5) dashed var(--brasa-clara); border-radius: 50%; filter: drop-shadow(0 0 1px #14100f); }
-.nome { position: absolute; z-index: 10; pointer-events: none; text-align: center; white-space: nowrap; font: 700 1rem/1.1 var(--texto); color: #fff6df; text-shadow: 0 0 2px #14100f, 0 0 2px #14100f, 0 0 3px #14100f, 0 0 4px #14100f, 0 1px 3px #14100f; }
-.nome.lugar-nome { font: 600 1.35rem/1 var(--titulo); }
-.nome.visto { color: var(--brasa-clara); }
+/* Só dentro do mapa: a loja também chama de `nome` o nome das peças. */
+.vista .nome { position: absolute; z-index: 10; pointer-events: none; text-align: center; white-space: nowrap; font: 700 1rem/1.1 var(--texto); color: #fff6df; text-shadow: 0 0 2px #14100f, 0 0 2px #14100f, 0 0 3px #14100f, 0 0 4px #14100f, 0 1px 3px #14100f; }
+.vista .nome.lugar-nome { font: 600 1.35rem/1 var(--titulo); }
+.vista .nome.visto { color: var(--brasa-clara); }
 
 .lupa { position: absolute; right: 0.6rem; top: 0.6rem; display: grid; gap: 0.25rem; justify-items: center; }
 #ui .lupa .botao { width: 2.7rem; }

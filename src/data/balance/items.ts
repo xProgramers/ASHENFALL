@@ -6,6 +6,8 @@ export const ITEM_GROWTH = 1.025;
 export const MAIN_ROLL = 0.05, AFFIX_ROLL = 0.15;
 export const BAG_SIZE = 40;
 export const DROP_LIFE_MS = 180000;
+/** De cada arma que cai, a chance de ela ser trocada por uma das três famílias que o personagem leva nas teclas, se o inimigo puder deixá-la. Somada à sorte normal, mais da metade serve. */
+export const OWN_ARM_CHANCE = 0.5;
 
 /** Quantas propriedades cada raridade tem, e o peso no sorteio. */
 export const RARITY: Record<RarityId, { name: string; affixes: number; weight: number; /** Multiplica o valor principal. */ main: number; value: number }> = {

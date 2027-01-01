@@ -882,7 +882,7 @@ export class World {
     this.gainXp(brain.def.xp);
     if (this.has('killMana')) this.mana = Math.min(this.maxMana, this.mana + this.maxMana * UNIQUE.killMana.mana);
     if (this.has('secondWind') && this.player.state !== 'dead') this.heal(this.player.maxHp * UNIQUE.secondWind.hp);
-    for (const c of rollLoot(this.rng, brain.def, this.stats.find, this.inventory, this.clothShare)) this.dropAt(a.pos, c);
+    for (const c of rollLoot(this.rng, brain.def, this.stats.find, this.inventory, this.clothShare, this.arsenal.quick)) this.dropAt(a.pos, c);
   }
 
   private gainXp(base: number): void {

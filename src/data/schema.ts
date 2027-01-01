@@ -223,7 +223,10 @@ export const playerSchema = z.object({
   sprint: z.object({ scale: z.number().min(1).max(2), breakMs: ms }),
   /** Quanto tempo sem golpe nenhum, e sem ninguém no encalço, até se considerar fora de combate. */
   calmMs: ms,
+  /** Memória de comandos: quanto tempo um ataque ou uma esquiva apertados cedo demais ainda valem. */
   inputBufferMs: ms,
+  /** O mesmo para habilidades. Durante um golpe a contagem espera: a habilidade sai assim que ele acaba. */
+  skillBufferMs: ms,
   /** Depois de bloquear, por quanto tempo valem as habilidades de resposta. */
   afterBlockMs: ms,
   hitStaggerMs: ms, hitGraceMs: ms,
