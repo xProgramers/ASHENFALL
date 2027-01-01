@@ -48,6 +48,8 @@ import type { Guide, MapIndex } from '../../shared/types';
 
 /** Após uma pausa longa (janela minimizada), o tempo perdido é descartado, não simulado de uma vez. */
 const MAX_FRAME_MS = 100;
+/** Sossego antes de o quadro da missão cumprida abrir: dá tempo de ver o inimigo cair e de soltar o botão do golpe. */
+const REWARD_CALM_MS = 900;
 const HUD_INTERVAL_MS = 66;
 const SLOT_KEYS = ['Q', 'E', 'R', 'F'] as const;
 
@@ -108,6 +110,7 @@ export class GameScene extends Phaser.Scene {
     this.finds = new FindsView(this, this.sim);
     const g0 = this.sim.compass.guide;
     this.led = g0 && g0.marker === null ? { quest: null, guide: g0 } : null;
+    this.postponed.clear(); this.calmMs = 0;
     this.lessons = new Lessons(new Set(useUi.getState().settings.taught), (id) => { const s = useUi.getState(); s.updateSettings({ taught: [...new Set([...s.settings.taught, id])] }); });
     this.guide = new GuideView(this, this.sim, (id) => this.index(id));
     this.keeper = session && character ? new AutoSave(this.sim, session, character) : null;
@@ -154,6 +157,8 @@ export class GameScene extends Phaser.Scene {
         this.pushHud();
       }
       if (s.panelRequest !== prev.panelRequest && s.panelRequest) { useUi.setState({ panelRequest: null }); this.openPanel(s.panelRequest); }
+      // Fechou sem recolher: fica no diário. Pausar, ou a janela perder o foco, não conta como recusa.
+      if (prev.panel === 'reward' && s.panel !== 'reward' && !s.paused && prev.reward && this.isReady(prev.reward.quest.id)) this.postponed.add(prev.reward.quest.id);
       if (s.screen !== 'game' && prev.screen === 'game') this.lastSave();
       this.controls.enabled = !s.paused && !s.dead && !s.panel;
     });
@@ -204,6 +209,7 @@ export class GameScene extends Phaser.Scene {
       this.drops.update(alpha, dt);
       this.fx.update(alpha, dt, this.inSight, this.sim.controller.targeting.current, this.sim.shield ? this.sim.player : null, this.sim.player);
       this.teach(dt);
+      this.offerReward(dt);
       this.footsteps(dt);
       this.placeCamera(dt);
     }
@@ -384,7 +390,7 @@ export class GameScene extends Phaser.Scene {
         this.lead(q.id, e.change);
         if (e.change === 'progress') break;
         if (e.change === 'accepted') { useUi.getState().notify(q.title, 'Missão aceita. Aperte J para ver.'); this.sfx.play('pickup'); }
-        else if (e.change === 'ready') { useUi.getState().notify(q.title, `Objetivos cumpridos. Volte a falar com ${NPCS[q.receiver ?? q.giver]?.name ?? 'quem pediu'}.`); this.sfx.play('levelUp'); }
+        else if (e.change === 'ready') { this.postponed.delete(q.id); this.sfx.play('levelUp'); if (this.bagBlocks(q.id)) useUi.getState().notify(q.title, 'Missão cumprida. Abra um espaço na mochila para recolher a recompensa.'); }
         break;
       }
       case 'chest': this.keeper?.mark(); this.sfx.play('chest'); this.fx.puff(e.pos.x, e.pos.y, 6); break;
@@ -415,10 +421,13 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
-  /** Liga a seta: ao aceitar, para onde a missão manda; cumprida, para quem recebe; entregue, para a próxima. Um ponto marcado pelo jogador nunca é trocado. */
+  /** Liga a seta: ao aceitar, para onde a missão manda; cumprida, some; recolhida a recompensa, para a próxima. Um ponto marcado pelo jogador nunca é trocado. */
   private lead(id: string, change: 'accepted' | 'progress' | 'ready' | 'done'): void {
     const w = this.sim, { compass: c, quests } = w, mine = !!c.guide && c.guide === this.led?.guide;
-    if (!useUi.getState().settings.autoGuide || c.guide?.marker != null) return;
+    if (c.guide?.marker != null) return;
+    // Cumprida, não há mais para onde ir, tenha a seta sido ligada pelo jogo ou pelo diário.
+    if (change === 'ready') { if (c.guide && ((mine && this.led?.quest === id) || c.guide.name === QUESTS[id]?.title)) c.guide = null; return; }
+    if (!useUi.getState().settings.autoGuide) return;
     if (change !== 'accepted' && c.guide && !(mine && (this.led?.quest === id || this.led?.quest === null))) return;
     if (change === 'progress' && !c.guide) { if (this.led?.quest !== id || !QUESTS[id]?.objectives.some((o) => o.kind === 'deliver')) return; }
     const next = change !== 'done' ? id : [...quests.active.keys()].sort((a, b) => Number(this.isReady(b)) - Number(this.isReady(a)) || (QUESTS[a]?.level ?? 0) - (QUESTS[b]?.level ?? 0))[0];
@@ -428,6 +437,23 @@ export class GameScene extends Phaser.Scene {
     if (c.guide && next) this.led = { quest: next, guide: c.guide };
   }
   private isReady(id: string): boolean { const q = QUESTS[id]; return !!q && this.sim.quests.stage(q) === 'ready'; }
+
+  /** Recompensas que o jogador deixou para depois. Voltam a ser oferecidas ao mudar de mapa ou reabrir o jogo. */
+  private readonly postponed = new Set<string>();
+  private calmMs = 0;
+  private bagBlocks(id: string): boolean { return this.sim.inventory.full && this.sim.givesGear(id); }
+  /** Abre o quadro da missão cumprida, mas nunca no meio de uma luta: espera um instante sem golpes nem perseguição. */
+  private offerReward(dt: number): void {
+    const w = this.sim, p = w.player, busy = (p.state !== 'idle' && p.state !== 'moving') || w.hunted || w.errands.hold !== null;
+    this.calmMs = busy ? 0 : this.calmMs + dt;
+    if (this.calmMs < REWARD_CALM_MS) return;
+    const s = useUi.getState(), id = [...w.quests.active.keys()].find((x) => this.isReady(x) && !this.postponed.has(x) && !this.bagBlocks(x)), q = id && QUESTS[id];
+    if (!q || s.panel || s.paused || s.dead || this.leaving) return;
+    this.calmMs = 0;
+    useUi.setState({ reward: { quest: questView(w, q), bagFull: false } });
+    s.setPanel('reward');
+    this.sfx.play('pickup');
+  }
 
   /** Confere as dicas de quem está começando umas dez vezes por segundo. */
   private teach(dt: number): void {
@@ -460,6 +486,7 @@ export class GameScene extends Phaser.Scene {
   private interact(): void {
     const s = useUi.getState();
     if (s.panel === 'talk' || s.panel === 'document') { s.setPanel(null); return; }
+    if (s.panel === 'reward' && s.reward) { s.request({ type: 'finish', quest: s.reward.quest.id }); return; }
     const near = this.sim.nearby;
     if (s.paused || s.dead || s.panel || this.leaving || !near) return;
     if (near.kind === 'npc') { this.sim.quests.onTalk(near.spot.id); this.talkingTo = near.spot.id; this.chat.start(s.session?.id); this.refreshViews(); s.setPanel('talk'); }
@@ -523,7 +550,13 @@ export class GameScene extends Phaser.Scene {
         const done = w.finishQuest(r.quest);
         this.sfx.play(done ? 'levelUp' : 'denied');
         if (done) this.lead(r.quest, 'done');
-        if (done) useUi.getState().notify(`${done.quest.title}: concluída`, done.item ? `Você recebeu ${itemName(done.item)} e ${done.quest.reward.coins} moedas.` : `Você recebeu ${done.quest.reward.coins} moedas.`);
+        if (done) {
+          // Sem a volta à vila, é aqui que se fica sabendo quem tem algo novo a pedir.
+          const next = [...new Set(Object.values(QUESTS).filter((q) => q.requires?.includes(r.quest) && w.quests.stage(q) === 'open').map((q) => NPCS[q.giver]?.name ?? ''))].filter(Boolean);
+          const got = `Você recebeu ${done.item ? `${itemName(done.item)} e ` : ''}${done.quest.reward.coins} moedas.`;
+          useUi.getState().notify(`${done.quest.title}: concluída`, next.length ? `${got} ${next.join(' e ')} ${next.length > 1 ? 'têm' : 'tem'} missão nova.` : got);
+          if (useUi.getState().panel === 'reward') useUi.getState().setPanel(null);
+        }
         break;
       }
       case 'upgrade': this.sfx.play(w.upgradeItem(r.uid) ? 'anvil' : 'denied'); break;
@@ -590,7 +623,7 @@ export class GameScene extends Phaser.Scene {
         potions: POTIONS.map((id, i) => ({ id, key: String(4 + i), name: STACKS[id]?.name ?? id, icon: id, amount: w.inventory.stacks[id] ?? 0, leftMs: w.potionLeftMs(id), totalMs: STACKS[id]?.potion?.cooldownMs ?? 1 })),
         weapon: { id: held.id, name: arm ? itemName(arm) : held.title, icon: arm ? baseOf(arm).icon : held.icon, level: prof.level, xp: prof.xp, xpToNext: Number.isFinite(next) ? next : 0 }, arms: w.arsenal.quick.map((id) => ({ id, icon: w.data.weapons[id].icon, art: artOf(w.inventory.gear[id]), held: id === w.arsenal.current })), skills, effects, mapName: w.map.name,
         lesson: this.lesson, boss: this.bossBar(), focus: this.focusText(),
-        tracker: [...w.quests.active.keys()].flatMap((id) => { const q = QUESTS[id]; if (!q) return []; const v = questView(w, q); return [{ id, title: v.title, ready: v.stage === 'ready' ? `Fale com ${v.receiver}` : null, goals: v.goals }]; }).slice(0, 4),
+        tracker: [...w.quests.active.keys()].flatMap((id) => { const q = QUESTS[id]; if (!q) return []; const v = questView(w, q); return [{ id, title: v.title, ready: v.stage !== 'ready' ? null : this.bagBlocks(id) ? 'Mochila cheia: abra espaço' : this.postponed.has(id) ? 'Recompensa no diário (J)' : 'Missão cumprida', goals: v.goals }]; }).slice(0, 4),
       },
     });
   }

@@ -39,7 +39,7 @@ export function questView(w: World, q: QuestDef): QuestView {
     id: q.id, title: q.title, level: q.level, contract: !!q.repeat, stage: stage === 'locked' ? 'open' : stage, giver: npcName(q.giver), receiver: npcName(q.receiver ?? q.giver),
     where: [place, MAPS[q.where.map as MapId]?.name].filter(Boolean).join(', '), text: stage === 'ready' ? q.done : stage === 'active' ? q.during : stage === 'done' ? q.done : q.offer,
     goals: q.objectives.map((o, i) => { const need = goal(o), n = stage === 'done' ? need : (have?.[i] ?? 0); return { text: o.text, have: n, need, done: n >= need }; }),
-    rewards: rewards(q), closes: (stage === 'open' && q.rival && QUESTS[q.rival]?.title) || null, effect: q.eases?.text ?? null,
+    rewards: rewards(q), gear: !!q.reward.gear, closes: (stage === 'open' && q.rival && QUESTS[q.rival]?.title) || null, effect: q.eases?.text ?? null,
   };
 }
 
@@ -73,7 +73,7 @@ export const documentView = (id: string): DocumentView | null => { const d = DOC
 export function journalView(w: World): JournalView {
   const order = { ready: 0, active: 1, open: 2, done: 3 };
   const quests = Object.values(QUESTS).filter((q) => w.quests.active.has(q.id) || (w.quests.done.has(q.id) && !q.repeat)).map((q) => questView(w, q)).sort((a, b) => order[a.stage] - order[b.stage] || a.level - b.level);
-  return { quests, documents: [...w.documents].flatMap((id) => documentView(id) ?? []), documentsTotal: Object.keys(DOCUMENTS).length };
+  return { bagFull: w.inventory.full, quests, documents: [...w.documents].flatMap((id) => documentView(id) ?? []), documentsTotal: Object.keys(DOCUMENTS).length };
 }
 
 type Load = (id: string) => MapIndex;

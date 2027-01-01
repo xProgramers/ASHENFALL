@@ -117,7 +117,7 @@ Uma de cada vez, embaixo, entre as poções e as habilidades, só quando serve: 
 
 ### Seta
 
-Ao aceitar uma missão, a seta já aponta para ela e, com tudo feito, para quem recebe. Um ponto marcado pelo jogador no mapa nunca é trocado. Nas pegadas ela some depois da primeira. Desliga em Configurações.
+Ao aceitar uma missão, a seta já aponta para ela. Cumprida, some; recolhida a recompensa, passa para a próxima missão em andamento. Um ponto marcado pelo jogador no mapa nunca é trocado. Nas pegadas ela some depois da primeira. Desliga em Configurações.
 
 ### Minimapa
 
@@ -128,7 +128,7 @@ Ao aceitar uma missão, a seta já aponta para ela e, com tudo feito, para quem 
 - Inimigo comum é um quadrado vermelho; elite, um losango laranja maior; chefe, a caveira. Pessoas, marcos, passagens e pontos usam os `.pino`, na versão `.p`.
 - O que está fora da vista não aparece, menos o destino, que fica preso na borda.
 - Embaixo, sem caixa e alinhado à direita, o nome do lugar e, se houver destino, `Cogumelos raros` e `240 passos`. Um passo são 32 unidades do mundo. Se o destino fica em outro mapa, a segunda linha é `Por Campos e Mata do Norte`.
-- Abaixo dela, as missões. Objetivo completo mostra um visto; missão pronta, `Fale com Maeve` em brasa.
+- Abaixo dela, as missões. Objetivo completo mostra um visto; missão cumprida diz em brasa `Missão cumprida`, `Recompensa no diário (J)` ou `Mochila cheia: abra espaço`.
 
 ## Mapa
 
@@ -253,6 +253,8 @@ Uma placa pendurada por correntes, a 24% do alto. Desce em 180 ms; com movimento
 
 **Melhorar.** Mesma grade da loja: peças vestidas à esquerda, com as três armas primeiro; o cartão no meio; preço, material e o valor antes e depois à direita. Na loja, cada linha reserva o lugar do desenho, e nomes longos quebram em duas linhas.
 
+**Missão cumprida.** `.painel` no centro, 38rem: título, a fala de quem pediu, as recompensas em `.casa` e dois botões, `Recolher recompensa` e `Depois`. Depois de recolher, o aviso diz o que veio e quem tem missão nova.
+
 **Documento.** `.papel` sozinho, 38rem no máximo, texto em `--tinta` a 1,15rem. Sem madeira em volta: é o objeto que está na mão. `Fechar` fica abaixo, fora do papel.
 
 **Título.** O cenário já existente, o nome em Grenze Gotisch e os botões empilhados, 20rem de largura. `Continuar` é a ação principal; sem personagem salvo, é `Novo personagem`.
@@ -277,7 +279,7 @@ Os testes em `tests/e2e/game.spec.ts` acham as coisas por estes nomes.
 
 **Outros:** títulos `Habilidades` e `Fogueiras do outro lado`; aba com `Arco`; lista `Missões`; imagem `Mapa: Vale de Greenfall`; janela `Inscrição do marco`; campos `Nome` e `Música`; opções `Masculino`, `Feminino` e os nomes das classes.
 
-**Textos:** `Falar com Maeve`, `Falar com Ilda`, `Falar com Bram`, `Ler: Inscrição do marco`, `Fale com Maeve`, `Aldren foi trazido.`, `Nenhum personagem salvo neste computador.`
+**Textos:** `Falar com Maeve`, `Falar com Ilda`, `Falar com Bram`, `Ler: Inscrição do marco`, `Aldren foi trazido.`, `Nenhum personagem salvo neste computador.`
 
 **Seletores:** `.overlay` (só enquanto há tela aberta), `.vitals`, `.cells button.cell` (itens da mochila), `#game canvas`, `input[type=file]`.
 

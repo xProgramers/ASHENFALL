@@ -184,7 +184,7 @@ describe('o resto das propostas', () => {
     expect(minhas / armas).toBeGreaterThan(OWN_ARM_CHANCE);
   });
 
-  it('a seta: vai ao que falta fazer, some no meio do rastro e, com tudo pronto, aponta quem recebe', () => {
+  it('a seta: vai ao que falta fazer, e some no meio do rastro ou com a missão cumprida', () => {
     const alvo = (id: string) => targetOf(w.quests, QUESTS[id]!, () => mapa(), ['greenfall-01']);
     abrir('q-trail', ['q-slimes', 'q-orchard', 'q-goblins']);
     expect(alvo('q-trail')).toMatchObject(TRAILS.capuz!.points[0]!);
@@ -194,7 +194,7 @@ describe('o resto das propostas', () => {
     expect(alvo('q-iron')).toMatchObject({ x: SPOTS.ferro!.x, y: SPOTS.ferro!.y });
     abrir('q-casco', ['q-slimes', 'q-orchard']);
     w.quests.active.set('q-casco', [1, 1]);
-    expect(alvo('q-casco')?.name).toBe('Bram');
+    expect(alvo('q-casco')).toBeNull();
   });
   it('dicas: uma de cada vez, na hora, e nunca a mesma depois de aprendida', () => {
     const sabe: string[] = [], l = new Lessons(new Set(), (id) => sabe.push(id)), calmo: Lesson = { moving: false, attacked: false, dodged: false, drank: false, foe: false, threat: false, hp: 1, potions: 3, dtMs: 100 };

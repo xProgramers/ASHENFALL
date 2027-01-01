@@ -35,10 +35,11 @@ Na 0.7.0 estes mapas foram refeitos muito maiores. Passagens, marcos de viagem, 
 
 ## Moradores, missões e papéis
 
-- **G** fala e lê. "!" é missão nova; "?" amarelo, recompensa a receber.
+- **G** fala e lê. "!" é missão nova; "?" amarelo, missão cumprida.
+- **Recompensa sem voltar à vila** (0.14.1): cumprida a missão, um quadro abre sozinho com a mensagem de quem pediu e o botão Recolher (ou G). Ele espera 0,9 s sem golpes nem inimigos atrás do jogador, para não cobrir uma luta. Esc deixa para depois, e a recompensa fica no diário e com o morador. As missões que são de levar algo a alguém (o ferro, falar com uma pessoa) ainda pedem a visita.
 - Vinte missões contam a história até Sir Aldric: quatorze no vale, das quais se fazem treze (flechas ou comida), e seis nos três mapas seguintes. Cinco contratos podem ser repetidos.
 - A história do vale, a ordem das missões e a conta da experiência: [12-historia-do-vale.md](12-historia-do-vale.md).
-- Um papel lido antes de aceitar a missão já conta. Se a recompensa é uma peça e a mochila está cheia, a missão espera.
+- Um papel lido antes de aceitar a missão já conta. Se a recompensa é uma peça e a mochila está cheia, o aviso diz isso e o quadro abre quando houver espaço.
 - Arma de recompensa é sempre do tipo que está na mão.
 - A história aparece só em falas curtas, missões e quatorze papéis. Nada interrompe a caça.
 - **J** abre o diário.

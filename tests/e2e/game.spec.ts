@@ -317,13 +317,36 @@ test('aceita uma missão, cumpre e recebe a recompensa', async ({ page }) => {
   await expect(page.getByText('Siga o caminho que sobe da vila')).toBeVisible();
   await page.keyboard.press('Escape');
   await page.evaluate(() => { (window.__game.scene.getScene('game') as GameScene).sim.quests.onRead('d-marco'); });
-  await expect(page.getByRole('list', { name: 'Missões' })).toContainText('Fale com Maeve');
-  await page.keyboard.press('KeyG');
-  await page.getByRole('button', { name: 'Receber recompensa' }).click();
-  await expect(page.getByRole('heading', { name: 'Fogueiras do outro lado' })).toBeVisible();
+  // Cumprida, o quadro vem sozinho, longe de quem pediu. Deixar para depois não perde nada: fica no diário.
+  const box = page.getByRole('dialog', { name: 'Água turva' }), tracker = page.getByRole('list', { name: 'Missões' });
+  await expect(box).toBeVisible({ timeout: 30_000 });
   await page.keyboard.press('Escape');
+  await expect(box).toBeHidden();
+  await expect(tracker).toContainText('Recompensa no diário (J)');
   await page.keyboard.press('KeyJ');
+  await page.getByRole('button', { name: 'Recolher recompensa' }).click();
   await expect(page.getByRole('button', { name: /Água turva/ })).toContainText('Concluída');
+});
+
+test('a recompensa espera a luta acabar e se recolhe com uma tecla, sem voltar à vila', async ({ page }) => {
+  test.setTimeout(120_000);
+  await enter(page);
+  await page.evaluate(() => { const w = (window.__game.scene.getScene('game') as GameScene).sim; w.player.maxHp = w.player.hp = 1e6; w.acceptQuest('q-slimes'); });
+  await bringGoblin(page, 60, 1e6);
+  const fighting = () => page.evaluate(() => (window.__game.scene.getScene('game') as GameScene).sim.hunted);
+  await expect.poll(fighting).toBe(true);
+  const clock = () => page.evaluate(() => (window.__game.scene.getScene('game') as GameScene).sim.timeMs), from = await clock();
+  await page.evaluate(() => { const q = (window.__game.scene.getScene('game') as GameScene).sim.quests; for (let i = 0; i < 6; i++) q.onKill({ id: 'slime', family: 'slime' }); q.onRead('d-marco'); });
+  await expect.poll(async () => (await clock()) - from > 2500, { timeout: 60_000 }).toBe(true);
+  expect(await fighting()).toBe(true);
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.evaluate(() => { const w = (window.__game.scene.getScene('game') as GameScene).sim; for (const id of [...w.enemies.keys()]) w.enemies.delete(id); w.map.spawnAreas.length = 0; });
+  await expect(page.getByRole('dialog', { name: 'Água turva' })).toBeVisible({ timeout: 30_000 });
+  const coins = () => page.evaluate(() => (window.__game.scene.getScene('game') as GameScene).sim.inventory.coins), before = await coins();
+  await page.keyboard.press('KeyG');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  expect(await coins() - before).toBe(30);
+  await expect(page.getByText(/Ilda.*missão nova/)).toBeVisible();
 });
 
 test('X liga e desliga a corrida; o livro só aparece na luta', async ({ page }) => {

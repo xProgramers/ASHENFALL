@@ -59,16 +59,18 @@ export type HeroRequest =
   | { type: 'guide'; to: { map: string; x: number; y: number; name: string; marker: number | null } | null }
   | { type: 'spend'; attribute: AttributeId; points: number } | { type: 'resetPoints' };
 /** Telas que param o jogo e se fecham com a própria tecla. */
-export type Panel = 'skills' | 'bag' | 'hero' | 'quests' | 'map' | 'talk' | 'document';
+export type Panel = 'skills' | 'bag' | 'hero' | 'quests' | 'map' | 'talk' | 'document' | 'reward';
 
 export interface GoalView { text: string; have: number; need: number; done: boolean }
-export interface QuestView { id: string; title: string; level: number; contract: boolean; stage: 'open' | 'active' | 'ready' | 'done'; giver: string; receiver: string; where: string; text: string; goals: GoalView[]; rewards: string[]; /** Missão que se perde ao aceitar esta. */ closes: string | null; /** O que muda no mundo depois. */ effect: string | null }
+export interface QuestView { id: string; title: string; level: number; contract: boolean; stage: 'open' | 'active' | 'ready' | 'done'; giver: string; receiver: string; where: string; text: string; goals: GoalView[]; rewards: string[]; /** Entre elas há uma peça, que ocupa a mochila. */ gear: boolean; /** Missão que se perde ao aceitar esta. */ closes: string | null; /** O que muda no mundo depois. */ effect: string | null }
 /** Peça vestida que o ferreiro pode melhorar; sem custo, já chegou ao limite. */
 export interface UpgradeView { item: ItemView; plus: number; max: number; cost: { coins: number; material: string; icon: string; amount: number; have: number; from: string; to: string; what: string } | null }
 export interface ShopView { kind: 'smith' | 'apothecary'; coins: number; items: (ItemView & { price: number })[]; goods: (StackView & { price: number })[]; buys: (StackView & { value: number })[]; upgrades: UpgradeView[]; bagFull: boolean }
 export interface TalkView { id: string; name: string; title: string; /** Missão que já abre no lugar da fala. */ first: string | null; line: string; quests: QuestView[]; shop: ShopView | null; bagFull: boolean }
+/** Missão cumprida, com a recompensa a recolher. */
+export interface RewardView { quest: QuestView; bagFull: boolean }
 export interface DocumentView { id: string; title: string; author: string; text: string[] }
-export interface JournalView { quests: QuestView[]; documents: DocumentView[]; documentsTotal: number }
+export interface JournalView { bagFull: boolean; quests: QuestView[]; documents: DocumentView[]; documentsTotal: number }
 export interface MapPin { kind: 'player' | 'npc' | 'place' | 'portal' | 'quest' | 'stone' | 'marker'; name: string; /** De 0 a 1, no tamanho do mapa. */ x: number; y: number; /** Marco para onde dá para ir agora. */ warp?: { map: string; stone: string }; /** Marco ainda não encontrado: só o sinal, sem nome. */ unlit?: true; /** Só nos pontos marcados pelo jogador. */ marker?: { id: number; kind: MarkerKind } }
 export interface MapView { id: string; name: string; levels: string; known: boolean; here: boolean; ratio: number; /** Em px do mundo; 32 px são um passo. */ width: number; height: number; pins: MapPin[]; /** Destino seguido, quando fica neste mapa. */ guide: { x: number; y: number; name: string; marker: number | null } | null }
 /** O que o minimapa mostra, atualizado junto com o HUD. Posições de 0 a 1; distâncias em px do mundo. */
@@ -124,6 +126,7 @@ export interface UiStore {
   heroView: HeroView | null;
   talk: TalkView | null;
   document: DocumentView | null;
+  reward: RewardView | null;
   journal: JournalView | null;
   maps: MapView[];
   /** Personagem em jogo, para salvar; `hero` nulo é personagem novo. */
@@ -179,7 +182,7 @@ function loadSettings(): Settings {
 }
 
 /** Nada de um personagem passa para o seguinte. */
-const FRESH = { character: null, session: null, loadingProgress: 0, paused: false, dead: false, hud: null, radar: null, panel: null, arsenal: null, heroView: null, talk: null, document: null, journal: null, maps: [], heroRequest: null, panelRequest: null, notice: null };
+const FRESH = { character: null, session: null, loadingProgress: 0, paused: false, dead: false, hud: null, radar: null, panel: null, arsenal: null, heroView: null, talk: null, document: null, reward: null, journal: null, maps: [], heroRequest: null, panelRequest: null, notice: null };
 
 export { saves };
 
@@ -195,6 +198,7 @@ export const useUi = create<UiStore>((set, get) => ({
   heroView: null,
   talk: null,
   document: null,
+  reward: null,
   journal: null,
   maps: [],
   session: null,

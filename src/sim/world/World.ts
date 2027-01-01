@@ -456,7 +456,7 @@ export class World {
   }
 
   /** Alguém vivo ainda está atrás do jogador. */
-  private get hunted(): boolean { return this.awake.some((e) => e.actor.state !== 'dead' && e.fighting); }
+  get hunted(): boolean { return this.awake.some((e) => e.actor.state !== 'dead' && e.fighting); }
 
   private heal(n: number): void { const p = this.player; p.hp = Math.min(p.maxHp, p.hp + n); }
 

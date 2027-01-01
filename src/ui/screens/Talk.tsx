@@ -10,7 +10,7 @@ import { menuKeyDown } from '../menuKeys';
 import { useKeepFocus } from '../useKeepFocus';
 import { Goals, Price, Rewards } from './Journal';
 
-const STAGE = { ready: 'Pronta para entregar', open: 'Missão nova', active: 'Em andamento', done: 'Concluída' } as const;
+const STAGE = { ready: 'Cumprida', open: 'Missão nova', active: 'Em andamento', done: 'Concluída' } as const;
 const Coins = ({ n }: { n: number }) => <span className="moedas"><Mini id="moeda" />{formatInt(n)}</span>;
 const missing = (n: number) => `${n === 1 ? 'Falta' : 'Faltam'} ${formatInt(n)} ${n === 1 ? 'moeda' : 'moedas'}`;
 
@@ -36,7 +36,7 @@ function Chat({ talk, onShop }: { talk: TalkView; onShop(what: 'buy' | 'improve'
   const area = useRef<HTMLDivElement>(null);
   useKeepFocus(area, '.linha[aria-pressed="true"]', '.linha');
   const quest = talk.quests.find((q) => q.id === picked) ?? talk.quests.find((q) => q.id === talk.first);
-  const blocked = quest?.stage === 'ready' && talk.bagFull && quest.rewards.some((r) => r.endsWith(')'));
+  const blocked = quest?.stage === 'ready' && talk.bagFull && quest.gear;
   return (
     <div className="painel conversa" ref={area}>
       <div className="dito">
@@ -54,7 +54,7 @@ function Chat({ talk, onShop }: { talk: TalkView; onShop(what: 'buy' | 'improve'
           <button type="button" className="linha" onClick={() => setPanel(null)}><Mini id="fechar" /><span>Sair</span><Key>Esc</Key></button>
         </div>
         {quest?.stage === 'open' && <button type="button" className="botao principal" onClick={() => request({ type: 'accept', quest: quest.id })}>Aceitar missão</button>}
-        {quest?.stage === 'ready' && <button type="button" className="botao principal" disabled={blocked} onClick={() => request({ type: 'finish', quest: quest.id })}>Receber recompensa</button>}
+        {quest?.stage === 'ready' && <button type="button" className="botao principal" disabled={blocked} onClick={() => request({ type: 'finish', quest: quest.id })}>Recolher recompensa</button>}
         {blocked && <p className="pior">A mochila está cheia. Abra um espaço para receber a peça.</p>}
       </div>
     </div>

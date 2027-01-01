@@ -101,6 +101,14 @@
 .documento { width: min(38rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 0.8rem; justify-items: center; }
 .documento .escrito { max-height: 100%; }
 
+/* ---------- Missão cumprida ---------- */
+#ui .cumprida { width: min(38rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow-y: auto; scrollbar-width: thin; display: grid; gap: 0.8rem; }
+#ui .cumprida h2 { line-height: 1.1; }
+.cumprida .quem-fala { text-align: right; margin-top: -0.5rem; }
+#ui .cumprida .recompensas { padding-top: 0.8rem; box-shadow: inset 0 calc(var(--px) * 1) 0 var(--linha); }
+.cumprida .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: 0.3rem; }
+#ui .cumprida .botao { font-size: 1.15rem; }
+
 /* ---------- Conversa ---------- */
 /* Fica embaixo e o véu começa abaixo do meio: a pessoa continua à vista. */
 .overlay.conversando { place-items: end center; background: linear-gradient(transparent 30%, rgb(18 12 14 / 0.7)); }

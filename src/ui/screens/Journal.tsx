@@ -7,6 +7,7 @@ import { Key } from '../controls';
 import { Gem, Icon, Mini, PanelScreen } from '../pecas';
 import { menuKeyDown } from '../menuKeys';
 import { useKeepFocus } from '../useKeepFocus';
+import { Collect } from './Reward';
 
 export function Goals({ quest }: { quest: QuestView }) {
   return (
@@ -50,7 +51,7 @@ export function JournalScreen() {
   const shown = quest ?? (doc ? undefined : active[0]);
   const row = (q: QuestView) => (
     <li key={q.id}><button type="button" className={`linha ${q.stage}`} aria-pressed={shown?.id === q.id} onClick={() => setPicked(q.id)}>
-      {q.stage !== 'active' && <Mini id={q.stage === 'done' ? 'certo' : 'missao'} />}<span>{q.title}</span><small>{q.stage === 'ready' ? `Fale com ${q.receiver}` : q.stage === 'done' ? 'Concluída' : q.where}</small>
+      {q.stage !== 'active' && <Mini id={q.stage === 'done' ? 'certo' : 'missao'} />}<span>{q.title}</span><small>{q.stage === 'ready' ? 'Recompensa a recolher' : q.stage === 'done' ? 'Concluída' : q.where}</small>
     </button></li>
   );
   return (
@@ -72,7 +73,7 @@ export function JournalScreen() {
             <p className="fala">{shown.text}</p>
             <div><h3>Objetivos</h3><Goals quest={shown} /></div>
             <div><h3>{shown.stage === 'done' ? 'Recompensa recebida' : 'Recompensa'}</h3><Rewards quest={shown} /></div>
-            <Follow quest={shown} />
+            {shown.stage === 'ready' ? <div className="seguir"><Collect quest={shown} bagFull={journal.bagFull} /></div> : <Follow quest={shown} />}
           </article>
         ) : <p className="nada">Escolha uma missão ou um papel para ler.</p>}
       </div>
@@ -87,8 +88,8 @@ function Follow({ quest }: { quest: QuestView }) {
   if (quest.stage === 'done') return null;
   const map = [...maps].sort((a, b) => Number(b.here) - Number(a.here)).find((m) => m.pins.some((p) => p.kind === 'quest' && p.name === quest.title));
   const pin = map?.pins.find((p) => p.kind === 'quest' && p.name === quest.title);
-  if (!map || !pin) return <p className="sub">{quest.stage === 'ready' ? `${quest.receiver} fica num lugar que você ainda não visitou.` : `${quest.where} ainda não está no seu mapa.`}</p>;
-  // Pronta para entregar, a missão muda de lugar: o destino antigo não conta como seguido.
+  if (!map || !pin) return <p className="sub">{quest.where} ainda não está no seu mapa.</p>;
+  // Ao avançar, a missão pode mudar de lugar: o destino antigo não conta como seguido.
   const g = map.guide, followed = !!g && g.name === quest.title && Math.hypot(g.x - pin.x, g.y - pin.y) < 0.002;
   return (
     <div className="seguir">
