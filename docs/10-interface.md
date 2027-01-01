@@ -52,7 +52,7 @@ Escreva `url('/assets/ui/nome.png')`. No desenvolvimento, o Vite serve direto de
 | Classe | Onde usar |
 |---|---|
 | `.painel` | Telas inteiras e a placa de pausa. |
-| `.quadro` | Barra de baixo e minimapa. Mais nada no HUD, para não pesar. |
+| `.quadro` | Os dois cantos de baixo e o minimapa. Mais nada no HUD, para não pesar. |
 | `.recuo` | Listas e textos longos dentro de um painel. Nunca um dentro do outro. |
 | `.dica` | O que flutua: dica de item, plaquinhas do HUD, balão do mapa. |
 | `.papel` | Mapa e documentos. Texto em `--tinta`. |
@@ -85,20 +85,25 @@ Com movimento reduzido, nada pulsa nem desliza; a vida baixa ganha um contorno p
 
 ![HUD em 1080p](interface/hud-1080.webp)
 
-**Barra de baixo.** Um só `.quadro` no centro, a 6 pontos da borda, com quatro grupos separados por um sulco:
+> A imagem é a da maquete, com a barra no centro. Na 0.9.1, a pedido do usuário, ela foi dividida entre os dois cantos, e o meio de baixo ficou livre para a luta. Vale o texto.
+
+**Embaixo, à esquerda.** Um `.quadro` com duas partes separadas por um sulco:
 
 1. Medalhão do nível, que sai para fora da viga. Os cinco engastes acendem a cada ascensão. Ao lado, vida, mana e uma barra fina de experiência. Passar o cursor na barra fina mostra `Experiência 1.240 / 2.250`.
-2. As três armas rápidas, teclas `1`, `2` e `3`. A da mão fica acesa e mostra a proficiência numa barra fina na base.
-3. As quatro habilidades, `Q`, `E`, `R` e `F`, com o custo de mana no canto.
-4. As duas poções, `4` e `5`, com a quantidade.
+2. As duas poções, `4` e `5`, com a quantidade.
+
+**Embaixo, à direita.** Outro `.quadro`, com duas fileiras empilhadas:
+
+1. As três armas rápidas, teclas `1`, `2` e `3`. A da mão fica grande, acesa e com a proficiência numa barra fina na base. As guardadas usam o desenho de 16 pontos, menores, sem muita cor e meio transparentes. Cada uma ocupa sempre o mesmo lugar.
+2. As quatro habilidades, `Q`, `E`, `R` e `F`, com o custo de mana no canto.
 
 A trilha clara na vida mostra o que acabou de ser perdido. Abaixo de 25% de vida, a moldura pulsa.
 
-**Efeitos.** Plaquinhas à esquerda: ícone, nome, tempo e uma barra que esvazia. Efeito nocivo tem o tempo e a barra em `--pior` e fica embaixo dos bons.
+**Efeitos.** Plaquinhas acima das moedas: ícone, nome, tempo e uma barra que esvazia. Efeito nocivo tem o tempo e a barra em `--pior` e fica embaixo dos bons.
 
-**À direita, embaixo.** `3 pontos de atributo` com a tecla `C`, só quando houver, e as moedas. Até 1700 px de largura, os dois cantos sobem para cima da barra.
+**Moedas e pontos.** Logo acima da vida: as moedas e, só quando houver, `3 pontos de atributo` com a tecla `C`.
 
-**Aviso de ação.** No centro, logo acima da barra: `G` e o texto (`Falar com Maeve`).
+**Aviso de ação.** No centro, embaixo: `G` e o texto (`Falar com Maeve`).
 
 **Chefe.** No alto, ao centro: nome, nível e barra com ponteiras de ferro. Os traços claros marcam onde cada fase começa. Elite usa a mesma barra, sem traços.
 

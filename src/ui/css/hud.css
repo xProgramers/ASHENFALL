@@ -1,45 +1,52 @@
 /* HUD. Regras em docs/10-interface.md; peças em theme.css. Só o minimapa recebe o mouse. */
 .hud { position: absolute; inset: 0; }
 
-/* ---------- Barra de baixo ---------- */
-#ui .cinto { position: absolute; left: 50%; bottom: calc(var(--px) * 6); translate: -50% 0; display: flex; align-items: center; gap: calc(var(--px) * 5); padding: calc(var(--px) * 4) calc(var(--px) * 7); }
-.cinto .vitals { display: flex; align-items: center; gap: calc(var(--px) * 3); }
-.cinto .bars { width: 16rem; display: grid; gap: calc(var(--px) * 1); }
-.cinto .grupo { position: relative; top: calc(var(--px) * -3); display: flex; gap: calc(var(--px) * 3); }
-.cinto .poste { align-self: stretch; width: calc(var(--px) * 2); margin: calc(var(--px) * 1) 0; background: linear-gradient(90deg, #1c1315 50%, var(--linha) 50%); }
+/* ---------- Cantos de baixo: o meio fica livre para a luta ---------- */
+.canto { position: absolute; left: 1rem; bottom: 1rem; display: grid; gap: 0.45rem; justify-items: start; }
+#ui .viga { display: flex; align-items: center; gap: calc(var(--px) * 5); padding: calc(var(--px) * 4) calc(var(--px) * 6); }
+.viga .vitals { display: flex; align-items: center; gap: calc(var(--px) * 3); }
+.viga .bars { width: 16rem; display: grid; gap: calc(var(--px) * 1); }
+.viga .grupo { position: relative; top: calc(var(--px) * -3); display: flex; gap: calc(var(--px) * 3); }
+.viga .poste { align-self: stretch; width: calc(var(--px) * 2); margin: calc(var(--px) * 1) 0; background: linear-gradient(90deg, #1c1315 50%, var(--linha) 50%); }
 /* O medalhão é mais alto que a viga e sai para fora dela. */
-#ui .cinto .medalhao { margin-block: calc(var(--px) * -6); }
-#ui .cinto .medalhao > b { font: 600 2rem/0.9 var(--titulo); }
-#ui .cinto .medalhao > small { font: 500 0.95rem/1 var(--texto); color: var(--medio); }
-#ui .cinto .engaste { position: absolute; left: 50%; top: 50%; margin: calc(var(--px) * -3.5); transform: rotate(var(--a)) translateY(calc(var(--px) * -20.5)) rotate(calc(-1 * var(--a))); }
-#ui .hud .xp { position: absolute; left: 50%; bottom: calc(100% + var(--px) * 5); translate: -50% 0; padding: 0.1rem 0.7rem 0.2rem; white-space: nowrap; font: 500 var(--t-normal)/1.3 var(--texto); }
+#ui .viga .medalhao { margin-block: calc(var(--px) * -6); }
+#ui .viga .medalhao > b { font: 600 2rem/0.9 var(--titulo); }
+#ui .viga .medalhao > small { font: 500 0.95rem/1 var(--texto); color: var(--medio); }
+#ui .viga .engaste { position: absolute; left: 50%; top: 50%; margin: calc(var(--px) * -3.5); transform: rotate(var(--a)) translateY(calc(var(--px) * -20.5)) rotate(calc(-1 * var(--a))); }
+#ui .hud .xp { position: absolute; left: 50%; bottom: calc(100% + var(--px) * 5); translate: -50% 0; z-index: 1; padding: 0.1rem 0.7rem 0.2rem; white-space: nowrap; font: 500 var(--t-normal)/1.3 var(--texto); }
 
-.cinto .casa > u { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--px) * 2); background: linear-gradient(var(--brasa-clara), var(--brasa)); transform: scaleX(var(--v)); transform-origin: 0 50%; }
-.cinto .casa > s { position: absolute; inset: 0; background: conic-gradient(transparent var(--giro), rgb(16 11 13 / 0.68) var(--giro)); }
-.cinto .casa > strong { position: absolute; font: 700 1.5rem/1 var(--texto); text-shadow: 0 0 3px #14100f, 0 0 3px #14100f, 0 0 5px #14100f; }
-.cinto .recarga > .ico { opacity: 0.75; }
-.cinto .pronta > .ico { animation: acende 0.45s ease-out; }
-.cinto .sem-mana > .ico { filter: grayscale(0.85) brightness(0.6); }
-#ui .cinto .sem-mana > b.custo { background: var(--mana-texto); color: var(--escuro); text-shadow: none; }
-.cinto .espera > .ico:first-child { filter: grayscale(0.7) brightness(0.45); }
-.cinto .espera > .falta { position: absolute; right: calc(var(--px) * -1); top: calc(var(--px) * -1); }
-@media (max-height: 899px) { #ui .cinto { padding-block: calc(var(--px) * 2); } .cinto .bars { width: 14rem; } }
-@media (max-width: 1100px) { #ui .cinto { gap: calc(var(--px) * 3); padding-inline: calc(var(--px) * 4); } .cinto .bars { width: 12rem; } }
+#ui .arsenal { position: absolute; right: 1rem; bottom: 1rem; flex-direction: column; align-items: stretch; gap: calc(var(--px) * 11); padding-top: calc(var(--px) * 6); }
+/* Cada arma ocupa sempre o mesmo lugar, guardada ou na mão: trocar não empurra as vizinhas. */
+.arsenal .rapidas { display: grid; grid-template-columns: repeat(3, var(--casa)); justify-content: center; height: var(--casa); place-items: end center; }
+#ui .arsenal .guardada { width: calc(var(--px) * 24); height: calc(var(--px) * 24); opacity: 0.62; }
+#ui .arsenal .guardada > .ico { filter: grayscale(0.45) brightness(1.1); }
+.arsenal .rapidas .acesa { box-shadow: 0 0 calc(var(--px) * 9) calc(var(--px) * 1) rgb(242 171 78 / 0.5); }
+.arsenal .rapidas .acesa > .ico { animation: acende 0.35s ease-out; }
 
-/* ---------- Cantos e avisos ---------- */
-.efeitos { position: absolute; left: 1rem; bottom: 1rem; display: grid; gap: 0.35rem; justify-items: start; }
+.viga .casa > u { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--px) * 2); background: linear-gradient(var(--brasa-clara), var(--brasa)); transform: scaleX(var(--v)); transform-origin: 0 50%; }
+.viga .casa > s { position: absolute; inset: 0; background: conic-gradient(transparent var(--giro), rgb(16 11 13 / 0.68) var(--giro)); }
+.viga .casa > strong { position: absolute; font: 700 1.5rem/1 var(--texto); text-shadow: 0 0 3px #14100f, 0 0 3px #14100f, 0 0 5px #14100f; }
+.viga .recarga > .ico { opacity: 0.75; }
+.viga .pronta > .ico { animation: acende 0.45s ease-out; }
+.viga .sem-mana > .ico { filter: grayscale(0.85) brightness(0.6); }
+#ui .viga .sem-mana > b.custo { background: var(--mana-texto); color: var(--escuro); text-shadow: none; }
+.viga .espera > .ico:first-child { filter: grayscale(0.7) brightness(0.45); }
+.viga .espera > .falta { position: absolute; right: calc(var(--px) * -1); top: calc(var(--px) * -1); }
+@media (max-height: 899px) { #ui .viga:not(.arsenal) { padding-block: calc(var(--px) * 2); } .viga .bars { width: 14rem; } }
+@media (max-width: 1100px) { #ui .viga { gap: calc(var(--px) * 3); padding-inline: calc(var(--px) * 4); } .viga .bars { width: 12rem; } }
+
+/* ---------- Efeitos e avisos ---------- */
+.efeitos { display: grid; gap: 0.35rem; justify-items: start; }
 #ui .efeito { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 0.5rem; min-width: 10.5rem; padding: 0.1rem 0.7rem 0.25rem 0.2rem; line-height: 1.15; }
 .efeito .ico { grid-row: span 2; }
 .efeito small { font-size: 0.95rem; color: var(--medio); }
 .efeito > u { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--px) * 1.5); background: var(--melhor); transform: scaleX(var(--v)); transform-origin: 0 50%; }
 .efeito.nocivo > u { background: var(--pior); }
 .efeito.nocivo small { color: var(--pior); }
-.canto { position: absolute; right: 1rem; bottom: 1rem; display: grid; gap: 0.4rem; justify-items: end; }
-#ui .canto .dica { display: flex; align-items: center; gap: 0.5rem; padding: 0.1rem 0.7rem 0.2rem; font-weight: 700; }
-/* Tela estreita: as plaquinhas sobem para cima da viga em vez de passar por baixo dela. */
-@media (max-width: 1700px) { .efeitos, .canto { bottom: calc(var(--px) * 72); } }
+#ui .avulsos { display: flex; gap: 0.45rem; }
+#ui .avulsos .dica { display: flex; align-items: center; gap: 0.5rem; padding: 0.1rem 0.7rem 0.2rem; font-weight: 700; }
 
-#ui .hud .sobre { position: absolute; left: 50%; bottom: calc(var(--px) * 72); translate: -50% 0; display: flex; align-items: center; gap: 0.6rem; padding: 0.15rem 0.8rem 0.25rem 0.5rem; white-space: nowrap; font-weight: 700; font-size: 1.15rem; }
+#ui .hud .sobre { position: absolute; left: 50%; bottom: 12vh; translate: -50% 0; display: flex; align-items: center; gap: 0.6rem; padding: 0.15rem 0.8rem 0.25rem 0.5rem; white-space: nowrap; font-weight: 700; font-size: 1.15rem; }
 #ui .hud .aviso { position: absolute; left: 50%; top: 25vh; translate: -50% 0; width: max-content; max-width: min(34rem, 80vw); padding: 0.35rem 1.2rem 0.55rem; text-align: center; animation: surge 0.35s; }
 #ui .hud .aviso h2 { font-size: 1.5rem; color: var(--brasa-clara); }
 #ui .hud .chegada { position: absolute; left: 0; right: 0; top: 14vh; text-align: center; font: 600 3.4rem/1.1 var(--gotica); text-shadow: 0 0 1.2rem #14100f, 0 0 5px #14100f, 0 2px 4px #14100f; animation: chegada 2.5s ease-in-out both; }
@@ -68,8 +75,8 @@
 .placa .meta.feita { color: var(--apagado); }
 .placa .pronta { color: var(--brasa-clara); font-weight: 700; font-size: 1rem; }
 
-/* Janela baixa: três missões bastam, e as plaquinhas do canto ficam lado a lado, para uma coluna não cair sobre a outra. */
-@media (max-height: 899px) { .placa li:nth-child(n + 4) { display: none; } .canto { grid-auto-flow: column; align-items: end; } }
+/* Janela baixa: três missões bastam, para a coluna não cair sobre as armas. */
+@media (max-height: 899px) { .placa li:nth-child(n + 4) { display: none; } }
 
 /* ---------- Controles e quadros por segundo ---------- */
 .alto { position: absolute; left: 1rem; top: 1rem; display: grid; gap: 0.5rem; justify-items: start; }

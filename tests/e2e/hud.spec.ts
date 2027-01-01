@@ -71,6 +71,18 @@ test('o destino aparece na plaquinha, diz por qual mapa ir e some ao chegar', as
   await expect(plate).toContainText('Por Campos e Mata do Norte');
   await follow('greenfall-01', 'Cogumelos raros');
   await expect(plate).toContainText('20 passos');
+  // Nada sai da tela, e a base do meio fica livre.
+  const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+  for (const part of ['.minimapa', '.placa.lugar', '.arsenal', '.canto']) {
+    const b = await page.locator(part).boundingBox();
+    if (!b) throw new Error(`${part} não aparece`);
+    expect(b.x).toBeGreaterThanOrEqual(0);
+    expect(b.x + b.width).toBeLessThanOrEqual(width);
+    expect(b.y + b.height).toBeLessThanOrEqual(height);
+    expect(b.x < width / 2 && b.x + b.width > width / 2).toBe(false);
+  }
+  await expect(page.locator('.arsenal .acesa')).toHaveCount(1);
+  await expect(page.locator('.arsenal .guardada')).toHaveCount(2);
   await page.evaluate(() => { const w = (window.__game.scene.getScene('game') as GameScene).sim; w.player.pos.x += 600; w.player.prev = { ...w.player.pos }; });
   await expect(page.getByRole('status')).toHaveText('Você chegou: Cogumelos raros');
   await expect(plate).not.toContainText('Cogumelos raros');

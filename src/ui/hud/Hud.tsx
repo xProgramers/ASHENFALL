@@ -28,12 +28,12 @@ export function Hud() {
           </aside>
           <Notice />
           <Focus />
-          <Effects />
-          <Belt />
           <div className="canto">
-            <FreePoints />
-            <Purse />
+            <Effects />
+            <div className="avulsos"><Purse /><FreePoints /></div>
+            <Hero />
           </div>
+          <Arsenal />
         </>
       )}
       <div className="alto">
@@ -44,9 +44,10 @@ export function Hud() {
   );
 }
 
-const Belt = memo(function Belt() {
+/** Embaixo à esquerda: quem é o personagem e o que o mantém de pé. */
+const Hero = memo(function Hero() {
   return (
-    <div className="cinto quadro">
+    <div className="viga quadro">
       <div className="vitals">
         <Medal />
         <div className="bars">
@@ -56,11 +57,17 @@ const Belt = memo(function Belt() {
         </div>
       </div>
       <i className="poste" />
-      <div className="grupo"><Weapon index={0} /><Weapon index={1} /><Weapon index={2} /></div>
-      <i className="poste" />
-      <div className="grupo">{([0, 1, 2, 3] as const).map((i) => <Skill key={i} index={i} />)}</div>
-      <i className="poste" />
       <div className="grupo">{([0, 1] as const).map((i) => <Potion key={i} index={i} />)}</div>
+    </div>
+  );
+});
+
+/** Embaixo à direita: as armas empilhadas sobre as habilidades da que está na mão. */
+const Arsenal = memo(function Arsenal() {
+  return (
+    <div className="viga quadro arsenal">
+      <div className="grupo rapidas">{([0, 1, 2] as const).map((i) => <Weapon key={i} index={i} />)}</div>
+      <div className="grupo">{([0, 1, 2, 3] as const).map((i) => <Skill key={i} index={i} />)}</div>
     </div>
   );
 });
@@ -128,7 +135,7 @@ function ExperienceText({ shown }: { shown: boolean }) {
   return <p className={shown ? 'dica xp' : 'sr-only'}>{text}</p>;
 }
 
-/** As três armas das teclas. A da mão fica acesa e mostra a proficiência na base. */
+/** As três armas das teclas. A da mão fica grande, acesa e com a proficiência na base; as outras, pequenas e apagadas. */
 function Weapon({ index }: { index: number }) {
   const icon = useUi((s) => s.hud?.arms[index]?.icon ?? '');
   const held = useUi((s) => s.hud?.arms[index]?.held ?? false);
@@ -136,8 +143,8 @@ function Weapon({ index }: { index: number }) {
   const level = useUi(hud((h) => h.weapon.level, 1));
   const share = useUi(hud((h) => (h.weapon.xpToNext > 0 ? Math.round(ratio(h.weapon.xp, h.weapon.xpToNext) * 100) / 100 : 1), 0));
   return (
-    <div className={held ? 'casa acesa' : 'casa'} role="img" aria-label={held ? `${index + 1}: ${name}, na mão, proficiência ${level}` : `${index + 1}: outra arma`}>
-      <Icon id={icon} />
+    <div className={held ? 'casa acesa' : 'casa guardada'} role="img" aria-label={held ? `${index + 1}: ${name}, na mão, proficiência ${level}` : `${index + 1}: outra arma`}>
+      <Icon id={icon} small={!held} />
       {held && <u style={{ '--v': share }} />}
       <kbd>{index + 1}</kbd>
     </div>
