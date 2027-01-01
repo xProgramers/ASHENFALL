@@ -6,18 +6,11 @@ import type { MinimapZoom } from '../store';
 export const ZOOMS = [0.2, 0.31, 0.5] as const;
 export const stepZoom = (z: MinimapZoom, by: number): MinimapZoom => Math.min(2, Math.max(0, z + Math.sign(by))) as MinimapZoom;
 
-/** Onde começa a imagem num eixo, para o jogador ficar no meio. Na beira do mundo ela para e quem anda é a seta. */
-export const viewOffset = (at: number, size: number, view: number): number =>
-  size <= view ? (view - size) / 2 : Math.max(view - size, Math.min(0, view / 2 - at));
-
-/** Leva um ponto de fora da vista até a borda, na direção em que ele está visto do jogador. */
-export function pinToEdge(from: { x: number; y: number }, to: { x: number; y: number }, view: number, inset: number): { x: number; y: number; stuck: boolean } {
-  const lo = inset, hi = view - inset, dx = to.x - from.x, dy = to.y - from.y;
-  if (to.x >= lo && to.x <= hi && to.y >= lo && to.y <= hi) return { x: to.x, y: to.y, stuck: false };
-  const fit = (a: number, d: number) => (d > 0 ? (hi - a) / d : d < 0 ? (lo - a) / d : 1);
-  // Perto da beira do mundo o jogador pode estar além da margem: nunca anda para trás.
-  const t = Math.max(0, Math.min(1, fit(from.x, dx), fit(from.y, dy))), keep = (v: number) => Math.min(hi, Math.max(lo, v));
-  return { x: keep(from.x + dx * t), y: keep(from.y + dy * t), stuck: true };
+/** Leva um ponto de fora da vista redonda até a beira dela, na direção em que ele está visto do jogador, que fica no centro. */
+export function pinToEdge(from: { x: number; y: number }, to: { x: number; y: number }, radius: number): { x: number; y: number; stuck: boolean } {
+  const dx = to.x - from.x, dy = to.y - from.y, far = Math.hypot(dx, dy);
+  if (far <= radius) return { x: to.x, y: to.y, stuck: false };
+  return { x: from.x + (dx / far) * radius, y: from.y + (dy / far) * radius, stuck: true };
 }
 
 /** Entre dois ângulos, pelo lado mais curto. */

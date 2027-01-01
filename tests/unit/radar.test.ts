@@ -1,33 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { formatSteps, pinToEdge, stepZoom, turnTo, viewOffset } from '../../src/ui/hud/radar';
+import { formatSteps, pinToEdge, stepZoom, turnTo } from '../../src/ui/hud/radar';
 import { harmView } from '../../src/game/worldViews';
 import type { Actor } from '../../src/sim/types';
 
 describe('minimapa', () => {
-  it('centra o jogador e para na beira do mundo', () => {
-    expect(viewOffset(500, 1000, 200)).toBe(-400);
-    expect(viewOffset(130, 1000, 200)).toBe(-30);
-    expect(viewOffset(30, 1000, 200)).toBe(0);
-    expect(viewOffset(990, 1000, 200)).toBe(-800);
-  });
-  it('centra um mapa menor que a vista', () => {
-    expect(viewOffset(10, 100, 200)).toBe(50);
-  });
   it('deixa no lugar o destino que está à vista', () => {
-    expect(pinToEdge({ x: 100, y: 100 }, { x: 150, y: 40 }, 200, 10)).toEqual({ x: 150, y: 40, stuck: false });
+    expect(pinToEdge({ x: 100, y: 100 }, { x: 150, y: 40 }, 90)).toEqual({ x: 150, y: 40, stuck: false });
   });
-  it('prende o destino distante na borda, na mesma direção', () => {
-    expect(pinToEdge({ x: 100, y: 100 }, { x: 1000, y: 100 }, 200, 10)).toEqual({ x: 190, y: 100, stuck: true });
-    const p = pinToEdge({ x: 100, y: 100 }, { x: 700, y: -200 }, 200, 10);
-    expect(p.x).toBe(190);
+  it('prende o destino distante na beira do círculo, na mesma direção', () => {
+    expect(pinToEdge({ x: 100, y: 100 }, { x: 1000, y: 100 }, 90)).toEqual({ x: 190, y: 100, stuck: true });
+    const p = pinToEdge({ x: 100, y: 100 }, { x: 700, y: -200 }, 90);
+    expect(Math.hypot(p.x - 100, p.y - 100)).toBeCloseTo(90);
     expect((p.y - 100) / (p.x - 100)).toBeCloseTo(-0.5);
   });
-  it('não sai da vista com o jogador encostado na beira do mundo', () => {
-    for (const to of [{ x: -500, y: 90 }, { x: 900, y: 900 }, { x: 5, y: 900 }]) {
-      const p = pinToEdge({ x: 4, y: 198 }, to, 200, 10);
-      expect(Math.min(p.x, p.y)).toBeGreaterThanOrEqual(10);
-      expect(Math.max(p.x, p.y)).toBeLessThanOrEqual(190);
-    }
+  it('no canto do quadrado, mas fora do círculo, também prende', () => {
+    expect(pinToEdge({ x: 100, y: 100 }, { x: 180, y: 180 }, 90).stuck).toBe(true);
   });
   it('gira pelo lado mais curto', () => {
     expect(turnTo(3, -3, 0.5)).toBeCloseTo(Math.PI);

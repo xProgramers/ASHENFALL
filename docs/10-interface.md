@@ -52,7 +52,7 @@ Escreva `url('/assets/ui/nome.png')`. No desenvolvimento, o Vite serve direto de
 | Classe | Onde usar |
 |---|---|
 | `.painel` | Telas inteiras e a placa de pausa. |
-| `.quadro` | O minimapa. Mais nada no HUD, para não pesar. |
+| `.quadro` | Quadros pequenos dentro de uma tela. Não se usa no HUD. |
 | `.recuo` | Listas e textos longos dentro de um painel. Nunca um dentro do outro. |
 | `.dica` | O que flutua: dica de item, avisos do HUD, balão do mapa. |
 | `.papel` | Mapa e documentos. Texto em `--tinta`. |
@@ -87,7 +87,7 @@ Com movimento reduzido, nada pulsa nem desliza; a vida baixa ganha um contorno p
 
 > A imagem é a da maquete, com a barra no centro. Na 0.9.1, a pedido do usuário, ela foi dividida entre os dois cantos, e o meio de baixo ficou livre para a luta. Vale o texto.
 
-**Sem caixas.** Também a pedido do usuário, só o minimapa tem moldura. Vida, armas, habilidades, missões, moedas e efeitos ficam direto sobre o cenário. O texto usa `.solto`: letra cheia com contorno escuro. Caixa só em avisos passageiros (`.dica`) e na lista de controles do começo.
+**Sem caixas.** Também a pedido do usuário, nada no HUD tem moldura. Vida, armas, habilidades, missões, moedas e efeitos ficam direto sobre o cenário. O texto usa `.solto`: letra cheia com contorno escuro. Caixa só em avisos passageiros (`.dica`) e na lista de controles do começo.
 
 **Embaixo, à esquerda.**
 
@@ -113,9 +113,9 @@ A trilha clara na vida mostra o que acabou de ser perdido. Abaixo de 25% de vida
 
 ### Minimapa
 
-- Quadrado, no alto à direita: 128 pontos de lado, ou 98 em janela com menos de 900 px de altura. Norte sempre para cima.
+- Redondo, no alto à direita, com uma linha marrom grossa em volta e sem moldura: 128 pontos de diâmetro, ou 98 em janela com menos de 900 px de altura. Norte sempre para cima.
 - Três aproximações: 0,2, 0,31 e 0,5 `--px` por ponto da imagem do mapa. A do meio é a inicial. Mudam com `+` e `-`, ou com a roda do mouse sobre ele. A escolha fica guardada.
-- Na beira do mundo, a imagem para e quem anda é a seta. Nunca aparece vazio.
+- O jogador fica sempre no centro, e o mapa anda por baixo. Além da beira do mundo aparece o cenário em volta (`volta-<mapa>.png`), feito por `tools/world/volta.py`: a mata que já existe naquela beira, os rios que continuam, ou rocha nas grutas. Ninguém chega lá.
 - Clicar abre o mapa.
 - Inimigo comum é um quadrado vermelho; elite, um losango laranja maior; chefe, a caveira. Pessoas, marcos, passagens e pontos usam os `.pino`, na versão `.p`.
 - O que está fora da vista não aparece, menos o destino, que fica preso na borda.
@@ -136,10 +136,10 @@ Quase a tela toda. À esquerda, uma coluna de 17,5rem com `Lugares` e `Seus pont
 | Mover | Arrastar | Setas, 80 px por toque |
 | Voltar para você | Botão da mira, `Centrar em mim` | `Home` |
 
-- De 100% (o mapa inteiro cobre a vista) a 400%, em passos de 1,25 vez. Abre em 140%, centrado em você.
+- De 100% (o mapa inteiro cabe na vista) a 600%, em passos de 1,25 vez. Abre em 100%: o mapa fica parado, e quem muda de lugar é o sinal do jogador. Dos lados aparece o mesmo cenário do minimapa, que escurece aos poucos; clicar nele não marca nada.
 - O mapa não sai da vista. Clicar só conta se o cursor andou menos de 4 px.
 - Os sinais têm tamanho fixo. Ordem, de baixo para cima: marcos, passagens, pessoas, missões, seus pontos, destino, você.
-- Nomes de lugares e dos seus pontos ficam sempre visíveis; os de pessoas e marcos, ao passar o cursor ou a partir de 200%. Se dois nomes se cobrem, some o do sinal que está mais embaixo na ordem.
+- Nomes de lugares e dos seus pontos ficam sempre visíveis; os de pessoas e marcos, ao passar o cursor ou a partir de 240%. Se dois nomes se cobrem, some o do sinal que está mais embaixo na ordem.
 - As setas precisam parar no mapa (`stopPropagation`); hoje `menuKeys.ts` as usa para trocar o foco.
 
 ### Pontos

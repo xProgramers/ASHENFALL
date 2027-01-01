@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEve
 import type { MarkerKind } from '../../shared/types';
 import { EditPoint, MAX_POINTS, NewPoint, SpotCard } from '../map/Balloon';
 import { isGuided, pinKey, SIDE, World, type Scale, type Shown } from '../map/World';
-import { clampCamera, CLICK_SLACK, offsetOf, PAN_STEP, panBy, seat, toMap, worldSize, ZOOM, zoomBy, type Camera, type Point, type Size } from '../map/view';
+import { clampCamera, CLICK_SLACK, offsetOf, onMap, PAN_STEP, panBy, seat, toMap, worldSize, ZOOM, zoomBy, type Camera, type Point, type Size } from '../map/view';
 import { Mini, PanelScreen, PinIcon, type PinSign } from '../pecas';
 import type { MapPin, MapView } from '../store';
 import { useUi } from '../store';
@@ -84,8 +84,8 @@ function Atlas({ maps, here }: { maps: MapView[]; here: MapView }) {
     if (pin?.warp) { request({ type: 'warp', ...pin.warp }); return; }
     if (key === 'destino') { setTalk(talk ? null : { mode: 'pin', key }); return; }
     if (pin && key) { setTalk(talk?.mode === 'pin' && talk.key === key ? null : { mode: 'pin', key }); return; }
-    // Com um balão aberto, clicar fora só desiste dele.
-    setTalk(talk ? null : { mode: 'new', ...toMap(cam, view, ratio, at) });
+    // Com um balão aberto, clicar fora só desiste dele. No cenário em volta não há o que marcar.
+    setTalk(talk || !onMap(cam, view, ratio, at) ? null : { mode: 'new', ...toMap(cam, view, ratio, at) });
   };
   const onClick = (e: MouseEvent) => { const dragged = drag.current?.moved; drag.current = null; if (!dragged) act(keyAt(e.target), inView(e)); };
   const onContext = (e: MouseEvent) => {
@@ -94,7 +94,7 @@ function Atlas({ maps, here }: { maps: MapView[]; here: MapView }) {
     const key = keyAt(e.target), pin = findPin(key);
     if (key === 'destino') follow(null);
     else if (pin) followPin(pin);
-    else follow({ ...toMap(cam, view, ratio, inView(e)), name: SPOT_NAME, marker: null });
+    else if (onMap(cam, view, ratio, inView(e))) follow({ ...toMap(cam, view, ratio, inView(e)), name: SPOT_NAME, marker: null });
   };
 
   const onDown = (e: PointerEvent) => { setQuiet(true); if (e.button === 0) { const p = { x: e.clientX, y: e.clientY }; drag.current = { id: e.pointerId, from: p, last: p, moved: false }; } };

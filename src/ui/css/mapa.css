@@ -25,6 +25,8 @@
 /* Só esta camada anda ao arrastar. */
 .mundo { position: absolute; left: 0; top: 0; will-change: transform; }
 .mundo > img { display: block; }
+/* Mata ou rocha em volta, onde ninguém chega. */
+.mundo > img.volta { position: absolute; max-width: none; pointer-events: none; }
 .mundo > img.nitido { image-rendering: pixelated; }
 .mundo > svg { position: absolute; inset: 0; pointer-events: none; }
 .mundo line { stroke-dasharray: calc(var(--px) * 4) calc(var(--px) * 4); }

@@ -34,16 +34,19 @@ async function at(page: Page, x: number, y: number) {
 test('o mapa aproxima com a roda e as teclas, arrasta, anda com as setas e volta para o jogador', async ({ page }) => {
   await openMap(page);
   const zoom = page.getByLabel('Aproximação');
-  await expect(zoom).toHaveText('140%');
+  await expect(zoom).toHaveText('100%');
   const start = await world(page), p = await at(page, 0.6, 0.4);
   await page.mouse.move(p.x, p.y);
   await page.mouse.wheel(0, -120);
-  await expect(zoom).toHaveText('175%');
+  await expect(zoom).toHaveText('125%');
   expect((await world(page)).w).toBeGreaterThan(start.w);
   await page.keyboard.press('-');
-  await expect(zoom).toHaveText('140%');
+  await expect(zoom).toHaveText('100%');
   await page.getByRole('button', { name: 'Aproximar', exact: true }).click();
-  await expect(zoom).toHaveText('175%');
+  await expect(zoom).toHaveText('125%');
+  // Mais perto, para haver mapa a andar para todos os lados.
+  for (let i = 0; i < 4; i++) await page.keyboard.press('+');
+  await expect(zoom).toHaveText('305%');
 
   await page.keyboard.press('Home');
   const home = await world(page);
@@ -118,9 +121,31 @@ test('o botão direito segue um lugar, e de novo no destino para; Enter marca no
   expect((await compass(page)).goal).toBeNull();
 
   await page.locator('.vista').focus();
+  for (let i = 0; i < 3; i++) await page.keyboard.press('+');
   for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
   await expect(page.getByLabel('Nome do ponto')).toBeFocused();
   await page.keyboard.press('Enter');
   expect((await compass(page)).names).toEqual(['Bandeira']);
+});
+
+test('o mapa abre inteiro e parado: quem muda de lugar é o sinal do jogador, e a volta não se marca', async ({ page }) => {
+  await openMap(page);
+  const me = () => page.locator('.marca.eu').evaluate((e) => ({ x: parseFloat((e as HTMLElement).style.left), y: parseFloat((e as HTMLElement).style.top) }));
+  const spot = () => page.evaluate(() => ({ ...(window.__game.scene.getScene('game') as GameScene).sim.player.pos }));
+  const before = await world(page), from = await me(), start = await spot();
+  const edge = await at(page, 0.02, 0.5);
+  await page.mouse.click(edge.x, edge.y);
+  await expect(page.getByLabel('Nome do ponto')).toBeHidden();
+  await expect.poll(() => page.locator('.volta').evaluate((e) => (e as HTMLImageElement).naturalWidth)).toBe(2600);
+  await page.keyboard.press('KeyM');
+  await page.evaluate(() => { const p = (window.__game.scene.getScene('game') as GameScene).sim.player; p.pos = { x: p.pos.x + 900, y: p.pos.y - 600 }; });
+  await page.waitForTimeout(300);
+  await page.keyboard.press('KeyM');
+  await expect(page.locator('.marca.eu')).toBeVisible();
+  expect(await world(page)).toEqual(before);
+  const to = await me(), end = await spot(), scale = before.w / (await page.evaluate(() => (window.__game.scene.getScene('game') as GameScene).sim.map.width));
+  expect(Math.hypot(end.x - start.x, end.y - start.y)).toBeGreaterThan(300);
+  expect(Math.abs(to.x - from.x - (end.x - start.x) * scale)).toBeLessThan(2);
+  expect(Math.abs(to.y - from.y - (end.y - start.y) * scale)).toBeLessThan(2);
 });

@@ -30,6 +30,7 @@ Para trabalhar num mapa sem mexer nos do jogo: `RASCUNHO=1 MAPA=2 SAIDA=/tmp/m2 
 - `greenfall-01.tmj` a `greenfall-04.tmj` e `mourning-01.tmj` a `mourning-04.tmj`: abrem no Tiled 1.9 ou mais novo. Tiles de 32 px; o jogo exibe tudo em 2×.
 - `<mapa>.lugares.json`: resumo que o jogo lê sem abrir o mapa.
 - `ground-<mapa>-<coluna>-<linha>.png` (chão pintado, em pedaços de 1024 px), `agua-<mapa>.png`, `mini-<mapa>.png` (tela do mapa), `details.png` (flores, folhas, seixos reutilizáveis).
+- `volta-<mapa>.png`: cenário em volta do mapa, só para o mapa e o minimapa. Rode `volta.py` depois de `gerar.py`.
 - `props.png` + `props.json`: atlas de todos os mapas, gravado com `MAPA=1`. Os mapas 5 a 8 usam o bioma `pantano`, com paleta trocada em `paleta.py` e arquivos próprios terminados em `-pantano`, gravados com `MAPA=5`. `props-tiled.png`: mesma arte montada, usada só pelo editor.
 
 ## Editar no Tiled

@@ -1,7 +1,7 @@
 import { memo, useMemo, type ReactNode } from 'react';
 import { PinIcon, type PinSign } from '../pecas';
 import type { MapPin, MapView } from '../store';
-import { lineBetween, placeLabels, seat, type Box, type Label, type Point, type Size } from './view';
+import { lineBetween, placeLabels, seat, VOLTA, type Box, type Label, type Point, type Size } from './view';
 
 /** Medidas da janela que mudam o tamanho dos sinais e das letras. */
 export interface Scale { px: number; rem: number }
@@ -64,6 +64,7 @@ export const World = memo(function World({ map, size, scale, shown, names, hover
     <>
       {/* Só amplia ponto a ponto quando cada um já ocupa quase dois na tela; menos que isso, os pontos sairiam desiguais. */}
       <img className={size.w * devicePixelRatio >= 1200 * 1.9 ? 'nitido' : undefined} src={`assets/world/mini-${map.id}.png`} alt={`Mapa: ${map.name}`} draggable={false} width={size.w} height={size.h} />
+      <img className={`volta${size.w * devicePixelRatio >= 1200 * 1.9 ? ' nitido' : ''}`} src={`assets/world/volta-${map.id}.png`} alt="" draggable={false} style={{ left: (-VOLTA.x * size.w) / VOLTA.mini, top: (-VOLTA.y * size.w) / VOLTA.mini, width: size.w * (1 + (2 * VOLTA.x) / VOLTA.mini), height: size.h + (2 * VOLTA.y * size.w) / VOLTA.mini }} />
       {line && (
         <svg width={size.w} height={size.h} aria-hidden="true">
           {(['fundo', 'frente'] as const).map((c) => <line key={c} className={c} x1={line.a.x} y1={line.a.y} x2={line.b.x} y2={line.b.y} />)}

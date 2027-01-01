@@ -1,7 +1,8 @@
 import { memo, useEffect, useRef } from 'react';
 import { useUi, type MapPin, type MinimapZoom, type RadarView } from '../store';
+import { VOLTA } from '../map/view';
 import { Mini } from '../pecas';
-import { formatSteps, pinToEdge, stepZoom, turnTo, viewOffset, ZOOMS } from './radar';
+import { formatSteps, pinToEdge, stepZoom, turnTo, ZOOMS } from './radar';
 
 /** Colunas de pinos.png, de 19 pontos cada. */
 const PIN = 19, COLUMN = { player: 0, npc: 1, portal: 2, quest: 3, stone: 5, guide: 6, flag: 7, treasure: 8, danger: 9, herb: 10, camp: 11, star: 12 } as const;
@@ -17,6 +18,8 @@ class Drawing {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly pins = new Image();
   private picture = new Image();
+  /** O cenário em volta do mapa, para a vista nunca mostrar vazio. */
+  private around = new Image();
   private map = '';
   /** Imagem do mapa já no tamanho da aproximação, para não reduzir a cada quadro. */
   private readonly ground = document.createElement('canvas');
@@ -39,7 +42,7 @@ class Drawing {
     this.pins.src = 'assets/ui/pinos.png';
   }
 
-  destroy(): void { cancelAnimationFrame(this.frame); this.pins.onload = this.picture.onload = null; }
+  destroy(): void { cancelAnimationFrame(this.frame); this.pins.onload = this.picture.onload = this.around.onload = null; }
 
   resize(): void {
     const root = getComputedStyle(document.documentElement), read = (name: string, or: number) => parseFloat(root.getPropertyValue(name)) || or;
@@ -64,6 +67,10 @@ class Drawing {
       this.picture = new Image();
       this.picture.onload = this.redraw;
       this.picture.src = `assets/world/mini-${r.map}.png`;
+      this.around.onload = null;
+      this.around = new Image();
+      this.around.onload = () => { this.groundKey = ''; this.redraw(); };
+      this.around.src = `assets/world/volta-${r.map}.png`;
     }
     const now = performance.now(), here = this.at(now);
     // Um salto (marco, renascer) não desliza.
@@ -89,9 +96,11 @@ class Drawing {
     const w = Math.round(im.naturalWidth * scale), h = Math.round(im.naturalHeight * scale), key = `${this.map} ${w}`;
     if (key !== this.groundKey) {
       this.groundKey = key;
-      this.ground.width = w; this.ground.height = h;
+      // Só a parte do cenário que o círculo alcança, igual dos quatro lados.
+      const edge = Math.ceil(VOLTA.y * scale), { around } = this;
+      this.ground.width = w + edge * 2; this.ground.height = h + edge * 2;
       const c = this.ground.getContext('2d');
-      if (c) { c.imageSmoothingEnabled = scale < 1 || scale % 1 !== 0; c.imageSmoothingQuality = 'high'; c.drawImage(im, 0, 0, w, h); }
+      if (c) { c.imageSmoothingEnabled = scale < 1 || scale % 1 !== 0; c.imageSmoothingQuality = 'high'; c.drawImage(im, edge, edge, w, h); if (around.complete && around.naturalWidth) c.drawImage(around, edge - VOLTA.x * scale, edge - VOLTA.y * scale, around.naturalWidth * scale, around.naturalHeight * scale); }
     }
     return this.ground;
   }
@@ -100,18 +109,20 @@ class Drawing {
     this.frame = 0;
     const r = this.at(Math.max(now, this.since)), { ctx, unit: u } = this, view = this.canvas.width;
     if (!r) return;
-    const ground = this.scaledGround(ZOOMS[this.zoom] * this.px);
+    const scale = ZOOMS[this.zoom] * this.px, ground = this.scaledGround(scale), edge = Math.ceil(VOLTA.y * scale);
     if (!ground) return;
-    const w = ground.width, h = ground.height, ox = Math.round(viewOffset(r.x * w, w, view)), oy = Math.round(viewOffset(r.y * h, h, view));
+    const w = ground.width - edge * 2, h = ground.height - edge * 2, ox = Math.round(view / 2 - r.x * w), oy = Math.round(view / 2 - r.y * h);
     const spot = (p: { x: number; y: number }) => ({ x: ox + p.x * w, y: oy + p.y * h });
     const inside = (p: { x: number; y: number }, m: number) => p.x > -m && p.y > -m && p.x < view + m && p.y < view + m;
-    ctx.drawImage(ground, ox, oy);
+    // O jogador fica sempre no centro, e quem anda é o mapa.
+    ctx.fillStyle = '#1b1517'; ctx.fillRect(0, 0, view, view);
+    ctx.drawImage(ground, ox - edge, oy - edge);
     ctx.imageSmoothingEnabled = false;
     const me = spot(r), half = (PIN * u) / 2;
     const pin = (column: number, p: { x: number; y: number }, tip = false) => {
       if (inside(p, half * 2)) ctx.drawImage(this.pins, column * PIN, 0, PIN, PIN, Math.round(p.x - half), Math.round(p.y - (tip ? PIN * u : half)), PIN * u, PIN * u);
     };
-    const goal = r.guide && pinToEdge(me, spot(r.guide), view, 11 * u);
+    const goal = r.guide && pinToEdge(me, spot(r.guide), view / 2 - 11 * u);
     if (goal) this.way(me, goal);
     for (const p of r.pins.filter((q) => ORDER[q.kind] !== undefined).sort((a, b) => (ORDER[a.kind] ?? 0) - (ORDER[b.kind] ?? 0))) {
       if (p.kind === 'place' || p.kind === 'player') continue;
@@ -185,7 +196,7 @@ export const Minimap = memo(function Minimap() {
   };
   // Pelo teclado, o mapa é a tecla M. Sem o foco aqui, Enter e Espaço continuam sendo do jogo.
   return (
-    <button type="button" className="quadro minimapa" tabIndex={-1} aria-label="Abrir o mapa" onMouseDown={(e) => e.preventDefault()} onClick={() => useUi.getState().openPanel('map')} onWheel={wheel}>
+    <button type="button" className="minimapa" tabIndex={-1} aria-label="Abrir o mapa" onMouseDown={(e) => e.preventDefault()} onClick={() => useUi.getState().openPanel('map')} onWheel={wheel}>
       <canvas ref={canvas} aria-hidden="true" />
     </button>
   );

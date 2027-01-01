@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { beside, clampCamera, lineBetween, offsetOf, panBy, placeLabels, seat, toMap, worldSize, ZOOM, zoomBy, type Camera, type Label } from '../../src/ui/map/view';
+import { beside, clampCamera, lineBetween, offsetOf, onMap, panBy, placeLabels, seat, toMap, worldSize, ZOOM, zoomBy, type Camera, type Label } from '../../src/ui/map/view';
 
 const VISTA = { w: 1420, h: 815 }, R = 1.25;
 const meio: Camera = { zoom: 1.4, x: 0.5, y: 0.5 };
 
 describe('vista do mapa', () => {
-  it('em 100%, o mapa cobre a vista, larga ou alta', () => {
-    for (const v of [VISTA, { w: 400, h: 900 }]) { const s = worldSize(v, R, 1); expect(s.w).toBeGreaterThanOrEqual(v.w); expect(s.h).toBeGreaterThanOrEqual(v.h); }
+  it('em 100%, o mapa inteiro cabe na vista, larga ou alta, e fica centrado', () => {
+    for (const v of [VISTA, { w: 400, h: 900 }]) { const s = worldSize(v, R, 1); expect(s.w).toBeLessThanOrEqual(v.w); expect(s.h).toBeLessThanOrEqual(v.h + 1);
+      const o = offsetOf(clampCamera({ zoom: 1, x: 0.1, y: 0.9 }, v, R), v, R); expect(o.x).toBe(Math.round((v.w - s.w) / 2)); expect(Math.abs(o.y - (v.h - s.h) / 2)).toBeLessThanOrEqual(1); }
+  });
+  it('o cenário em volta não é mapa', () => {
+    const c: Camera = { zoom: 1, x: 0.5, y: 0.5 };
+    expect(onMap(c, VISTA, R, { x: 20, y: 400 })).toBe(false); expect(onMap(c, VISTA, R, { x: 710, y: 400 })).toBe(true);
   });
   it('nunca mostra além da beira', () => {
     for (const [x, y] of [[0, 0], [1, 1], [-3, 8]] as const) {
@@ -20,7 +25,7 @@ describe('vista do mapa', () => {
     expect(c.zoom).toBeCloseTo(1.75);
     expect(depois.x).toBeCloseTo(antes.x, 5); expect(depois.y).toBeCloseTo(antes.y, 5);
   });
-  it('a aproximação para em 100% e em 400%', () => {
+  it('a aproximação para em 100% e em 600%', () => {
     let c = meio;
     for (let i = 0; i < 12; i++) c = zoomBy(c, VISTA, R, 1);
     expect(c.zoom).toBe(ZOOM.max);
@@ -28,7 +33,7 @@ describe('vista do mapa', () => {
     expect(c.zoom).toBe(ZOOM.min);
   });
   it('andar move o que se pediu, em px', () => {
-    const a = offsetOf(meio, VISTA, R), b = offsetOf(panBy(meio, VISTA, R, 80, -40), VISTA, R);
+    const perto: Camera = { ...meio, zoom: 3 }, a = offsetOf(perto, VISTA, R), b = offsetOf(panBy(perto, VISTA, R, 80, -40), VISTA, R);
     expect(a.x - b.x).toBe(80); expect(a.y - b.y).toBe(-40);
   });
 });

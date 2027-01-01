@@ -3,10 +3,12 @@
 export interface Size { w: number; h: number }
 export interface Point { x: number; y: number }
 export interface Box { x: number; y: number; w: number; h: number }
-/** O que está no meio da vista (de 0 a 1 no mapa) e a aproximação: em 1, o mapa inteiro cobre a vista. */
+/** O que está no meio da vista (de 0 a 1 no mapa) e a aproximação: em 1, o mapa inteiro cabe na vista. */
 export interface Camera extends Point { zoom: number }
 
-export const ZOOM = { min: 1, max: 4, step: 1.25, open: 1.4, /** A partir daqui, todos os nomes aparecem. */ names: 2 } as const;
+export const ZOOM = { min: 1, max: 6, step: 1.25, /** O mapa abre inteiro e parado: quem muda de lugar é o sinal do jogador. */ open: 1, /** A partir daqui, todos os nomes aparecem. */ names: 2.4 } as const;
+/** Cenário em volta do mapa (`volta-<mapa>.png`): pontos da miniatura a mais de cada lado, e a largura dela. Iguais a tools/world/volta.py. */
+export const VOLTA = { x: 700, y: 330, mini: 1200 } as const;
 /** O cursor pode andar isto, em px, e ainda contar como clique. */
 export const CLICK_SLACK = 4;
 /** Quanto uma seta do teclado anda, em px. */
@@ -16,11 +18,11 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 
 /** Tamanho do mapa na tela. `ratio` é largura dividida por altura. */
 export function worldSize(view: Size, ratio: number, zoom: number): Size {
-  const w = Math.max(view.w, view.h * ratio) * zoom;
+  const w = Math.min(view.w, view.h * ratio) * zoom;
   return { w: Math.round(w), h: Math.round(w / ratio) };
 }
 
-/** Puxa a vista de volta quando ela passaria da beira do mapa. */
+/** Puxa a vista de volta quando ela passaria da beira do mapa. O lado em que o mapa sobra espaço fica centrado. */
 export function clampCamera(c: Camera, view: Size, ratio: number): Camera {
   const zoom = clamp(c.zoom, ZOOM.min, ZOOM.max), size = worldSize(view, ratio, zoom);
   const axis = (v: number, seen: number, all: number) => { const half = Math.min(0.5, seen / all / 2); return clamp(v, half, 1 - half); };
@@ -37,6 +39,12 @@ export function offsetOf(c: Camera, view: Size, ratio: number): Point {
 export function toMap(c: Camera, view: Size, ratio: number, p: Point): Point {
   const size = worldSize(view, ratio, c.zoom);
   return { x: clamp(c.x + (p.x - view.w / 2) / size.w, 0, 1), y: clamp(c.y + (p.y - view.h / 2) / size.h, 0, 1) };
+}
+
+/** Este ponto da vista está sobre o mapa, e não sobre o cenário em volta? */
+export function onMap(c: Camera, view: Size, ratio: number, p: Point): boolean {
+  const size = worldSize(view, ratio, c.zoom), o = offsetOf(c, view, ratio);
+  return p.x >= o.x && p.y >= o.y && p.x <= o.x + size.w && p.y <= o.y + size.h;
 }
 
 /** Um passo de aproximação (`dir` 1 ou -1). O que está embaixo de `at` continua embaixo dele, até onde a beira deixa. */
