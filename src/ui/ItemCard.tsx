@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { SlotId, WeaponId } from '../shared/types';
 import type { ItemView, StatChange } from './store';
-import { Gem, Mini } from './pecas';
+import { Gem, Mini, Piece } from './pecas';
 
 export const ARMS: Record<WeaponId, string> = { sword: 'Espada', dagger: 'Adagas', hammer: 'Martelo', spear: 'Lança', bow: 'Arco', crossbow: 'Besta', staff: 'Cajado', book: 'Livro' };
 const PLACES: Partial<Record<SlotId, string>> = { helmet: 'Cabeça', chest: 'Peito', gloves: 'Mãos', pants: 'Pernas', boots: 'Pés', amulet: 'Pescoço', ring1: 'Anel 1', ring2: 'Anel 2' };
@@ -18,6 +18,7 @@ export function ItemCard({ item, heading, compare = false, level, small = false,
   return (
     <article className={`dica ficha ${item.rarity}${small ? ' menor' : ''}`}>
       <header>
+        <span className="vitrine"><Piece art={item.art} big /></span>
         {heading && <p className="sub">{heading}</p>}
         <h3>{item.name}</h3>
         <p><Gem rarity={item.rarity} />{item.rarityName}, nível {item.level}</p>

@@ -4,7 +4,7 @@ import type { QuestView, ShopView, TalkView } from '../store';
 import { useUi } from '../store';
 import { Key } from '../controls';
 import { formatInt } from '../format';
-import { Gem, Icon, Mini } from '../pecas';
+import { Gem, Icon, Piece, Mini } from '../pecas';
 import { ItemCard, swaps } from '../ItemCard';
 import { menuKeyDown } from '../menuKeys';
 import { useKeepFocus } from '../useKeepFocus';
@@ -93,7 +93,7 @@ function Shop({ talk, shop, onBack }: { talk: TalkView; shop: ShopView; onBack()
                 const better = !i.locked && i.compare.some((c) => c.gain > 0.002);
                 return (
                   <button key={i.uid} type="button" className={`linha ${i.rarity}`} aria-pressed={item?.uid === i.uid} onPointerEnter={() => setOver(i.uid)} onPointerLeave={() => setOver(null)} onFocus={() => setPicked(i.uid)} onClick={() => setPicked(i.uid)}>
-                    <span className={`casa item ${i.rarity}`}><Icon id={i.icon} /><Gem rarity={i.rarity} />{better && <Mini id="sobe" />}</span>
+                    <span className={`casa item ${i.rarity}`}><Piece art={i.art} /><Gem rarity={i.rarity} />{better && <Mini id="sobe" />}</span>
                     <span className="nome">{i.name}<small>{i.rarityName}, nível {i.level}{better && <span className="sr-only">, melhor que o atual</span>}</small></span>
                     <span className={i.price > shop.coins ? 'preco pior' : 'preco'}><Coins n={i.price} />{i.price > shop.coins && <small>{missing(i.price - shop.coins)}</small>}</span>
                   </button>

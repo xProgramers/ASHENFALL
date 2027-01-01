@@ -1,4 +1,4 @@
-import type { WeaponId } from '../../shared/types';
+import type { RarityId, WeaponId } from '../../shared/types';
 import { LAND, type Element } from './spellSounds';
 import { Fatigue, IMPACT, pickOther, SWING, type HitSound } from './hitSounds';
 
@@ -20,6 +20,9 @@ export type SfxId = 'swing' | 'heavySwing' | 'hit' | 'crit' | 'hurt' | 'block' |
 
 const FROM_BANK: Partial<Record<SfxId, [HitSound, number]>> = { swing: ['ar-medio', 0.22], heavySwing: ['ar-pesado', 0.32], block: ['bloqueio', 0.7], bow: ['corda', 0.45], thud: ['objeto', 0.5],
   cast: ['arcano', 0.5], blink: ['arcano', 0.55], ice: ['gelo-acerto', 0.6], thunder: ['raio', 0.55] };
+
+/** Notas do sino de cada raridade. */
+const CHIME: Record<RarityId, readonly number[]> = { common: [], uncommon: [659], rare: [587, 880], epic: [440, 659, 880, 1109], legendary: [294, 440, 587, 740, 880, 1175] };
 
 export class Sfx {
   private ctx: AudioContext | null = null;
@@ -106,10 +109,11 @@ export class Sfx {
     return true;
   }
 
-  swing(weapon: WeaponId): void { if (this.wake() && !this.sample(SWING[weapon], 0.22)) this.play('swing'); }
+  /** `own`: som do próprio ataque, no lugar do balanço comum. */
+  swing(weapon: WeaponId, own: HitSound | null = null): void { if (this.wake() && !this.sample(own ?? SWING[weapon], own ? 0.7 : 0.22)) this.play('swing'); }
 
   /** Golpe do jogador que acertou: som da arma, mais o do que ela encontrou. */
-  strike(weapon: WeaponId, coating: HitSound | null, blocked: boolean, strong: boolean): void {
+  strike(weapon: WeaponId, coating: HitSound | null, blocked: boolean, strong: boolean, own: HitSound | null = null): void {
     const ctx = this.wake();
     if (!ctx) return;
     const t = ctx.currentTime;
@@ -117,7 +121,7 @@ export class Sfx {
     if (this.recent.length >= CROWD.count) return;
     this.recent.push(t);
     const gain = strong ? 1 : this.fatigue.hit(t);
-    if (!this.sample(blocked ? 'bloqueio' : IMPACT[weapon], 0.85 * gain)) { this.play(blocked ? 'block' : strong ? 'crit' : 'hit'); return; }
+    if (!this.sample(blocked ? 'bloqueio' : own ?? IMPACT[weapon], 0.85 * gain)) { this.play(blocked ? 'block' : strong ? 'crit' : 'hit'); return; }
     if (coating && !blocked) this.sample(coating, 0.42 * gain);
     if (strong) this.sample('critico', 0.8);
   }
@@ -169,6 +173,15 @@ export class Sfx {
       case 'denied': this.tone('square', 150, 120, 80, 0.08); break;
       case 'levelUp': [523, 659, 784, 1047].forEach((f, i) => this.tone('triangle', f, f, 380, 0.22, i * 90)); break;
     }
+  }
+
+  /** Peça rara tocando o chão: sinos, mais altos e mais numerosos quanto melhor ela for. */
+  treasure(rarity: RarityId): void {
+    const notes = CHIME[rarity];
+    if (!notes.length || !this.wake()) return;
+    const grand = rarity === 'legendary', gain = grand ? 0.2 : 0.16;
+    notes.forEach((f, i) => { const at = i * (grand ? 105 : 75), long = 420 + i * (grand ? 260 : 130); this.tone('sine', f, f, long, gain, at); this.tone('sine', f * 2.76, f * 2.74, long * 0.4, gain * 0.28, at); });
+    if (rarity === 'epic' || grand) { this.tone('sine', 98, 46, grand ? 900 : 480, grand ? 0.6 : 0.4); this.hiss(1800, 6400, grand ? 900 : 480, 0.09, 60, 2); }
   }
 
   destroy(): void { void this.ctx?.close(); this.ctx = null; }

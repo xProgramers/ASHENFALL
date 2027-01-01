@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { SlotId } from '../../shared/types';
 import { useUi, type ItemView } from '../store';
-import { Gem, Icon, Mini, PanelScreen } from '../pecas';
+import { Gem, Icon, Piece, Mini, PanelScreen } from '../pecas';
 import { placeName, swaps } from '../ItemCard';
 import { formatInt } from '../format';
 import { menuKeyDown } from '../menuKeys';
@@ -105,7 +105,7 @@ export function BagScreen() {
     return (
       <button key={slot} type="button" className={`casa item ${item.rarity}${lit}`} data-casa={slot} aria-label={`${placeName(slot)}: ${item.name}, ${item.rarityName}, nível ${item.level}${key >= 0 ? `, tecla ${key + 1}` : ''}`}
         {...touch(p, isWeapon(slot) ? undefined : () => takeOff(slot))} onPointerDown={(e) => { if (!isWeapon(slot)) grab(e, { from: p, item }); }}>
-        <Icon id={item.icon} /><b>{item.level}</b><Gem rarity={item.rarity} />{key >= 0 && <kbd>{key + 1}</kbd>}
+        <Piece art={item.art} /><b>{item.level}</b><Gem rarity={item.rarity} />{key >= 0 && <kbd>{key + 1}</kbd>}
       </button>
     );
   };
@@ -124,7 +124,7 @@ export function BagScreen() {
   );
 
   return (
-    <PanelScreen panel="bag" titleId="bag-title" className={drag ? 'mochila arrastando' : 'mochila'} onKeyDown={onKeyDown} aside={<>{cards}{drag && <div ref={ghost} className={`solta ${drag.item.rarity}`} aria-hidden="true"><span className="casa item"><Icon id={drag.item.icon} /></span></div>}</>}>
+    <PanelScreen panel="bag" titleId="bag-title" className={drag ? 'mochila arrastando' : 'mochila'} onKeyDown={onKeyDown} aside={<>{cards}{drag && <div ref={ghost} className={`solta ${drag.item.rarity}`} aria-hidden="true"><span className="casa item"><Piece art={drag.item.art} /></span></div>}</>}>
       <div ref={root} tabIndex={-1} className="colunas">
         <Boneco view={view} place={place} />
         <section className={drag?.from.from === 'gear' ? 'bolsa recebe' : 'bolsa'} aria-label="Mochila">
@@ -144,7 +144,7 @@ export function BagScreen() {
                   <button key={i.uid} type="button" className={`casa cell item ${i.rarity}${i.locked ? ' presa' : ''}${drag && same(drag.from, p) ? ' levada' : ''}`} aria-pressed={same(pin, p)}
                     aria-label={`${i.name}, ${i.rarityName}, nível ${i.level}${upgrade(i) ? ', melhor que o atual' : i.locked ? ', nível alto demais' : ''}`}
                     {...touch(p, () => wear(i))} onPointerDown={(e) => { if (!i.locked) grab(e, { from: p, item: i }); }}>
-                    <Icon id={i.icon} /><b>{i.level}</b><Gem rarity={i.rarity} />{i.locked ? <Mini id="cadeado" /> : upgrade(i) && <Mini id="sobe" />}
+                    <Piece art={i.art} /><b>{i.level}</b><Gem rarity={i.rarity} />{i.locked ? <Mini id="cadeado" /> : upgrade(i) && <Mini id="sobe" />}
                   </button>
                 );
               })}

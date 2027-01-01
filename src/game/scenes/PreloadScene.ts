@@ -6,7 +6,7 @@ import { MAPS } from '../../data/world/maps';
 import { NPCS } from '../../data/world/npcs';
 import { WEAPON_IDS } from '../../shared/types';
 import { createEffectTextures } from '../effects/Effects';
-import { createDropTextures } from '../views/DropsView';
+import { createDropTextures, loadItemArt } from '../views/DropsView';
 import { FX } from '../effects/Sprites';
 import { crispTexture } from '../world/WorldView';
 
@@ -24,6 +24,7 @@ export class PreloadScene extends Phaser.Scene {
     for (const m of Object.keys(MAPS)) this.load.json(indexKey(m), `assets/world/${m}.lugares.json`);
     preloadCharacter(this, heroId());
     for (const id of PEOPLE) preloadCharacter(this, id);
+    loadItemArt(this);
     this.load.atlas(FX, 'assets/effects/fx.png', 'assets/effects/fx.json');
   }
 

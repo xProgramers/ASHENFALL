@@ -4,6 +4,7 @@ import { ASCENSION, PERKS } from '../data/balance/ascension';
 import { AFFIXES, ELEMENT, RARITY } from '../data/balance/items';
 import { STACKS } from '../data/items/bases';
 import type { HeroView, ItemView, StackView, StatChange } from '../ui/store';
+import { artCell } from '../data/items/art';
 import { affixValue, cappedTo, isWeapon, itemName, kindOf, baseOf, mainOf, slotsFor, uniqueOf, worth, type Item } from '../sim/items/item';
 import type { Gear } from '../sim/items/Inventory';
 import { derive, heroPoints, type HeroStats } from '../sim/progression/hero';
@@ -59,6 +60,9 @@ function affixLine(i: Item, a: Item['affixes'][number]): string {
   return a.id === 'dodge' ? `−${pct(v)} na ${d.name.toLowerCase()}` : a.id === 'cooldown' ? `−${pct(v)} na recarga das habilidades` : `+${pct(v)} de ${d.name.toLowerCase()}`;
 }
 
+/** Desenho de uma peça na folha de equipamentos. */
+export const artOf = (i: Item | undefined): number | null => (i ? artCell(i, kindOf(i)) : null);
+
 /** Retrato de itens para as telas, com comparação ao que está vestido. */
 export function itemViewer(w: World): (i: Item, worn: boolean) => ItemView {
   const p = w.player, h = w.hero, gear = w.inventory.gear, current = w.arsenal.current, points = heroPoints(h);
@@ -79,7 +83,7 @@ export function itemViewer(w: World): (i: Item, worn: boolean) => ItemView {
   return (i, worn) => {
     const real = cappedTo(i, h.ascension > 0 ? p.level : i.level), m = mainOf(real), b = baseOf(i);
     return {
-      uid: i.uid, name: itemName(i), base: b.name, icon: b.icon, kind: b.kind, rarity: i.rarity, rarityName: RARITY[i.rarity].name, level: i.level,
+      uid: i.uid, name: itemName(i), base: b.name, art: artCell(i, b.kind), kind: b.kind, rarity: i.rarity, rarityName: RARITY[i.rarity].name, level: i.level,
       main: `${n1.format(m.value)} ${MAIN_NAME[m.stat]}`, lines: i.affixes.map((a) => affixLine(real, a)), unique: uniqueOf(i)?.text ?? null, worth: worth(i),
       locked: h.ascension === 0 && i.level > p.level, capped: real.level < i.level ? real.level : null, compare: worn ? [] : slotsFor(b.kind).map((s) => compare(i, s)),
     };

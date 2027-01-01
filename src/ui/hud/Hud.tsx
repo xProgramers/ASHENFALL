@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import type { HudState, PotionSlot, SkillSlot, UiStore } from '../store';
 import { useUi } from '../store';
-import { Icon, Mini } from '../pecas';
+import { Icon, Piece, Mini } from '../pecas';
 import { Minimap, PlacePlate } from './Minimap';
 import { Key, Mouse, moveKeys } from '../controls';
 import { formatCooldown, formatDuration, formatInt, formatPool, ratio } from '../format';
@@ -137,13 +137,14 @@ function ExperienceText({ shown }: { shown: boolean }) {
 /** As três armas das teclas. A da mão fica grande, acesa e com a proficiência na base; as outras, pequenas e apagadas. */
 function Weapon({ index }: { index: number }) {
   const icon = useUi((s) => s.hud?.arms[index]?.icon ?? '');
+  const art = useUi((s) => s.hud?.arms[index]?.art ?? null);
   const held = useUi((s) => s.hud?.arms[index]?.held ?? false);
   const name = useUi(hud((h) => h.weapon.name, ''));
   const level = useUi(hud((h) => h.weapon.level, 1));
   const share = useUi(hud((h) => (h.weapon.xpToNext > 0 ? Math.round(ratio(h.weapon.xp, h.weapon.xpToNext) * 100) / 100 : 1), 0));
   return (
     <div className={held ? 'casa acesa' : 'casa guardada'} role="img" aria-label={held ? `${index + 1}: ${name}, na mão, proficiência ${level}` : `${index + 1}: outra arma`}>
-      <Icon id={icon} small={!held} />
+      {art === null ? <Icon id={icon} small={!held} /> : <Piece art={art} small={!held} />}
       {held && <u style={{ '--v': share }} />}
       <kbd>{index + 1}</kbd>
     </div>

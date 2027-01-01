@@ -101,7 +101,7 @@
 #ui button.casa:hover, #ui .casa.foco { border-image-source: url('/assets/ui/casa-foco.png'); }
 #ui .casa.acesa, #ui .casa[aria-pressed='true'], #ui .casa:focus-visible { border-image-source: url('/assets/ui/casa-brasa.png'); outline: none; }
 #ui .casa.apagada { border-image-source: url('/assets/ui/casa-apagada.png'); }
-#ui .casa.apagada > .ico { filter: grayscale(1) brightness(0.62); }
+#ui .casa.apagada > :is(.ico, .peca) { filter: grayscale(1) brightness(0.62); }
 /* Lugar vazio: o ícone do que cabe ali, só em sombra. */
 #ui .casa.vazia > .ico { filter: grayscale(1) brightness(0.55); opacity: 0.55; }
 /* Peça arrastada pode cair aqui. */
@@ -189,6 +189,10 @@
 /* <i class="ico" data-ico="sword">: 24 pontos. Com .p, a versão de 16. Os nomes são os mesmos ids de ícone do jogo. */
 #ui .ico { --lado: 24; display: block; flex: none; width: calc(var(--px) * var(--lado)); height: calc(var(--px) * var(--lado)); background: url('/assets/ui/icones.png') calc(var(--px) * var(--lado) * -1 * var(--c, 0)) calc(var(--px) * var(--lado) * -1 * var(--l, 0)) / calc(var(--px) * var(--lado) * 12) auto no-repeat; }
 #ui .ico.p { --lado: 16; background-image: url('/assets/ui/icones-16.png'); }
+/* Equipamento: folha com casas de 50 pontos. Na tela vale metade, então cada ponto é um pixel do monitor. Com .g, o da ficha; com .p, o da arma guardada. */
+#ui .peca { --lado: calc(var(--px) * 25); display: block; flex: none; width: var(--lado); height: var(--lado); background: url('/assets/ui/itens.png') calc(var(--lado) * -1 * var(--c, 0)) calc(var(--lado) * -1 * var(--l, 0)) / calc(var(--lado) * 20) auto no-repeat; image-rendering: pixelated; }
+#ui .peca.g { --lado: calc(var(--px) * 50); }
+#ui .peca.p { --lado: calc(var(--px) * 17); image-rendering: auto; }
 /* Desenhos miúdos de 11 pontos: setas, moeda, fechar, lupa. */
 #ui .miudo { display: inline-block; flex: none; width: calc(var(--px) * 11); height: calc(var(--px) * 11); background: url('/assets/ui/miudos.png') calc(var(--px) * -11 * var(--c, 0)) 0 / auto 100% no-repeat; vertical-align: -0.15em; }
 /* Sinais do mapa, 19 pontos. */

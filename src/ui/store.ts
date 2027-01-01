@@ -30,7 +30,7 @@ export interface StatusEffect { id: string; name: string; icon: string; leftMs: 
 
 export interface StatChange { label: string; text: string; better: boolean }
 export interface ItemView {
-  uid: number; name: string; base: string; icon: string; kind: ItemKind; rarity: RarityId; rarityName: string; level: number;
+  uid: number; name: string; base: string; /** Posição na folha de equipamentos. */ art: number; kind: ItemKind; rarity: RarityId; rarityName: string; level: number;
   main: string; lines: string[]; unique: string | null; worth: number;
   /** Nível alto demais para vestir agora. */
   locked: boolean;
@@ -87,7 +87,7 @@ export interface HudState {
   coins: number;
   weapon: { id: WeaponId; name: string; icon: string; level: number; xp: number; /** 0 = nível máximo. */ xpToNext: number };
   /** Armas das teclas 1, 2 e 3. */
-  arms: { id: WeaponId; icon: string; held: boolean }[];
+  arms: { id: WeaponId; icon: string; /** Desenho da arma vestida; nulo sem nenhuma. */ art: number | null; held: boolean }[];
   skills: SkillSlot[];
   potions: PotionSlot[];
   freePoints: number;

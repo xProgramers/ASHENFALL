@@ -9,6 +9,25 @@
 - Para não cansar: a mesma variação nunca toca duas vezes seguidas, o tom varia 5%, golpes seguidos baixam até 35%, no máximo 3 acertos tocam juntos e o agudo é cortado.
 - As fontes de `tools/audio/fontes` foram geradas no ElevenLabs (elevenlabs.io), em conta gratuita. **Antes de vender o jogo, conferir a licença ou gerar de novo em um plano pago.**
 
+## Ataques básicos
+
+Gravações mandadas pelo usuário (antes de vender o jogo, confirmar a licença da ferramenta que as gerou), em `tools/audio/fontes/basicos`. Só o ataque básico as usa; as habilidades seguem com os sons de antes. A ligação está em `BASIC`, em `src/game/effects/hitSounds.ts`.
+
+| Arma | Gravação | Quando toca |
+|---|---|---|
+| Espada, adagas, martelo | espada, adaga, martelo | ao acertar |
+| Lança | lanca | ao estocar; o acerto mantém a batida anterior |
+| Arco e besta | arco | ao disparar |
+| Cajado e livro | magia (no livro, dois semitons acima) | ao lançar |
+
+- O `golpes.py` corta cada uma no instante do golpe e para com erro se sobrar mais de 12 ms de silêncio antes ou 250 ms de cauda fraca depois.
+- De cada gravação saem 6 variações, com o tom mudando até 0,7 semitom.
+- Golpe no vazio toca só o balanço.
+
+## Peças no chão
+
+Sinos sintetizados na hora (`treasure`, em `Sfx.ts`), do incomum ao lendário: mais notas quanto mais rara a peça. Comum cai em silêncio.
+
 ## Magias
 
 Fogo, gelo e raio são gravações de uso livre (CC0: jogo grátis ou pago, sem obrigação de crédito). Vieram do acervo do [OpenGameArt](https://opengameart.org) guardado no GitHub por [zuujis-cc0](https://github.com/zuujis-cc0). Estão já recortadas em `tools/audio/fontes/magias`.

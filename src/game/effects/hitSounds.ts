@@ -2,10 +2,22 @@ import type { WeaponId } from '../../shared/types';
 
 /** Grupos de variações em `golpes.json`, montado por tools/audio/golpes.py. */
 export type HitSound = 'ar-leve' | 'ar-medio' | 'ar-pesado' | 'espada' | 'adaga' | 'lanca' | 'martelo' | 'flecha' | 'armadura' | 'osso' | 'bloqueio' | 'objeto' | 'critico' | 'corda'
+  | 'basico-espada' | 'basico-adaga' | 'basico-lanca' | 'basico-martelo' | 'basico-arco' | 'basico-cajado' | 'basico-livro'
   | 'centelha' | 'fogo' | 'fogo-acerto' | 'gelo' | 'gelo-acerto' | 'raio' | 'arcano' | 'sombra' | 'vento' | 'meteoro-queda' | 'meteoro';
 
 export const IMPACT: Record<WeaponId, HitSound> = { sword: 'espada', dagger: 'adaga', spear: 'lanca', hammer: 'martelo', bow: 'flecha', crossbow: 'flecha', staff: 'centelha', book: 'arcano' };
 export const SWING: Record<WeaponId, HitSound> = { sword: 'ar-medio', dagger: 'ar-leve', spear: 'ar-leve', hammer: 'ar-pesado', bow: 'ar-leve', crossbow: 'ar-medio', staff: 'ar-medio', book: 'ar-leve' };
+
+/** Sons escolhidos pelo usuário, só no ataque básico; as habilidades seguem com os outros. `attack` toca ao atacar, `hit` ao acertar. */
+export const BASIC: Record<WeaponId, { attack?: HitSound; hit?: HitSound }> = {
+  sword: { hit: 'basico-espada' }, dagger: { hit: 'basico-adaga' }, spear: { attack: 'basico-lanca' }, hammer: { hit: 'basico-martelo' },
+  bow: { attack: 'basico-arco' }, crossbow: { attack: 'basico-arco' }, staff: { attack: 'basico-cajado' }, book: { attack: 'basico-livro' },
+};
+/** O som próprio do ataque básico; nulo nas habilidades, nos inimigos e no que não tem um. */
+export function basicSound(actionId: string, when: 'attack' | 'hit'): HitSound | null {
+  const w = weaponOf(actionId);
+  return w && /\.basic\d*$/.test(actionId) ? BASIC[w][when] ?? null : null;
+}
 
 const ARMORED = new Set(['aldric', 'oathbound', 'bandit-shield', 'bandit-marshal', 'bone-captain']);
 

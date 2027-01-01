@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createGameData, ENEMIES } from '../../src/data';
-import { coating, Fatigue, IMPACT, pickOther, SWING, weaponOf } from '../../src/game/effects/hitSounds';
+import { BASIC, basicSound, coating, Fatigue, IMPACT, pickOther, SWING, weaponOf } from '../../src/game/effects/hitSounds';
 import { CAST, elementOf, LAND, spellOf } from '../../src/game/effects/spellSounds';
 import { levelOf, MusicMix, TRACKS, type Fight } from '../../src/game/effects/musicMix';
 import { WEAPON_IDS } from '../../src/shared/types';
@@ -60,6 +60,15 @@ describe('sons de golpe', () => {
   const index = JSON.parse(readFileSync('public/assets/audio/golpes.json', 'utf8')) as Record<string, unknown[]>;
   it('toda arma tem golpe e balanço, com variações suficientes', () => {
     for (const w of WEAPON_IDS) { expect(index[IMPACT[w]]?.length, w).toBeGreaterThanOrEqual(4); expect(index[SWING[w]]?.length, w).toBeGreaterThanOrEqual(3); }
+  });
+  it('o som escolhido toca só no ataque básico da arma', () => {
+    for (const s of Object.values(BASIC).flatMap((b) => Object.values(b))) expect(index[s]?.length, s).toBeGreaterThanOrEqual(4);
+    const { weapons } = createGameData();
+    for (const w of WEAPON_IDS) {
+      for (const a of weapons[w].basicCombo) expect(basicSound(a.id, 'attack') ?? basicSound(a.id, 'hit'), a.id).toBe(Object.values(BASIC[w])[0]);
+      for (const s of weapons[w].skills) expect(basicSound(s.action.id, 'attack') ?? basicSound(s.action.id, 'hit'), s.action.id).toBeNull();
+    }
+    expect(basicSound('goblin.basic', 'hit')).toBeNull();
   });
   it('toda magia do cajado e do livro tem som do seu elemento', () => {
     const { staff, book } = createGameData().weapons, el = (id: string) => { const a = [...staff.basicCombo, ...book.basicCombo, ...staff.skills.map((s) => s.action), ...book.skills.map((s) => s.action)].find((x) => x.id === id); return a && spellOf(a.effect); };

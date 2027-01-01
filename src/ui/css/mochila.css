@@ -40,7 +40,7 @@
 .mochila .grade.baixa { height: calc(var(--casa) * 5 + var(--vao) * 3 - var(--px) * 26); }
 .mochila .cells { display: grid; grid-template-columns: repeat(8, var(--casa)); gap: var(--vao); }
 #ui .mochila .aviso { position: absolute; left: calc(50% - 0.45rem); top: 50%; translate: -50% -50%; width: min(21rem, 90%); text-align: center; line-height: 1.3; color: var(--medio); }
-#ui .mochila .casa.presa > .ico { filter: grayscale(0.8) brightness(0.62); }
+#ui .mochila .casa.presa > .peca { filter: grayscale(0.8) brightness(0.62); }
 #ui .mochila .casa.presa > b { color: var(--pior); }
 #ui .mochila .casa.levada { opacity: 0.35; }
 .mochila .pilhas { display: flex; flex-wrap: wrap; gap: var(--vao); min-height: calc(var(--px) * 26); }

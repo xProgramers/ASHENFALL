@@ -12,6 +12,9 @@ const cls = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(' '
 /** Desenho de item, arma ou habilidade: 24 pontos, ou 16 com `small`. Só ilustra: o nome fica em quem o contém. */
 export const Icon = ({ id, small, className, ...rest }: { id: string; small?: boolean } & Span) => <i className={cls('ico', small && 'p', className)} data-ico={id} aria-hidden="true" {...rest} />;
 
+/** Desenho de um equipamento, na folha de `tools/itens/gera.py`. `big` é o da ficha. */
+export const Piece = ({ art, big, small }: { art: number; big?: boolean; small?: boolean }) => <i className={cls('peca', big && 'g', small && 'p')} style={{ '--c': art % 20, '--l': Math.floor(art / 20) }} aria-hidden="true" />;
+
 export type Glyph = 'sobe' | 'desce' | 'igual' | 'moeda' | 'fechar' | 'mais' | 'menos' | 'centro' | 'seguir' | 'tirar' | 'certo' | 'missao' | 'cadeado';
 /** Desenho miúdo de 11 pontos, para acompanhar texto. */
 export const Mini = ({ id, className, ...rest }: { id: Glyph } & Span) => <i className={cls('miudo', id, className)} aria-hidden="true" {...rest} />;

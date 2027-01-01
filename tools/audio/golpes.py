@@ -122,6 +122,22 @@ def mixkit(num, dur, antes=.12, passa=(160, 5000), ataque=.06, semitons=0):
     return x
 
 
+# ---- Ataques básicos: gravações mandadas pelo usuário, um som por arma. Só corta o silêncio, encurta a cauda e varia o tom de leve.
+def basico(nome, ini, dur, ataque=.002, semitons=0):
+    cru = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(AQUI / f'fontes/basicos/{nome}.ogg'), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+    x = np.frombuffer(cru, 'f4').astype(float)[int(ini * SR):]; x = tom(x, 2 ** ((semitons + r.uniform(-.7, .7)) / 12))[:int(dur * SR)].copy()
+    a, q = max(1, int(ataque * SR)), int(len(x) * .5); x[:a] *= np.linspace(0, 1, a); x[-q:] *= np.cos(np.linspace(0, np.pi / 2, q)) ** 2
+    return filtro(x, 'low', 11000)
+
+
+# Começo e duração medidos em cada gravação: do instante do golpe até ele cair 20 dB.
+BASICOS = {
+    'basico-espada': (6, lambda: basico('espada', .054, .42), .25), 'basico-adaga': (6, lambda: basico('adaga', .208, .15), .25), 'basico-lanca': (6, lambda: basico('lanca', .15, .32, .006), .25),
+    'basico-martelo': (6, lambda: basico('martelo', 0, .32), .3), 'basico-arco': (6, lambda: basico('arco', .5, .2), .22),
+    'basico-cajado': (6, lambda: basico('magia', 0, .5, .004), .2), 'basico-livro': (6, lambda: basico('magia', 0, .45, .004, 2), .2),
+}
+
+
 # nome: variações, receita, volume médio do trecho mais forte
 MAGIAS = {
     'centelha': (6, lambda: mixkit(1345, .55), .22),
@@ -138,7 +154,7 @@ fila, indice, pos = [], {}, 0
 def espectro(x): p = abs(np.fft.rfft(x)) ** 2; f = np.fft.rfftfreq(len(x), 1 / SR); return lambda a, b: p[(f >= a) & (f < b)].sum() / p.sum()
 
 
-for nome, (n, faz, *forca) in {**RECEITAS, **MAGIAS}.items():
+for nome, (n, faz, *forca) in {**RECEITAS, **MAGIAS, **BASICOS}.items():
     indice[nome] = []
     for _ in range(n):
         x = faz()
@@ -146,8 +162,11 @@ for nome, (n, faz, *forca) in {**RECEITAS, **MAGIAS}.items():
             j = amostras(50); x = x * forca[0] / np.sqrt(np.convolve(x ** 2, np.ones(j) / j, 'same').max()); x = np.tanh(x / .9) * .9
         else: x = x / abs(x).max() * .8
         x[-amostras(4):] *= np.linspace(1, 0, amostras(4)); parte = espectro(x)
-        assert parte(4000, SR) < (.7 if forca else .05), f'{nome}: agudo demais'
-        assert not forca or parte(0, 200) < (.8 if nome in ('meteoro', 'meteoro-queda', 'centelha', 'vento') else .35), f'{nome}: grave demais, soa como tambor'
+        if nome in BASICOS:  # tem de bater na hora e acabar junto com o golpe
+            k = amostras(5); nivel = np.sqrt(np.convolve(x ** 2, np.ones(k) / k, 'same')); forte = np.flatnonzero(nivel > nivel.max() * .2)
+            assert forte[0] < amostras(12) and len(x) - forte[-1] < amostras(250), f'{nome}: silêncio sobrando ({forte[0] / SR:.3f} s antes, {(len(x) - forte[-1]) / SR:.3f} s depois)'
+        if nome not in BASICOS: assert parte(4000, SR) < (.7 if forca else .05), f'{nome}: agudo demais'
+        assert not forca or nome in BASICOS or parte(0, 200) < (.8 if nome in ('meteoro', 'meteoro-queda', 'centelha', 'vento') else .35), f'{nome}: grave demais, soa como tambor'
         indice[nome].append([round(pos / SR, 4), round(len(x) / SR, 4)])
         vao = np.zeros(amostras(40)); fila += [x, vao]; pos += len(x) + len(vao)
     print(f'{nome:16s} {n} variações, abaixo de 200 Hz: {parte(0, 200):5.1%}, acima de 3 kHz: {parte(3000, SR):5.1%}')

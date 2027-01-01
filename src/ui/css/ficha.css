@@ -18,3 +18,6 @@
 .ficha .sub { color: var(--medio); }
 /* Só aparece quando a segunda troca é encurtada por falta de altura. */
 .dif .resto { display: none; color: var(--medio); }
+/* A peça em tamanho grande, no alto da ficha, sobre a luz da raridade. */
+.ficha > header { position: relative; padding-right: calc(var(--px) * 52); align-content: center; min-height: calc(var(--px) * 50); }
+.ficha .vitrine { position: absolute; right: calc(var(--px) * 1); top: 50%; translate: 0 -50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--raridade) 38%, transparent), transparent); }

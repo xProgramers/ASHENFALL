@@ -12,13 +12,13 @@ import { newHero } from '../../sim/progression/hero';
 import { baseOf, itemName } from '../../sim/items/item';
 import { useUi, type ArsenalView, type HeroRequest, type HudState, type MinimapZoom, type Panel, type SkillSlot } from '../../ui/store';
 import { AutoSave } from '../AutoSave';
-import { buildHeroView } from '../heroView';
+import { artOf, buildHeroView } from '../heroView';
 import { DropsView } from '../views/DropsView';
 import { getManifest } from '../assets/characters';
 import { TuningPanel } from '../dev/TuningPanel';
 import { Effects } from '../effects/Effects';
 import { Sfx } from '../effects/Sfx';
-import { coating, weaponOf } from '../effects/hitSounds';
+import { basicSound, coating, weaponOf } from '../effects/hitSounds';
 import { CAST, elementOf, LAND, spellOf, type Element } from '../effects/spellSounds';
 import { music } from '../effects/Music';
 import type { Fight } from '../effects/musicMix';
@@ -85,7 +85,7 @@ export class GameScene extends Phaser.Scene {
     this.sim = new World({ map: parseMap(raw), data: createGameData(), seed: (Date.now() ^ (Math.random() * 1e9)) >>> 0, hero });
     this.view = new WorldView(this, raw, hero.map, this.sim.map.ambience);
     this.people = new PeopleView(this, this.sim);
-    this.drops = new DropsView(this, this.sim);
+    this.drops = new DropsView(this, this.sim, (rarity, show) => { this.sfx.treasure(rarity); if (show.shake) this.shake(show.shake); });
     this.guide = new GuideView(this, this.sim, (id) => this.index(id));
     this.keeper = session && character ? new AutoSave(this.sim, session, character) : null;
     this.fx = new Effects(this);
@@ -231,8 +231,8 @@ export class GameScene extends Phaser.Scene {
         const kind = a.action.def.effect.kind;
         const weapon = a.kind === 'player' ? weaponOf(a.action.def.id) : null;
         const spell = weapon && SPELL_WEAPONS.includes(weapon);
-        if (spell) { if (kind !== 'projectile') this.sfx.spell(CAST[spellOf(a.action.def.effect)], 0.85); }
-        else if (kind === 'arc' || kind === 'line') { if (weapon) this.sfx.swing(weapon); else this.sfx.play('heavySwing'); }
+        if (spell) { if (kind !== 'projectile') this.sfx.spell((weapon && basicSound(a.action.def.id, 'attack')) ?? CAST[spellOf(a.action.def.effect)], 0.85); }
+        else if (kind === 'arc' || kind === 'line') { if (weapon) this.sfx.swing(weapon, basicSound(a.action.def.id, 'attack')); else this.sfx.play('heavySwing'); }
         if (Math.abs(a.action.def.lunge) > 60) this.fx.puff(a.pos.x, a.pos.y, 7);
         if (HEAVY.has(a.action.def.fx ?? '')) { this.shake(0.55); this.sfx.play('impact'); }
         if (a.action.def.fx === 'colossus' || a.action.def.fx === 'dragon') { this.shake(0.9); this.sfx.play('meteor'); }
@@ -247,7 +247,7 @@ export class GameScene extends Phaser.Scene {
         this.shake(mine ? (e.blocked ? 0.22 : 0.5) : e.crit || e.countered ? 0.38 : e.actionId === 'sword.thrust' ? 0.32 : 0.16);
         const weapon = weaponOf(e.actionId), target = sim.enemies.get(e.targetId)?.def;
         if (!mine && weapon && SPELL_WEAPONS.includes(weapon)) { const s = this.spellAction(e.actionId); this.sfx.spellHit(s.element, s.tick, e.crit); }
-        else if (!mine && weapon) this.sfx.strike(weapon, target ? coating(target) : null, e.blocked, e.crit || e.countered);
+        else if (!mine && weapon) this.sfx.strike(weapon, target ? coating(target) : null, e.blocked, e.crit || e.countered, basicSound(e.actionId, 'hit'));
         else this.sfx.play(e.blocked ? 'block' : mine ? 'hurt' : e.crit || e.countered ? 'crit' : 'hit');
         if (settings.damageNumbers) this.fx.text(e.pos, e.absorbed ? 'Absorvido' : `${e.amount}${e.crit ? '!' : ''}`, mine ? '#ff9a80' : e.countered ? '#9fe3ff' : e.crit ? '#ffd75e' : '#fff6e2', e.crit || e.countered);
         break;
@@ -259,7 +259,7 @@ export class GameScene extends Phaser.Scene {
         break;
       case 'evade': this.fx.text(e.pos, 'Esquivou', '#cfe6c4'); break;
       case 'dodge': this.fx.puff(sim.player.pos.x, sim.player.pos.y, 9); this.sfx.play('dodge'); break;
-      case 'projectileSpawn': { const p = sim.projectiles.get(e.id); if (p) this.fx.boltSpawn(p); const el = elementOf(e.visual); if (el) this.sfx.spell(CAST[el], 0.85); else this.sfx.play(ARROW.test(e.visual) ? 'bow' : e.visual === 'hammer' ? 'heavySwing' : e.visual === 'shockwave' ? 'impact' : e.visual === 'lightning' ? 'thunder' : 'cast'); break; }
+      case 'projectileSpawn': { const p = sim.projectiles.get(e.id); if (p) this.fx.boltSpawn(p); const el = elementOf(e.visual), own = p && p.ownerId === sim.player.id ? basicSound(p.def.id, 'attack') : null; if (own) this.sfx.spell(own, 0.85); else if (el) this.sfx.spell(CAST[el], 0.85); else this.sfx.play(ARROW.test(e.visual) ? 'bow' : e.visual === 'hammer' ? 'heavySwing' : e.visual === 'shockwave' ? 'impact' : e.visual === 'lightning' ? 'thunder' : 'cast'); break; }
       case 'projectileEnd': this.fx.boltEnd(e.id, e.pos, e.reason); { const arrow = ARROW.test(e.visual), el = elementOf(e.visual); if (el) { if (e.reason === 'wall') this.sfx.spell(LAND[el], 0.35); } else if (e.reason === 'wall') this.sfx.play(arrow ? 'thud' : 'impact'); else if (e.reason === 'hit' && !arrow) this.sfx.play('impact'); } break;
       case 'death':
         this.fx.puff(e.pos.x, e.pos.y, 14); this.sfx.play('death');
@@ -317,7 +317,7 @@ export class GameScene extends Phaser.Scene {
         useUi.getState().notify(`${sim.data.weapons[e.weapon].name}: proficiência ${e.level}`, e.unlocked.length ? `Nova habilidade: ${e.unlocked.join(', ')}. Aperte K para escolher.` : 'Dano maior com esta arma.');
         break;
       }
-      case 'drop': this.drops.add(e.id); { const c = sim.drops.get(e.id)?.content; if (c?.kind === 'item' && (c.item.rarity === 'epic' || c.item.rarity === 'legendary')) { this.sfx.play('levelUp'); this.shake(0.25); } } break;
+      case 'drop': this.drops.add(e.id); break;
       case 'dropEnd': this.drops.remove(e.id); break;
       case 'pickup': {
         const c = e.content;
@@ -493,7 +493,7 @@ export class GameScene extends Phaser.Scene {
         hp: Math.ceil(p.hp), maxHp: p.maxHp, mana: Math.floor(w.mana), maxMana: w.maxMana, level: p.level, xp: w.xp, xpToNext: Number.isFinite(w.xpToNext) ? w.xpToNext : 0,
         ascension: w.hero.ascension, coins: w.inventory.coins, freePoints: w.freePoints,
         potions: POTIONS.map((id, i) => ({ id, key: String(4 + i), name: STACKS[id]?.name ?? id, icon: id, amount: w.inventory.stacks[id] ?? 0, leftMs: w.potionLeftMs(id), totalMs: STACKS[id]?.potion?.cooldownMs ?? 1 })),
-        weapon: { id: held.id, name: arm ? itemName(arm) : held.title, icon: arm ? baseOf(arm).icon : held.icon, level: prof.level, xp: prof.xp, xpToNext: Number.isFinite(next) ? next : 0 }, arms: w.arsenal.quick.map((id) => ({ id, icon: w.data.weapons[id].icon, held: id === w.arsenal.current })), skills, effects, mapName: w.map.name,
+        weapon: { id: held.id, name: arm ? itemName(arm) : held.title, icon: arm ? baseOf(arm).icon : held.icon, level: prof.level, xp: prof.xp, xpToNext: Number.isFinite(next) ? next : 0 }, arms: w.arsenal.quick.map((id) => ({ id, icon: w.data.weapons[id].icon, art: artOf(w.inventory.gear[id]), held: id === w.arsenal.current })), skills, effects, mapName: w.map.name,
         boss: this.bossBar(), focus: this.focusText(),
         tracker: [...w.quests.active.keys()].flatMap((id) => { const q = QUESTS[id]; if (!q) return []; const v = questView(w, q); return [{ id, title: v.title, ready: v.stage === 'ready' ? `Fale com ${v.receiver}` : null, goals: v.goals }]; }).slice(0, 4),
       },
