@@ -47,7 +47,7 @@ export function Hud() {
 /** Embaixo à esquerda: quem é o personagem e o que o mantém de pé. */
 const Hero = memo(function Hero() {
   return (
-    <div className="viga quadro">
+    <div className="viga">
       <div className="vitals">
         <Medal />
         <div className="bars">
@@ -56,7 +56,6 @@ const Hero = memo(function Hero() {
           <Experience />
         </div>
       </div>
-      <i className="poste" />
       <div className="grupo">{([0, 1] as const).map((i) => <Potion key={i} index={i} />)}</div>
     </div>
   );
@@ -65,7 +64,7 @@ const Hero = memo(function Hero() {
 /** Embaixo à direita: as armas empilhadas sobre as habilidades da que está na mão. */
 const Arsenal = memo(function Arsenal() {
   return (
-    <div className="viga quadro arsenal">
+    <div className="viga arsenal">
       <div className="grupo rapidas">{([0, 1, 2] as const).map((i) => <Weapon key={i} index={i} />)}</div>
       <div className="grupo">{([0, 1, 2, 3] as const).map((i) => <Skill key={i} index={i} />)}</div>
     </div>
@@ -227,7 +226,7 @@ function Effect({ index }: { index: number }) {
     return e ? Math.round(ratio(e.leftMs, e.totalMs) * 50) / 50 : 0;
   });
   return (
-    <li className={harmful ? 'dica efeito nocivo' : 'dica efeito'}>
+    <li className={harmful ? 'solto efeito nocivo' : 'solto efeito'}>
       <Icon id={icon} small />
       <b>{name}</b>
       <small>{left}</small>
@@ -239,12 +238,12 @@ function Effect({ index }: { index: number }) {
 /** Fica à vista até os pontos serem gastos. */
 function FreePoints() {
   const n = useUi(hud((h) => h.freePoints, 0));
-  return n > 0 ? <p className="dica"><Key>C</Key> {n === 1 ? '1 ponto de atributo' : `${formatInt(n)} pontos de atributo`}</p> : null;
+  return n > 0 ? <p className="solto"><Key>C</Key> {n === 1 ? '1 ponto de atributo' : `${formatInt(n)} pontos de atributo`}</p> : null;
 }
 
 function Purse() {
   const coins = useUi(hud((h) => h.coins, 0));
-  return <p className="dica"><Mini id="moeda" /><span className="sr-only">Moedas: </span>{formatInt(coins)}</p>;
+  return <p className="solto"><Mini id="moeda" /><span className="sr-only">Moedas: </span>{formatInt(coins)}</p>;
 }
 
 const ARRIVAL_MS = 2500;
@@ -282,7 +281,7 @@ function Tracker() {
   const list = JSON.parse(key) as HudState['tracker'];
   if (!list.length) return null;
   return (
-    <ul className="dica placa" aria-label="Missões">
+    <ul className="solto placa" aria-label="Missões">
       {list.map((q) => (
         <li key={q.id}>
           <strong>{q.title}</strong>

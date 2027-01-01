@@ -196,7 +196,7 @@ export function PlacePlate() {
   const name = useUi((s) => s.radar?.name ?? ''), to = useUi((s) => (s.radar?.guide ? s.radar.guide.name || 'Destino' : '')), via = useUi((s) => s.radar?.guide?.via ?? '');
   const far = useUi((s) => (s.radar?.guide && !s.radar.guide.via ? formatSteps(s.radar.guide.distance) : ''));
   return (
-    <div className="dica placa lugar">
+    <div className="solto placa lugar">
       <h2>{name}</h2>
       {to && <p><Mini id="seguir" /><span className="corta">{to}</span>{far && <span className="longe">{far}</span>}</p>}
       {to && via && <p className="via"><span className="corta">Por {via}</span></p>}

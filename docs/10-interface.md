@@ -52,9 +52,9 @@ Escreva `url('/assets/ui/nome.png')`. No desenvolvimento, o Vite serve direto de
 | Classe | Onde usar |
 |---|---|
 | `.painel` | Telas inteiras e a placa de pausa. |
-| `.quadro` | Os dois cantos de baixo e o minimapa. Mais nada no HUD, para não pesar. |
+| `.quadro` | O minimapa. Mais nada no HUD, para não pesar. |
 | `.recuo` | Listas e textos longos dentro de um painel. Nunca um dentro do outro. |
-| `.dica` | O que flutua: dica de item, plaquinhas do HUD, balão do mapa. |
+| `.dica` | O que flutua: dica de item, avisos do HUD, balão do mapa. |
 | `.papel` | Mapa e documentos. Texto em `--tinta`. |
 | `.casa` | Item, arma, habilidade ou poção. |
 | `.botao` | Ações. `.principal` só uma vez por tela. |
@@ -87,19 +87,21 @@ Com movimento reduzido, nada pulsa nem desliza; a vida baixa ganha um contorno p
 
 > A imagem é a da maquete, com a barra no centro. Na 0.9.1, a pedido do usuário, ela foi dividida entre os dois cantos, e o meio de baixo ficou livre para a luta. Vale o texto.
 
-**Embaixo, à esquerda.** Um `.quadro` com duas partes separadas por um sulco:
+**Sem caixas.** Também a pedido do usuário, só o minimapa tem moldura. Vida, armas, habilidades, missões, moedas e efeitos ficam direto sobre o cenário. O texto usa `.solto`: letra cheia com contorno escuro. Caixa só em avisos passageiros (`.dica`) e na lista de controles do começo.
 
-1. Medalhão do nível, que sai para fora da viga. Os cinco engastes acendem a cada ascensão. Ao lado, vida, mana e uma barra fina de experiência. Passar o cursor na barra fina mostra `Experiência 1.240 / 2.250`.
+**Embaixo, à esquerda.**
+
+1. Medalhão do nível. Os cinco engastes acendem a cada ascensão. Ao lado, vida, mana e uma barra fina de experiência. Passar o cursor na barra fina mostra `Experiência 1.240 / 2.250`.
 2. As duas poções, `4` e `5`, com a quantidade.
 
-**Embaixo, à direita.** Outro `.quadro`, com duas fileiras empilhadas:
+**Embaixo, à direita.** Duas fileiras empilhadas:
 
 1. As três armas rápidas, teclas `1`, `2` e `3`. A da mão fica grande, acesa e com a proficiência numa barra fina na base. As guardadas usam o desenho de 16 pontos, menores, sem muita cor e meio transparentes. Cada uma ocupa sempre o mesmo lugar.
 2. As quatro habilidades, `Q`, `E`, `R` e `F`, com o custo de mana no canto.
 
 A trilha clara na vida mostra o que acabou de ser perdido. Abaixo de 25% de vida, a moldura pulsa.
 
-**Efeitos.** Plaquinhas acima das moedas: ícone, nome, tempo e uma barra que esvazia. Efeito nocivo tem o tempo e a barra em `--pior` e fica embaixo dos bons.
+**Efeitos.** Acima das moedas: ícone, nome, tempo e uma barra que esvazia. Efeito nocivo tem o tempo e a barra em `--pior` e fica embaixo dos bons.
 
 **Moedas e pontos.** Logo acima da vida: as moedas e, só quando houver, `3 pontos de atributo` com a tecla `C`.
 
@@ -117,7 +119,7 @@ A trilha clara na vida mostra o que acabou de ser perdido. Abaixo de 25% de vida
 - Clicar abre o mapa.
 - Inimigo comum é um quadrado vermelho; elite, um losango laranja maior; chefe, a caveira. Pessoas, marcos, passagens e pontos usam os `.pino`, na versão `.p`.
 - O que está fora da vista não aparece, menos o destino, que fica preso na borda.
-- Embaixo, uma plaquinha com o nome do lugar e, se houver destino, `Cogumelos raros` e `240 passos`. Um passo são 32 unidades do mundo. Se o destino fica em outro mapa, a segunda linha é `Por Campos e Mata do Norte`.
+- Embaixo, sem caixa e alinhado à direita, o nome do lugar e, se houver destino, `Cogumelos raros` e `240 passos`. Um passo são 32 unidades do mundo. Se o destino fica em outro mapa, a segunda linha é `Por Campos e Mata do Norte`.
 - Abaixo dela, as missões. Objetivo completo mostra um visto; missão pronta, `Fale com Maeve` em brasa.
 
 ## Mapa

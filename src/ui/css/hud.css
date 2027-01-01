@@ -1,21 +1,21 @@
 /* HUD. Regras em docs/10-interface.md; peças em theme.css. Só o minimapa recebe o mouse. */
 .hud { position: absolute; inset: 0; }
+/* Texto sem caixa, direto sobre o cenário: um contorno escuro cheio garante a leitura na grama, na neve e no telhado. */
+#ui .hud .solto { --sombra: #14100f; font-weight: 700; text-shadow: 1px 0 var(--sombra), -1px 0 var(--sombra), 0 1px var(--sombra), 0 -1px var(--sombra), 1px 1px var(--sombra), -1px 1px var(--sombra), 1px -1px var(--sombra), -1px -1px var(--sombra), 0 2px 2px var(--sombra), 0 0 4px var(--sombra), 0 0 9px var(--sombra); }
+.hud .solto :is(.miudo, .ico) { filter: drop-shadow(0 0 1px #14100f) drop-shadow(0 1px 1px #14100f); }
 
 /* ---------- Cantos de baixo: o meio fica livre para a luta ---------- */
 .canto { position: absolute; left: 1rem; bottom: 1rem; display: grid; gap: 0.45rem; justify-items: start; }
-#ui .viga { display: flex; align-items: center; gap: calc(var(--px) * 5); padding: calc(var(--px) * 4) calc(var(--px) * 6); }
+#ui .viga { display: flex; align-items: center; gap: calc(var(--px) * 6); }
 .viga .vitals { display: flex; align-items: center; gap: calc(var(--px) * 3); }
 .viga .bars { width: 16rem; display: grid; gap: calc(var(--px) * 1); }
-.viga .grupo { position: relative; top: calc(var(--px) * -3); display: flex; gap: calc(var(--px) * 3); }
-.viga .poste { align-self: stretch; width: calc(var(--px) * 2); margin: calc(var(--px) * 1) 0; background: linear-gradient(90deg, #1c1315 50%, var(--linha) 50%); }
-/* O medalhão é mais alto que a viga e sai para fora dela. */
-#ui .viga .medalhao { margin-block: calc(var(--px) * -6); }
+.viga .grupo { display: flex; gap: calc(var(--px) * 3); }
 #ui .viga .medalhao > b { font: 600 2rem/0.9 var(--titulo); }
 #ui .viga .medalhao > small { font: 500 0.95rem/1 var(--texto); color: var(--medio); }
 #ui .viga .engaste { position: absolute; left: 50%; top: 50%; margin: calc(var(--px) * -3.5); transform: rotate(var(--a)) translateY(calc(var(--px) * -20.5)) rotate(calc(-1 * var(--a))); }
 #ui .hud .xp { position: absolute; left: 50%; bottom: calc(100% + var(--px) * 5); translate: -50% 0; z-index: 1; padding: 0.1rem 0.7rem 0.2rem; white-space: nowrap; font: 500 var(--t-normal)/1.3 var(--texto); }
 
-#ui .arsenal { position: absolute; right: 1rem; bottom: 1rem; flex-direction: column; align-items: stretch; gap: calc(var(--px) * 11); padding-top: calc(var(--px) * 6); }
+#ui .arsenal { position: absolute; right: 1rem; bottom: 1rem; flex-direction: column; align-items: stretch; gap: calc(var(--px) * 11); padding-bottom: calc(var(--px) * 6); }
 /* Cada arma ocupa sempre o mesmo lugar, guardada ou na mão: trocar não empurra as vizinhas. */
 .arsenal .rapidas { display: grid; grid-template-columns: repeat(3, var(--casa)); justify-content: center; height: var(--casa); place-items: end center; }
 #ui .arsenal .guardada { width: calc(var(--px) * 24); height: calc(var(--px) * 24); opacity: 0.62; }
@@ -32,19 +32,19 @@
 #ui .viga .sem-mana > b.custo { background: var(--mana-texto); color: var(--escuro); text-shadow: none; }
 .viga .espera > .ico:first-child { filter: grayscale(0.7) brightness(0.45); }
 .viga .espera > .falta { position: absolute; right: calc(var(--px) * -1); top: calc(var(--px) * -1); }
-@media (max-height: 899px) { #ui .viga:not(.arsenal) { padding-block: calc(var(--px) * 2); } .viga .bars { width: 14rem; } }
-@media (max-width: 1100px) { #ui .viga { gap: calc(var(--px) * 3); padding-inline: calc(var(--px) * 4); } .viga .bars { width: 12rem; } }
+@media (max-height: 899px) { .viga .bars { width: 14rem; } }
+@media (max-width: 1100px) { .viga .bars { width: 12rem; } }
 
 /* ---------- Efeitos e avisos ---------- */
 .efeitos { display: grid; gap: 0.35rem; justify-items: start; }
-#ui .efeito { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 0.5rem; min-width: 10.5rem; padding: 0.1rem 0.7rem 0.25rem 0.2rem; line-height: 1.15; }
+#ui .efeito { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 0.5rem; min-width: 10.5rem; padding-bottom: 0.3rem; line-height: 1.15; font-size: 1.05rem; }
 .efeito .ico { grid-row: span 2; }
-.efeito small { font-size: 0.95rem; color: var(--medio); }
+.efeito small { font-size: 1rem; color: var(--claro); }
 .efeito > u { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--px) * 1.5); background: var(--melhor); transform: scaleX(var(--v)); transform-origin: 0 50%; }
 .efeito.nocivo > u { background: var(--pior); }
 .efeito.nocivo small { color: var(--pior); }
-#ui .avulsos { display: flex; gap: 0.45rem; }
-#ui .avulsos .dica { display: flex; align-items: center; gap: 0.5rem; padding: 0.1rem 0.7rem 0.2rem; font-weight: 700; }
+#ui .avulsos { display: flex; gap: 1.4rem; padding-left: 0.3rem; }
+#ui .avulsos .solto { display: flex; align-items: center; gap: 0.5rem; font-weight: 700; }
 
 #ui .hud .sobre { position: absolute; left: 50%; bottom: 12vh; translate: -50% 0; display: flex; align-items: center; gap: 0.6rem; padding: 0.15rem 0.8rem 0.25rem 0.5rem; white-space: nowrap; font-weight: 700; font-size: 1.15rem; }
 #ui .hud .aviso { position: absolute; left: 50%; top: 25vh; translate: -50% 0; width: max-content; max-width: min(34rem, 80vw); padding: 0.35rem 1.2rem 0.55rem; text-align: center; animation: surge 0.35s; }
@@ -62,18 +62,18 @@
 .minimapa canvas { display: block; width: 100%; height: 100%; }
 .minimapa::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 calc(var(--px) * 1) #14100f; }
 #ui .minimapa:hover::after { box-shadow: inset 0 0 0 calc(var(--px) * 1) var(--brasa); }
-#ui .placa { width: 100%; padding: 0.3rem 0.8rem 0.45rem; line-height: 1.25; display: grid; gap: 0.05rem; }
+#ui .placa { width: 100%; text-align: right; justify-items: end; line-height: 1.25; display: grid; gap: 0.05rem; }
 #ui .placa h2 { font-size: 1.25rem; }
-.placa.lugar p { display: flex; align-items: center; gap: 0.45rem; }
+.placa.lugar p { max-width: 100%; display: flex; align-items: center; gap: 0.45rem; }
 .placa .corta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.placa .longe { margin-left: auto; color: var(--medio); white-space: nowrap; }
-.placa .via { color: var(--medio); }
-#ui .placa li + li { margin-top: 0.35rem; }
-.placa strong { font: 600 1.12rem/1.2 var(--titulo); }
-.placa .meta { display: flex; justify-content: space-between; gap: 0.6rem; font-size: 1rem; color: var(--medio); }
-.placa .meta b { color: var(--claro); white-space: nowrap; }
-.placa .meta.feita { color: var(--apagado); }
-.placa .pronta { color: var(--brasa-clara); font-weight: 700; font-size: 1rem; }
+.placa .longe { color: #ffe08a; white-space: nowrap; }
+.placa .via { color: var(--claro); }
+#ui .placa li + li { margin-top: 0.5rem; }
+.placa strong { font: 600 1.2rem/1.2 var(--titulo); color: var(--brasa-clara); }
+.placa .meta { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; font-size: 1.05rem; color: var(--claro); }
+.placa .meta b { color: #ffe08a; white-space: nowrap; }
+.placa .meta.feita { color: #c6ee8e; }
+.placa .pronta { color: #c6ee8e; font-weight: 700; font-size: 1rem; }
 
 /* Janela baixa: três missões bastam, para a coluna não cair sobre as armas. */
 @media (max-height: 899px) { .placa li:nth-child(n + 4) { display: none; } }

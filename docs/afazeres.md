@@ -18,7 +18,7 @@ Pedidos anotados, fora da ordem das etapas. Marcar quando entrar numa versão.
 - [x] **Escudo do guerreiro e agilidade do Ladino** (0.8.0): ver `02-armas.md`.
 - [x] **Mapas grandes** (0.7.0): os oito mapas refeitos, um carregado por vez, marcos de viagem.
 - [x] **Interface nova** (0.9.0): minimapa, mapa com zoom e pontos marcados, mochila com o personagem e comparação, barra de baixo e todos os menus no estilo do jogo. Ver `10-interface.md`.
-- [x] **Cantos de baixo** (0.9.1): nível, vida e poções à esquerda; armas empilhadas sobre as habilidades à direita, com as guardadas apagadas. O centro ficou livre.
+- [x] **Cantos de baixo** (0.9.1): nível, vida e poções à esquerda; armas empilhadas sobre as habilidades à direita, com as guardadas apagadas. O centro ficou livre, e só o minimapa tem moldura.
 - [ ] A armadura vestida ainda não aparece no corpo do personagem; só a arma e o gênero mudam o desenho.
 
 ## Em pausa, por decisão do usuário
