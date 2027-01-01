@@ -20,6 +20,7 @@ Pedidos anotados, fora da ordem das etapas. Marcar quando entrar numa versão.
 - [x] **Interface nova** (0.9.0): minimapa, mapa com zoom e pontos marcados, mochila com o personagem e comparação, barra de baixo e todos os menus no estilo do jogo. Ver `10-interface.md`.
 - [x] **Cantos de baixo** (0.9.1): nível, vida e poções à esquerda; armas empilhadas sobre as habilidades à direita, com as guardadas apagadas. O centro ficou livre, sem caixas em volta. Na 0.9.2, o minimapa ficou redondo, só com uma linha marrom. O jogador fica sempre no centro dele, o mapa grande abre inteiro e parado, e em volta de cada mapa há mata ou rocha em vez de vazio.
 - [x] **Volta dos inimigos** (0.9.3): mais demorada, em grupo e fora da vista. Ver `07-mundo-grande.md`.
+- [ ] **Arte dos equipamentos** (em aprovação): hoje são 15 desenhos para 75 modelos e 19 lendários. Amostra em `docs/interface/itens-proposta.png`, feita por `tools/itens/amostra.py`; ainda fora do jogo.
 - [ ] A armadura vestida ainda não aparece no corpo do personagem; só a arma e o gênero mudam o desenho.
 
 ## Em pausa, por decisão do usuário
