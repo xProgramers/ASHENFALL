@@ -46,8 +46,9 @@ if __name__ == '__main__':
     q, id, dest = sys.argv[1:4]; C = clipes(id); av = []; os.makedirs(dest, exist_ok=True); nomes = [n for n in ('body', 'legs', *PASTA.values()) if glob.glob(f'{q}/{id}/{n}/*.png')]
     # o goblin tem uma arma só, com todos os clipes; a do herói traz apenas os que ela usa
     usa = {PASTA[a]: cs for a, cs in CLIPES.items()} if id in HEROIS else {}
-    lidos = [le(q, id, n, {c: C[c] for c in usa.get(n, C)}) for n in nomes]; todos = iter(paleta([im for l in lidos for _, im in l])); lidos = [[(n, next(todos)) for n, _ in l] for l in lidos]
+    if id in HEROIS: nomes = []      # o desenho do herói vem do vestuário (roupa/); daqui sai só o manifesto
+    lidos = [le(q, id, n, {c: C[c] for c in usa.get(n, C)}) for n in nomes]; todos = iter(paleta([im for l in lidos for _, im in l]) if nomes else []); lidos = [[(n, next(todos)) for n, _ in l] for l in lidos]
     m = dict(id=id, frameSize=Q, anchor=dict(x=ANC[0], y=ANC[1]), dirs=DIRS, clips={c: cl.meta() for c, cl in C.items()})
     for n, l in zip(nomes, lidos): (m if n in ('body', 'legs') else m.setdefault('weapons', {}))[n] = camada(id, n, l, dest, av)
-    if 'legs' in m and id in HEROIS: m['whole'] = list(INTEIROS); m['hips'] = {f'{c}/{d}': [[round(v) for v in h] for h in json.load(open(f'{q}/{id}/hips/{c}_{d}.json'))] for c in C for d in DIRS}
+    if id in HEROIS: m['whole'] = list(INTEIROS); m['hips'] = {f'{c}/{d}': [[round(v) for v in h] for h in json.load(open(f'{q}/{id}/hips/{c}_{d}.json'))] for c in C for d in DIRS}
     json.dump(m, open(f'{dest}/{id}.json', 'w'), separators=(',', ':')); print('\n'.join(av))

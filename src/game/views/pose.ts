@@ -18,7 +18,7 @@ const STEPPING = 60;
 export function choosePose(a: Actor, m: CharacterManifest, clocks: { idleMs: number; travelled: number }): Pose {
   let top = chooseFrame(a, m, clocks);
   const look = angleToDir(a.facing), still = { x: 0, y: 0 };
-  if (!m.legs || m.whole?.includes(top.clip)) return { body: frameName(top, look), legs: null, shift: still };
+  if (!m.whole || m.whole.includes(top.clip)) return { body: frameName(top, look), legs: null, shift: still };
   const run = m.clips.run, going = Math.hypot(a.vel.x, a.vel.y) > STEPPING && (a.state === 'moving' || a.state === 'blocking' || (a.action !== null && a.running));
   if (!going || !run) return { body: frameName(top, look), legs: frameName(top, look), shift: still };
 

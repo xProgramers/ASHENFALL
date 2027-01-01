@@ -6,6 +6,8 @@ import type { Actor } from '../../sim/types';
 import type { EnemyDef } from '../../data/schema';
 import { lerp } from '../../shared/math';
 import { ART_SCALE } from '../world/tmj';
+import type { HeroSkin } from '../assets/HeroSkin';
+import type { LayerId } from '../../shared/wardrobe/tailor';
 import { choosePose } from './pose';
 
 const CORPSE_FADE_FROM = 2000;
@@ -33,22 +35,35 @@ export class ActorView {
   x = 0;
   y = 0;
 
-  constructor(scene: Phaser.Scene, readonly actor: Actor, private readonly m: CharacterManifest, private readonly targeted: () => boolean, private readonly weaponId: () => WeaponId, private readonly fx: Effects, def: EnemyDef | null = null) {
+  constructor(scene: Phaser.Scene, readonly actor: Actor, private readonly m: CharacterManifest, private readonly targeted: () => boolean, private readonly weaponId: () => WeaponId, private readonly fx: Effects, def: EnemyDef | null = null, private readonly skin: HeroSkin | null = null) {
     const { x, y } = actor.pos;
     this.size = def?.look?.scale ?? 1; this.tint = def?.look?.tint ?? null;
     const title = def && def.rank === 'elite' ? `${actor.level}  ${def.name}` : `${actor.level}`;
     this.shadow = scene.add.image(x, y, 'fx-shadow').setDepth(-1).setAlpha(0.42);
     this.shadow.setDisplaySize(actor.radius * 2.7, actor.radius * 1.4);
-    const layer = (name: string) => scene.add.sprite(x, y, `${m.id}-${name}`).setOrigin(m.anchor.x, m.anchor.y).setScale(ART_SCALE * this.size);
-    this.legs = m.legs ? layer('legs') : null;
+    const layer = (id: LayerId) => scene.add.sprite(x, y, skin?.key(id) ?? `${m.id}-${id}`).setOrigin(m.anchor.x, m.anchor.y).setScale(ART_SCALE * this.size);
+    this.legs = skin ? layer('legs') : null;
     this.body = layer('body');
-    this.weapon = m.weapons ? layer(weaponId()) : null;
+    this.weapon = skin ? layer(weaponId()) : null;
     // O chefe tem a barra no alto da tela.
     this.bar = actor.kind === 'enemy' && def?.rank !== 'boss' ? scene.add.graphics() : null;
     this.level = actor.kind === 'enemy' ? scene.add.text(x, y, title, { fontFamily: 'Alegreya Sans, sans-serif', fontStyle: '700', fontSize: 15, color: '#f3ead2', stroke: '#1b1714', strokeThickness: 4, resolution: 2 }).setOrigin(1, 0.5).setVisible(false) : null;
   }
 
   flash(color: number, ms = 90): void { this.flashColor = color; this.flashMs = ms; }
+
+  /** Passa às texturas do que o herói veste agora, no mesmo quadro: vale também com o jogo parado. */
+  dress(): void {
+    if (!this.skin) return;
+    for (const [s, id] of [[this.legs, 'legs'], [this.body, 'body'], [this.weapon, this.weaponId()]] as const) {
+      const key = this.skin.key(id);
+      if (!s || s.texture.key === key) continue;
+      // Sem a folha ou o quadro, some; o próximo `update` decide de novo.
+      const frame = s.frame.name, known = key !== null && s.scene.textures.get(key).has(frame);
+      if (key === null) s.setTexture('__DEFAULT'); else s.setTexture(key, known ? frame : undefined);
+      if (!known) s.setVisible(false);
+    }
+  }
 
   update(alpha: number, dtMs: number): void {
     const a = this.actor;
@@ -60,7 +75,7 @@ export class ActorView {
 
     const act = a.action, spinning = act?.phase === 'active' && act.def.spin;
     const shown = spinning ? { ...a, facing: act.angle + (act.phaseMs / act.def.activeMs) * Math.PI * 2 } : a;
-    if (this.weapon) { const key = `${this.m.id}-${this.weaponId()}`; if (this.weapon.texture.key !== key) this.weapon.setTexture(key); }
+    this.dress();
     const pose = choosePose(shown, this.m, { idleMs: this.idleMs, travelled: this.travelled });
     const sx = pose.shift.x * ART_SCALE, sy = pose.shift.y * ART_SCALE;
     const depth = a.state === 'dead' ? y - 20 : y;

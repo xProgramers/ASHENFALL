@@ -1,9 +1,10 @@
 """Compõe, com a arte do próprio jogo, o fundo do título (fundo.png) e os retratos da lista de personagens (retratos.png).
 
-Uso: python tools/ui/fundo.py   (precisa só de numpy e Pillow)
+Uso: python tools/ui/fundo.py   (com o mesmo Python de tools/art)
 Um ponto da imagem é um ponto da arte, a mesma densidade das molduras. Sai igual a cada execução.
 """
 import json
+import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -79,14 +80,9 @@ class Cena:
 
 def personagem(nome, pose, arma):
     """Um quadro montado das mesmas camadas do jogo, e o ponto onde ficam os pés."""
-    m = json.loads((GENTE / f'{nome}.json').read_text()); lado = m['frameSize']; im = Image.new('RGBA', (lado, lado))
-    for c in (m['legs'], m['body'], m['weapons'][arma]):
-        q = json.loads((GENTE / c['atlas']).read_text())['frames'].get(pose)
-        if not q: continue
-        r, s = q['frame'], q['spriteSourceSize']; w, h = (r['h'], r['w']) if q['rotated'] else (r['w'], r['h'])
-        p = Image.open(GENTE / c['image']).convert('RGBA').crop((r['x'], r['y'], r['x'] + w, r['y'] + h))
-        im.alpha_composite(p.rotate(90, expand=True) if q['rotated'] else p, (s['x'], s['y']))
-    return im, (m['anchor']['x'] * lado, m['anchor']['y'] * lado)
+    sys.path.insert(0, str(Path(__file__).parents[1] / 'art/roupa')); import abre
+    m = json.loads((GENTE / f'{nome}.json').read_text()); lado = m['frameSize']
+    return Image.fromarray(abre.personagem(nome, pose, arma)), (m['anchor']['x'] * lado, m['anchor']['y'] * lado)
 
 
 def anoitece(a, luzes, noite=(0.30, 0.31, 0.46), degraus=22):
@@ -150,4 +146,4 @@ if __name__ == '__main__':
     c.luzes = [(872, 446, 340, '#ff8a34', 1.05), (872, 450, 150, '#ffc268', 0.45), (845, 300, 140, '#5fd8d0', 0.65)]
     a, chama = aceso(anoitece(c.monta(), c.luzes), c, 'fogueira_2', *FOGO)
     grava(Image.fromarray((a * 255).round().astype(np.uint8)), 'fundo.png', raras=chama)
-    grava(retratos(), 'retratos.png', 120)
+    grava(retratos(), 'retratos.png', 240)

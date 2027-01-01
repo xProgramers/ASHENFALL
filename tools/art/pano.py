@@ -136,4 +136,4 @@ class Pano:
             a = np.cross(d, [1., 0, 0]); a /= np.linalg.norm(a, axis=1)[:, None]; b = np.cross(d, a)
             r = np.interp(s.tv, np.arange(s.nv), s.tubo) if callable(s.tubo) is False else s.tubo(s.tv / (s.nv - 1))
             return (C[None] + (np.cos(s.ang)[:, None, None] * a[None] + np.sin(s.ang)[:, None, None] * b[None]) * r[None, :, None]).reshape(-1, 3)
-        return np.einsum('ai,bj,ijk->abk', s.Mu, s.Mv, X).reshape(-1, 3)
+        return np.matmul(s.Mv, (s.Mu @ X.reshape(s.nu, -1)).reshape(-1, s.nv, 3)).reshape(-1, 3)

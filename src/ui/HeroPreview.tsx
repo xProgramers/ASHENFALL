@@ -1,41 +1,21 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { CharacterManifest, ClassId, ClipId, ClipMeta, Dir8, Gender, WeaponId } from '../shared/types';
 import { DIRS } from '../shared/types';
+import { heroOf, lookKey, TRAVELLER, type Look } from '../shared/wardrobe/names';
+import { wear, type Outfit } from '../services/wardrobe';
 import { Icon } from './pecas';
 import { useReducedMotion } from './useReducedMotion';
 
-interface Rect { x: number; y: number; w: number; h: number }
-interface AtlasFrame { frame: Rect; rotated?: boolean; spriteSourceSize?: Rect }
-interface Layer { image: HTMLImageElement; frames: Record<string, AtlasFrame> }
-interface Hero { manifest: CharacterManifest; idle: ClipMeta; layers: Layer[]; weapons: Partial<Record<WeaponId, Layer>> }
+/** O que se vê agora: fica o anterior até o novo estar pronto com a arma pedida. */
+interface Shown { manifest: CharacterManifest; idle: ClipMeta; parts: Outfit['parts']; weapon: WeaponId }
 
-const FOLDER = 'assets/characters/';
-const resolve = (path: string) => (path.startsWith(FOLDER) ? path : FOLDER + path.replace(/^\.?\//, ''));
-
-async function loadJson<T>(url: string): Promise<T> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url}: ${res.status}`);
-  return (await res.json()) as T;
-}
-
-async function loadLayer(src: { image: string; atlas: string }): Promise<Layer> {
-  const image = new Image();
-  image.src = resolve(src.image);
-  const [atlas] = await Promise.all([loadJson<{ frames: Record<string, AtlasFrame> }>(resolve(src.atlas)), image.decode()]);
-  return { image, frames: atlas.frames };
-}
-
-async function loadHero(gender: Gender): Promise<Hero> {
-  const manifest = await loadJson<CharacterManifest>(`${FOLDER}hero-${gender === 'male' ? 'm' : 'f'}.json`);
-  const idle = manifest.clips.idle;
-  if (!idle) throw new Error(`${manifest.id}: sem clipe idle`);
-  const layers = manifest.legs ? [await loadLayer(manifest.legs)] : [];
-  layers.push(await loadLayer(manifest.body));
-  // A arma é um extra: se faltar, o corpo ainda aparece.
-  const weapons: Hero['weapons'] = {};
-  await Promise.all(Object.entries(manifest.weapons ?? {}).map(([id, l]) => loadLayer(l).then((layer) => { weapons[id as WeaponId] = layer; }, () => undefined)));
-  return { manifest, idle, layers, weapons };
-}
+const MANIFESTS: Partial<Record<Gender, Promise<CharacterManifest>>> = {};
+const loadManifest = (gender: Gender): Promise<CharacterManifest> => (MANIFESTS[gender] ??= fetch(`assets/characters/${heroOf(gender)}.json`).then((r) => {
+  if (!r.ok) throw new Error(`${r.url}: ${r.status}`);
+  return r.json() as Promise<CharacterManifest>;
+}).then((m) => (READ[gender] = m), (e: unknown) => { delete MANIFESTS[gender]; throw e; }));
+/** Manifestos já lidos: reabrir a mochila mostra o personagem na hora. */
+const READ: Partial<Record<Gender, CharacterManifest>> = {};
 
 const mirrored: Partial<Record<Dir8, Dir8>> = { SW: 'SE', W: 'E', NW: 'NE' };
 const facing: Record<Dir8, string> = {
@@ -45,28 +25,14 @@ const facing: Record<Dir8, string> = {
 
 const WEAPON_NAME: Record<WeaponId, string> = { sword: 'espada', dagger: 'par de adagas', hammer: 'martelo', spear: 'lança', bow: 'arco', crossbow: 'besta', staff: 'cajado', book: 'livro mágico' };
 
-function drawHero(ctx: CanvasRenderingContext2D, hero: Hero, weapon: WeaponId, clip: ClipId, dir: Dir8, index: number): void {
-  const size = hero.manifest.frameSize;
-  const source = mirrored[dir] ?? dir;
-  const name = `${clip}/${source}/${String(index).padStart(2, '0')}`;
+function drawHero(ctx: CanvasRenderingContext2D, { manifest, parts, weapon }: Shown, clip: ClipId, dir: Dir8, index: number): void {
+  const size = manifest.frameSize, source = mirrored[dir] ?? dir, name = `${clip}/${source}/${String(index).padStart(2, '0')}`;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, size, size);
   if (source !== dir) ctx.setTransform(-1, 0, 0, 1, size, 0);
-  for (const { image, frames } of [...hero.layers, hero.weapons[weapon]].filter((l) => l !== undefined)) {
-    const f = frames[name];
-    if (!f) continue;
-    const { x, y, w, h } = f.frame;
-    const at = f.spriteSourceSize ?? { x: 0, y: 0 };
-    if (f.rotated) {
-      // Quadro guardado a 90° no sentido horário: desfaz o giro ao desenhar.
-      ctx.save();
-      ctx.translate(at.x, at.y + h);
-      ctx.rotate(-Math.PI / 2);
-      ctx.drawImage(image, x, y, h, w, 0, 0, h, w);
-      ctx.restore();
-    } else {
-      ctx.drawImage(image, x, y, w, h, at.x, at.y, w, h);
-    }
+  for (const layer of [parts.legs, parts.body, parts[weapon]]) {
+    const f = layer?.frames[name];
+    if (layer && f) ctx.drawImage(layer.image, f.x, f.y, f.w, f.h, f.dx, f.dy, f.w, f.h);
   }
 }
 
@@ -80,44 +46,51 @@ const SHOW: Record<ClassId, Show> = {
 };
 const STRIKE_FRAME_MS = 48, AIM_MS = 2600;
 
-/** Folhas já abertas: reabrir a mochila mostra o personagem na hora. */
-const LOADED: Partial<Record<Gender, Hero>> = {};
-
-/** Folhas do personagem, carregadas uma vez por gênero. 'missing' se o arquivo não abrir. */
-function useHero(gender: Gender): Hero | 'missing' | undefined {
-  const [heroes, setHeroes] = useState<Partial<Record<Gender, Hero | 'missing'>>>({ ...LOADED });
-  const loaded = heroes[gender];
-  useEffect(() => {
-    if (loaded) return;
-    let alive = true;
-    const store = (value: Hero | 'missing') => { if (value !== 'missing') LOADED[gender] = value; if (alive) setHeroes((all) => ({ ...all, [gender]: value })); };
-    loadHero(gender).then(store, () => store('missing'));
-    return () => { alive = false; };
-  }, [gender, loaded]);
-  return loaded;
+/** O personagem vestido. 'missing' se nem a primeira aparência abrir; numa troca, continua a anterior. */
+function useOutfit(gender: Gender, look: Look, weapon: WeaponId): Shown | 'missing' | undefined {
+  const [shown, setShown] = useState<Shown | 'missing'>();
+  const key = lookKey(heroOf(gender), look), asked = useRef(look);
+  useLayoutEffect(() => { asked.current = look; });
+  useLayoutEffect(() => {
+    let alive = true, outfit: Outfit | null = null, manifest = READ[gender];
+    const lost = () => { if (alive) setShown((s) => s ?? 'missing'); };
+    const show = () => {
+      if (!alive || !outfit || !manifest?.clips.idle) return;
+      const { parts, done } = outfit;
+      if (!done && !(parts.body && parts.legs && parts[weapon])) return;
+      const next: Shown = { manifest, idle: manifest.clips.idle, parts, weapon };
+      setShown((s) => (typeof s === 'object' && s.parts === parts && s.weapon === weapon ? s : next));
+    };
+    if (!manifest) loadManifest(gender).then((m) => { manifest = m; show(); }, lost);
+    const stop = wear(heroOf(gender), asked.current, [weapon], (o) => { if (o === 'missing') lost(); else { outfit = o; show(); } });
+    return () => { alive = false; stop(); };
+  }, [gender, key, weapon]);
+  return shown;
 }
 
-function HeroCanvas({ hero, gender, weapon, dir, at }: { hero: Hero; gender: Gender; weapon: WeaponId; dir: Dir8; at: RefObject<HTMLCanvasElement | null> }) {
+function HeroCanvas({ hero, gender, weapon, dir, at }: { hero: Shown; gender: Gender; weapon: WeaponId; dir: Dir8; at: RefObject<HTMLCanvasElement | null> }) {
   const { frameSize, anchor } = hero.manifest;
   return <canvas ref={at} width={frameSize} height={frameSize} style={{ translate: `${-anchor.x * 100}% ${-anchor.y * 100}%` }} role="img" aria-label={`Personagem ${gender === 'male' ? 'masculino' : 'feminino'} com ${WEAPON_NAME[weapon]}, ${facing[dir]}`} />;
 }
 
-/** Personagem parado, respirando, com a arma na mão. `turn` conta oitavos de volta a partir da frente; o ponto do chão fica no canto de cima à esquerda do lugar dado pelo CSS. */
-export function HeroFigure({ gender, weapon, turn }: { gender: Gender; weapon: WeaponId; turn: number }) {
+/** Personagem parado, respirando, com a roupa e a arma que usa. `turn` conta oitavos de volta a partir da frente; o ponto do chão fica no canto de cima à esquerda do lugar dado pelo CSS. */
+export function HeroFigure({ gender, look, weapon, turn }: { gender: Gender; look: Look; weapon: WeaponId; turn: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  /** A respiração não recomeça ao trocar de peça. */
+  const breath = useRef(0);
   const still = useReducedMotion();
-  const loaded = useHero(gender);
+  const loaded = useOutfit(gender, look, weapon);
   const hero = typeof loaded === 'object' ? loaded : null;
   const dir = DIRS[((turn % DIRS.length) + DIRS.length) % DIRS.length] ?? 'S';
   useEffect(() => {
     const ctx = canvas.current?.getContext('2d');
     if (!ctx || !hero) return;
-    let i = 0;
-    drawHero(ctx, hero, weapon, 'idle', dir, 0);
+    let i = breath.current % hero.idle.frames;
+    drawHero(ctx, hero, 'idle', dir, still ? 0 : i);
     if (still || hero.idle.frames < 2) return;
-    const timer = window.setInterval(() => drawHero(ctx, hero, weapon, 'idle', dir, (i = (i + 1) % hero.idle.frames)), 1000 / hero.idle.fps);
+    const timer = window.setInterval(() => drawHero(ctx, hero, 'idle', dir, (breath.current = i = (i + 1) % hero.idle.frames)), 1000 / hero.idle.fps);
     return () => clearInterval(timer);
-  }, [hero, weapon, dir, still]);
+  }, [hero, dir, still]);
   return hero ? <HeroCanvas hero={hero} gender={gender} weapon={weapon} dir={dir} at={canvas} /> : loaded === 'missing' ? <Silhouette female={gender === 'female'} /> : null;
 }
 
@@ -125,22 +98,24 @@ export function HeroPreview({ gender, classId }: { gender: Gender; classId: Clas
   const [turn, setTurn] = useState(0);
   const canvas = useRef<HTMLCanvasElement>(null);
   const still = useReducedMotion();
-  const loaded = useHero(gender);
+  const loaded = useOutfit(gender, TRAVELLER, SHOW[classId].look);
   const hero = typeof loaded === 'object' ? loaded : null;
   const dir = DIRS[(DIRS.indexOf(SHOW[classId].from) + turn) % DIRS.length] ?? 'S';
 
+  // A classe muda no desenho quando a arma dela está pronta.
+  const ready = hero && hero.weapon === SHOW[classId].look ? classId : null;
   const shownClass = useRef(classId);
   useEffect(() => {
     const ctx = canvas.current?.getContext('2d');
-    if (!ctx || !hero) return;
-    const { look, clip, aimFrame } = SHOW[classId], attack = hero.manifest.clips[clip];
+    if (!ctx || !hero || !ready) return;
+    const { clip, aimFrame } = SHOW[ready], attack = hero.manifest.clips[clip];
     // Escolher outra classe saca a arma e dá um golpe; girar ou trocar o gênero, não.
-    let strike = !still && attack && shownClass.current !== classId ? attack.frames : 0;
-    shownClass.current = classId;
+    let strike = !still && attack && shownClass.current !== ready ? attack.frames : 0;
+    shownClass.current = ready;
     let i = 0, timer = 0;
     if (attack && aimFrame !== undefined) {
       const aim = () => {
-        drawHero(ctx, hero, look, clip, dir, (aimFrame + i) % attack.frames);
+        drawHero(ctx, hero, clip, dir, (aimFrame + i) % attack.frames);
         if (still) return;
         timer = window.setTimeout(aim, i === 0 ? AIM_MS : STRIKE_FRAME_MS);
         i = (i + 1) % attack.frames;
@@ -148,16 +123,16 @@ export function HeroPreview({ gender, classId }: { gender: Gender; classId: Clas
       aim();
       return () => clearTimeout(timer);
     }
-    drawHero(ctx, hero, look, 'idle', dir, 0);
+    drawHero(ctx, hero, 'idle', dir, 0);
     if (still || hero.idle.frames < 2) return;
     const next = () => {
-      if (strike > 0 && attack) { drawHero(ctx, hero, look, clip, dir, attack.frames - strike--); timer = window.setTimeout(next, STRIKE_FRAME_MS); return; }
-      drawHero(ctx, hero, look, 'idle', dir, (i = (i + 1) % hero.idle.frames));
+      if (strike > 0 && attack) { drawHero(ctx, hero, clip, dir, attack.frames - strike--); timer = window.setTimeout(next, STRIKE_FRAME_MS); return; }
+      drawHero(ctx, hero, 'idle', dir, (i = (i + 1) % hero.idle.frames));
       timer = window.setTimeout(next, 1000 / hero.idle.fps);
     };
     timer = window.setTimeout(next, strike ? 180 : 1000 / hero.idle.fps);
     return () => clearTimeout(timer);
-  }, [hero, classId, dir, still]);
+  }, [hero, ready, dir, still]);
 
   const rotate = (step: number) => setTurn((t) => (t + step + DIRS.length) % DIRS.length);
 

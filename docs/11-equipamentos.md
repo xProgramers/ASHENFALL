@@ -16,3 +16,20 @@ Para acrescentar um lendário, faça a função, ponha em `LENDARIOS` e rode o `
 ## Ao cair
 
 `src/game/views/dropShow.ts` guarda o espetáculo de cada raridade: altura do salto, facho, poça de luz, fagulhas, anéis, brasas, raios e tremor. Comum não tem nada, para os outros valerem. Com movimento reduzido no sistema ficam só a luz parada e o nome.
+
+## No corpo
+
+Elmo, peito, luvas, calças e botas mudam o personagem no jogo, na mochila e na ficha: 5 modelos em 4 acabamentos por lugar e os 6 lendários de armadura, no herói e na heroína. Lugar vazio mostra a roupa de viajante. Anéis e amuletos não aparecem.
+
+**Arte** (`tools/art/roupa`, guia em `LEIA.md`): cada peça é esculpida sobre os ossos do herói e desenhada em todos os clipes e direções. Sai uma folha por peça, `public/assets/wardrobe/<herói>/<lugar>-<modelo><a|b|c|d>.ves`, com a cor e a **profundidade** de cada pixel. O formato está descrito em `grava`, no `motor.py`.
+
+| Comando (Python de `tools/art`) | Para quê |
+|---|---|
+| `roupa/veste.py prova x.png --so "conjunto 3c" --clipes idle:0,attack1:3` | Olhar peças juntas antes de gravar |
+| `roupa/veste.py gera --so torso-3c` | Gravar uma peça; sem `--so`, todas; `--falta`, só as que não existem |
+
+O movimento dos ossos e dos panos é calculado uma vez por herói e guardado em `.cache` (uns 5 minutos cada). Mudou pose, clipe ou esqueleto: apague a pasta e gere tudo.
+
+**No jogo:** ao vestir, `src/shared/wardrobe` abre as folhas do que está no corpo e, para cada quadro, fica com o pixel mais perto; depois aplica o vinco e o contorno. Por isso qualquer combinação encaixa sem desenho próprio. O trabalho corre fora da linha principal (`src/services/wardrobe.worker.ts`), e o visual antigo fica na tela até o novo estar inteiro. `HeroSkin` cuida das texturas no jogo; a mochila usa a mesma composição.
+
+Para acrescentar um lendário de armadura: a função em `LENDARIOS` do módulo do lugar, o id em `LENDARIO` (`veste.py`) e em `LEGENDS` (`names.ts`), e `gera --so <id>`. O teste `vestuario.test.ts` acusa peça sem folha.

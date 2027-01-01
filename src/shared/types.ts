@@ -106,13 +106,9 @@ export interface CharacterManifest {
   /** Direções presentes no atlas; SW, W e NW são SE, E e NE espelhadas. */
   dirs: ['S', 'SE', 'E', 'NE', 'N'];
   clips: Partial<Record<ClipId, ClipMeta>>;
-  /** Atlas Phaser (JSON hash). Quadros: "<clip>/<dir>/<indice 2 dígitos>". */
-  body: { image: string; atlas: string };
-  /** Mesmos nomes e enquadramento de `body`, já recortados pela oclusão do corpo; cada arma só traz os clipes que usa. */
-  weapons?: Partial<Record<WeaponId, { image: string; atlas: string }>>;
-  /** Pernas em camada própria, desenhadas sob o corpo: correm para um lado enquanto o tronco golpeia para outro. */
-  legs?: { image: string; atlas: string };
-  /** Clipes em que as pernas já vêm no corpo (rolamento, morte). */
+  /** Atlas Phaser (JSON hash). Quadros: "<clip>/<dir>/<indice 2 dígitos>". O herói não usa: o desenho dele vem do vestuário. */
+  body?: { image: string; atlas: string };
+  /** Só no herói, que tem as pernas em camada própria, sob o corpo: clipes em que elas já vêm no corpo (rolamento, morte). */
   whole?: ClipId[];
   /** Quadril no quadro, em px, por "<clip>/<dir>": encaixa o tronco de um clipe nas pernas de outro. */
   hips?: Record<string, [number, number][]>;

@@ -14,7 +14,9 @@ import { useUi, type ArsenalView, type HeroRequest, type HudState, type MinimapZ
 import { AutoSave } from '../AutoSave';
 import { artOf, buildHeroView } from '../heroView';
 import { DropsView } from '../views/DropsView';
+import { lookOf } from '../../shared/wardrobe/names';
 import { getManifest } from '../assets/characters';
+import { HeroSkin } from '../assets/HeroSkin';
 import { TuningPanel } from '../dev/TuningPanel';
 import { Effects } from '../effects/Effects';
 import { Sfx } from '../effects/Sfx';
@@ -105,6 +107,9 @@ export class GameScene extends Phaser.Scene {
     this.controls.onTuning = () => this.tuning.toggle();
     this.controls.onMetrics = () => useUi.setState({ devPanel: !useUi.getState().devPanel });
 
+    const skin = HeroSkin.of(this.game);
+    this.dressHero();
+    skin.onSwap = (old) => { this.actors.get(this.sim.player.id)?.dress(); this.fx.forget(old); };
     this.addActor(this.sim.player.id);
     this.watch();
     this.sim.drainEvents();
@@ -141,6 +146,7 @@ export class GameScene extends Phaser.Scene {
     const cleanup = () => {
       if (cleaned) return;
       cleaned = true;
+      skin.onSwap = null;
       unsubscribe();
       window.removeEventListener('blur', pause);
       window.removeEventListener('pagehide', onClose);
@@ -196,7 +202,7 @@ export class GameScene extends Phaser.Scene {
   private addActor(id: number): void {
     const a = id === this.sim.player.id ? this.sim.player : this.sim.enemies.get(id)?.actor;
     if (!a || this.actors.has(id)) return;
-    this.actors.set(id, new ActorView(this, a, getManifest(this, a.kind === 'player' ? heroId() : a.sprite), () => this.sim.controller.targeting.current === a, () => this.sim.arsenal.current, this.fx, this.sim.enemies.get(id)?.def ?? null));
+    this.actors.set(id, new ActorView(this, a, getManifest(this, a.kind === 'player' ? heroId() : a.sprite), () => this.sim.controller.targeting.current === a, () => this.sim.arsenal.current, this.fx, this.sim.enemies.get(id)?.def ?? null, a.kind === 'player' ? HeroSkin.of(this.game) : null));
   }
 
   /** Cria o desenho de quem chega perto e desfaz o de quem ficou para trás. */
@@ -443,7 +449,10 @@ export class GameScene extends Phaser.Scene {
 
   private lastSave(): void { this.keeper?.flush(); this.keeper = null; }
 
-  private refreshViews(): void { useUi.setState({ arsenal: this.arsenalView(), heroView: buildHeroView(this.sim), journal: journalView(this.sim), maps: mapViews(this.sim, (id) => this.index(id)), talk: this.talkingTo ? talkView(this.sim, this.talkingTo) : null }); }
+  /** O desenho acompanha o que está vestido. */
+  private dressHero(): void { const { arsenal, inventory } = this.sim; HeroSkin.of(this.game).wear(heroId(), lookOf(inventory.gear), arsenal.current, arsenal.quick); }
+
+  private refreshViews(): void { this.dressHero(); useUi.setState({ arsenal: this.arsenalView(), heroView: buildHeroView(this.sim), journal: journalView(this.sim), maps: mapViews(this.sim, (id) => this.index(id)), talk: this.talkingTo ? talkView(this.sim, this.talkingTo) : null }); }
 
   private footsteps(dt: number): void {
     const p = this.sim.player;

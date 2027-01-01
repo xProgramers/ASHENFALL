@@ -4,6 +4,7 @@ import { ASCENSION, PERKS } from '../data/balance/ascension';
 import { AFFIXES, ELEMENT, RARITY } from '../data/balance/items';
 import { STACKS } from '../data/items/bases';
 import type { HeroView, ItemView, StackView, StatChange } from '../ui/store';
+import { lookOf } from '../shared/wardrobe/names';
 import { artCell } from '../data/items/art';
 import { affixValue, cappedTo, isWeapon, itemName, kindOf, baseOf, mainOf, slotsFor, uniqueOf, worth, type Item } from '../sim/items/item';
 import type { Gear } from '../sim/items/Inventory';
@@ -101,6 +102,7 @@ export function buildHeroView(w: World): HeroView {
     attributes: ATTRIBUTES.map((id) => { const base = ATTRIBUTE.start + points[id]; return { id, ...ATTRIBUTE_TEXT[id], total: stats.attributes[id], base, gear: stats.attributes[id] - base }; }),
     stats: STATS.filter((s) => !s.rare || s.get(stats) > 0).map((s) => ({ label: s.label, value: s.show(s.get(stats)) })).concat({ label: 'Abates', value: n0.format(w.kills) }),
     gear: Object.fromEntries(SLOTS.flatMap((s) => { const i = gear[s]; return i ? [[s, view(i, true)]] : []; })),
+    look: lookOf(gear),
     bag: w.inventory.bag.map((i) => view(i, false)),
     stacks: Object.entries(w.inventory.stacks).flatMap(([id, amount]) => stackView(id, amount)),
   };

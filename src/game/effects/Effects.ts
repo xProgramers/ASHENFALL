@@ -234,6 +234,12 @@ export class Effects {
     this.ghosts.push({ g, age: 0 });
   }
 
+  /** Desfaz os vultos que usam texturas prestes a sumir. */
+  forget(textures: readonly string[]): void {
+    for (let i = this.ghosts.length - 1; i >= 0; i--) { const h = this.ghosts[i]; if (h && textures.includes(h.g.texture.key)) { h.g.setVisible(false); this.ghostPool.push(h.g); this.ghosts.splice(i, 1); } }
+    for (const g of this.ghostPool) if (textures.includes(g.texture.key)) g.setTexture(FX);
+  }
+
   /* ---------- Áreas no chão ---------- */
 
   areaStart(a: Area): void {

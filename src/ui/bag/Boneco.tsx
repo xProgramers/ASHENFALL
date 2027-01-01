@@ -30,7 +30,7 @@ export function Boneco({ view, place }: { view: HeroView; place(slot: SlotId): R
           onClick={() => { if (!pull.current?.moved) setTurn((t) => t + 1); pull.current = null; }}
           onKeyDown={(e) => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); e.stopPropagation(); setTurn((t) => t + (e.key === 'ArrowLeft' ? 1 : -1)); }}>
           <span className="chao" />
-          {who && <span className="pes"><HeroFigure gender={who.gender} weapon={view.current} turn={turn} /></span>}
+          {who && <span className="pes"><HeroFigure gender={who.gender} look={view.look} weapon={view.current} turn={turn} /></span>}
         </button>
         <h3>{who?.name}</h3>
         <p className="sub">Nível {view.level}{view.ascension.count > 0 && `, ascensão ${view.ascension.count}`}</p>

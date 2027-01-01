@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { AttributeId, ClassId, Gender, ItemKind, MarkerKind, RarityId, SlotId, QuickSlots, WeaponId } from '../shared/types';
+import type { Look } from '../shared/wardrobe/names';
 import { saves, type SaveFile } from '../services/save';
 
 /** Única ponte entre React e jogo. O jogo escreve o HUD; a interface chama ações. */
@@ -44,7 +45,7 @@ export interface AttributeView { id: AttributeId; name: string; total: number; b
 /** Retrato do personagem para as telas de mochila e atributos. */
 export interface HeroView {
   level: number; freePoints: number; spent: number; attributes: AttributeView[]; stats: { label: string; value: string }[];
-  gear: Partial<Record<SlotId, ItemView>>; bag: ItemView[]; bagSize: number; stacks: StackView[]; coins: number; current: WeaponId; quick: QuickSlots;
+  gear: Partial<Record<SlotId, ItemView>>; /** Folhas do vestuário para o que está vestido. */ look: Look; bag: ItemView[]; bagSize: number; stacks: StackView[]; coins: number; current: WeaponId; quick: QuickSlots;
   ascension: { count: number; max: number; ready: boolean; attributes: number; xp: number; perks: { name: string; text: string }[] };
 }
 export type HeroRequest =

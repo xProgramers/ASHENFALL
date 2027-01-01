@@ -42,7 +42,7 @@ function eachChunk(map: { cols: number; rows: number; tile: number }, fn: (i: nu
 }
 
 /** Pixels grandes nítidos e sem tremer com a câmera em posição fracionada. */
-export function crispTexture(scene: Phaser.Scene, key: string): void {
+export function crispTexture(scene: Pick<Phaser.Scene, 'renderer' | 'textures'>, key: string): void {
   const r = scene.renderer, t = scene.textures.get(key);
   if (r instanceof Phaser.Renderer.WebGL.WebGLRenderer && r.standardDerivativesExtension !== null) t.setSmoothPixelArt(true);
   else t.setFilter(Phaser.Textures.FilterMode.NEAREST);

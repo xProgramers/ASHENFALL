@@ -21,8 +21,8 @@ Pedidos anotados, fora da ordem das etapas. Marcar quando entrar numa versão.
 - [x] **Cantos de baixo** (0.9.1): nível, vida e poções à esquerda; armas empilhadas sobre as habilidades à direita, com as guardadas apagadas. O centro ficou livre, sem caixas em volta. Na 0.9.2, o minimapa ficou redondo, só com uma linha marrom. O jogador fica sempre no centro dele, o mapa grande abre inteiro e parado, e em volta de cada mapa há mata ou rocha em vez de vazio.
 - [x] **Volta dos inimigos** (0.9.3): mais demorada, em grupo e fora da vista. Ver `07-mundo-grande.md`.
 - [x] **Arte dos equipamentos** (0.10.0): desenho próprio por modelo e raridade, lendários exclusivos e espetáculo ao cair. Ver `docs/11-equipamentos.md`.
-- [ ] Equipamento no corpo do personagem, com a arte nova: próximo passo combinado com o usuário.
-- [ ] A armadura vestida ainda não aparece no corpo do personagem; só a arma e o gênero mudam o desenho.
+- [x] **Armadura no corpo** (0.11.0): elmo, peito, luvas, calças e botas aparecem no personagem, no jogo e na mochila, em todos os movimentos. Ver `11-equipamentos.md`.
+- [ ] **Arma equipada na mão:** hoje a mão mostra sempre o mesmo desenho de cada tipo de arma; falta a aparência do modelo, da raridade e dos lendários.
 
 ## Em pausa, por decisão do usuário
 
