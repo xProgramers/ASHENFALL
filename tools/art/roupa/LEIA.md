@@ -15,3 +15,7 @@ Regras de quem desenha:
 4. Nome do material (`mat`): cada um vota separado no pixel. Nome que começa com `pele`, `rosto` ou `mao` usa a rampa de pele: só para pele. Nome com `olho` ganha peso triplo e não leva vinco: use para olhos e pedras que precisam aparecer.
 5. Os dois heróis usam a mesma função: as medidas vêm de cx (k = .87 na heroína). Confira os dois.
 6. Nada pode encostar na borda do quadro (`gera` avisa).
+
+## Armas na mão
+
+`arsenal.py` não esculpe arma por arma: lê as formas de `tools/itens` (o desenho da mochila) e dá volume a elas. `nomes(arma)` lista as folhas; `malha(herói, arma, nome)` devolve a peça pronta. Medidas e encaixe no punho ficam na função de cada tipo (`espada`, `martelo`, …). Grave com `veste.py gera --so arma-sword` ou `--so brasa-faminta`; `--so arma` faz todas (uns 6 minutos por herói). Se a saída disser "ENCOSTA NA BORDA", encurte a arma.

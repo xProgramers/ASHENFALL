@@ -20,6 +20,7 @@ const BATCH = 12;
 export class Tailor {
   private index: Promise<SheetIndex> | null = null;
   private readonly sheets = new Map<string, Promise<Sheet>>();
+  private upper: { sheets: (Sheet | null)[]; drawn: (Drawn | null)[]; atlas: Atlas } | null = null;
   private lower: { legs: Sheet | null; feet: Sheet | null; drawn: (Drawn | null)[]; atlas: Atlas } | null = null;
   private readonly easel = new Easel();
 
@@ -30,7 +31,7 @@ export class Tailor {
   async dress(o: Order, emit: (p: Part) => void, breathe: () => Promise<void>): Promise<void> {
     const index = await (this.index ??= this.readIndex()), names = frameNames(index), total = names.length;
     const at = (place: Place) => this.worn(o.hero, o.look[place], plain(place), total);
-    const weaponIds = [...new Set([...o.first, ...WEAPON_IDS])], arms = weaponIds.map((w) => this.worn(o.hero, weaponSheet(w), null, frameNames(index, w).length));
+    const weaponIds = [...new Set([...o.first, ...WEAPON_IDS])], arms = weaponIds.map((w) => this.worn(o.hero, o.look[w], weaponSheet(w), frameNames(index, w).length));
     const [face, head, torso, hands, legs, feet] = await Promise.all([this.worn(o.hero, FACE, null, total), at('elmo'), at('torso'), at('maos'), at('pernas'), at('pes')]);
     await breathe();
 
@@ -43,8 +44,14 @@ export class Tailor {
     const { drawn: low, atlas } = this.lower;
     // Uma cópia: quem recebe leva os pixels embora.
     emit({ layer: 'legs', ...atlas, rgba: atlas.rgba.slice() });
-    const body = await this.layer(names, (k) => cloths(whole[k] ? [...upper, ...lower] : upper, k), null, breathe);
-    emit({ layer: 'body', ...packAtlas(names, body) });
+    // Trocar só de arma não mexe no corpo.
+    const all = [...upper, ...lower];
+    if (!this.upper || all.some((s, i) => s !== this.upper?.sheets[i])) {
+      const drawn = await this.layer(names, (k) => cloths(whole[k] ? all : upper, k), null, breathe);
+      this.upper = { sheets: all, drawn, atlas: packAtlas(names, drawn) };
+    }
+    const body = this.upper.drawn, worn = this.upper.atlas;
+    emit({ layer: 'body', ...worn, rgba: worn.rgba.slice() });
     await breathe();
 
     const order = new Map(names.map((n, k) => [n, k]));

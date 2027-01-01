@@ -22,7 +22,8 @@ Pedidos anotados, fora da ordem das etapas. Marcar quando entrar numa versão.
 - [x] **Volta dos inimigos** (0.9.3): mais demorada, em grupo e fora da vista. Ver `07-mundo-grande.md`.
 - [x] **Arte dos equipamentos** (0.10.0): desenho próprio por modelo e raridade, lendários exclusivos e espetáculo ao cair. Ver `docs/11-equipamentos.md`.
 - [x] **Armadura no corpo** (0.11.0): elmo, peito, luvas, calças e botas aparecem no personagem, no jogo e na mochila, em todos os movimentos. Ver `11-equipamentos.md`.
-- [ ] **Arma equipada na mão:** hoje a mão mostra sempre o mesmo desenho de cada tipo de arma; falta a aparência do modelo, da raridade e dos lendários.
+- [x] **Arma equipada na mão** (0.12.0): cada modelo, raridade e lendário aparece na mão como é na mochila. Ver `11-equipamentos.md`.
+- [ ] **Escudo:** acompanha a espada e é sempre o mesmo; não é um item. Decidir se vira equipamento.
 
 ## Em pausa, por decisão do usuário
 

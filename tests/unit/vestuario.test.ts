@@ -3,10 +3,10 @@ import { deflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { ITEM_BASES } from '../../src/data/items/bases';
 import { UNIQUES } from '../../src/data/items/uniques';
-import { RARITIES, WEAPON_IDS, type CharacterManifest, type SlotId } from '../../src/shared/types';
+import { RARITIES, WEAPON_IDS, type CharacterManifest, type SlotId, type WeaponId } from '../../src/shared/types';
 import { Easel, type Drawn } from '../../src/shared/wardrobe/compose';
 import { frameNames, inflate, parseIndex, parseSheet, type Sheet } from '../../src/shared/wardrobe/format';
-import { FACE, LEGENDS, lookKey, lookOf, PLACE_IDS, PLACES, plain, sheetOf, TRAVELLER, weaponSheet, type Place } from '../../src/shared/wardrobe/names';
+import { FACE, LEGENDS, lookKey, lookOf, PLACE_IDS, PLACES, plain, sheetOf, TRAVELLER, type Place } from '../../src/shared/wardrobe/names';
 import { packAtlas } from '../../src/shared/wardrobe/pack';
 import { Tailor, WHOLE, type Order, type Part } from '../../src/shared/wardrobe/tailor';
 import { Workshop, type FromWorkshop } from '../../src/shared/wardrobe/workshop';
@@ -131,22 +131,24 @@ it('empacota sem sobrepor, com desenhos iguais no mesmo lugar e quadro vazio sem
   }
 });
 
-const ARMOR = Object.entries(PLACES) as [Place, SlotId][];
-const wearable = ARMOR.flatMap(([place, slot]) => [
+const WORN = [...Object.entries(PLACES), ...WEAPON_IDS.map((w) => [w, w])] as [Place | WeaponId, SlotId][];
+const sheetsOf = (at: [Place | WeaponId, SlotId][]) => at.flatMap(([place, slot]) => [
   ...Object.values(ITEM_BASES).filter((b) => b.kind === slot).flatMap((b) => RARITIES.slice(0, 4).map((rarity) => sheetOf(place, { base: b.id, rarity }))),
   ...Object.values(UNIQUES).filter((u) => u.kind === slot).map((u) => sheetOf(place, { base: `${slot}-1`, rarity: 'legendary', unique: u.id })),
 ]);
+const wearable = sheetsOf(WORN.filter(([at]) => at in PLACES));
 
 describe('nomes das folhas', () => {
-  it('cada modelo em cada raridade, e cada lendário de armadura, tem a sua', () => {
-    const expected = [...PLACE_IDS.flatMap((p) => [1, 2, 3, 4, 5].flatMap((t) => [...'abcd'].map((r) => `${p}-${t}${r}`))), ...Object.keys(LEGENDS)];
-    expect([...wearable].sort()).toEqual(expected.sort());
-    for (const [id, place] of Object.entries(LEGENDS)) expect(UNIQUES[id]?.kind, id).toBe(PLACES[place]);
+  it('cada modelo em cada raridade, e cada lendário que aparece no corpo ou na mão, tem a sua', () => {
+    const expected = [...[...PLACE_IDS, ...WEAPON_IDS.map((w) => `arma-${w}`)].flatMap((p) => [1, 2, 3, 4, 5].flatMap((t) => [...'abcd'].map((r) => `${p}-${t}${r}`))), ...Object.keys(LEGENDS)];
+    expect(sheetsOf(WORN).sort()).toEqual(expected.sort());
+    for (const [id, place] of Object.entries(LEGENDS)) expect(UNIQUES[id]?.kind, id).toBe(place in PLACES ? PLACES[place as Place] : place);
   });
   it('lugar vazio é roupa de viajante; lendário desconhecido usa o épico do modelo', () => {
     expect(lookOf({})).toEqual(TRAVELLER);
     expect(lookOf({ helmet: { base: 'helmet-3', rarity: 'rare' }, pants: { base: 'pants-5', rarity: 'legendary', unique: 'de-outra-versao' } })).toEqual({ ...TRAVELLER, elmo: 'elmo-3c', pernas: 'pernas-5d' });
-    expect(lookKey('hero-f', TRAVELLER)).toBe('hero-f/elmo-0/torso-0/maos-0/pernas-0/pes-0');
+    expect(lookOf({ sword: { base: 'sword-4', rarity: 'legendary', unique: 'brasa-faminta' }, bow: { base: 'bow-2', rarity: 'uncommon' } })).toEqual({ ...TRAVELLER, sword: 'brasa-faminta', bow: 'arma-bow-2b' });
+    expect(lookKey('hero-f', TRAVELLER)).toBe(['hero-f/elmo-0/torso-0/maos-0/pernas-0/pes-0', ...WEAPON_IDS.map((w) => `arma-${w}-1a`)].join('/'));
   });
   it('os clipes com as pernas no corpo são os do manifesto', () => {
     for (const h of ['hero-m', 'hero-f']) expect((JSON.parse(readFileSync(`public/assets/characters/${h}.json`, 'utf8')) as CharacterManifest).whole).toEqual(WHOLE);
@@ -158,7 +160,7 @@ describe('alfaiate', () => {
   const files = (extra: Record<string, Uint8Array<ArrayBuffer>> = {}): Record<string, Uint8Array<ArrayBuffer>> => ({
     'indice.json': new TextEncoder().encode(JSON.stringify({ quadro: 96, dirs: ['S'], clipes: { idle: 1, death: 1 }, armas: { sword: ['idle'] } })),
     ...Object.fromEntries([FACE, ...PLACE_IDS.map(plain)].map((n, i) => [`hero-m/${n}.ves`, pixel(RED, 20, 20 + i * 4, 50)])),
-    'hero-m/arma-sword.ves': pixel(BLUE, 30, 20, 50, 1), ...extra,
+    'hero-m/arma-sword-1a.ves': pixel(BLUE, 30, 20, 50, 1), ...extra,
   });
   const order = (look: Partial<Order['look']> = {}): Order => ({ hero: 'hero-m', look: { ...TRAVELLER, ...look }, first: ['bow', 'sword'] });
   const shop = (fs: Record<string, Uint8Array<ArrayBuffer>>) => {
@@ -195,6 +197,12 @@ describe('alfaiate', () => {
     await dress(s.tailor, order({ elmo: 'elmo-1a' }));
     expect(s.read.filter((r) => !r.includes('arma-')).slice(before)).toEqual(['hero-m/elmo-1a.ves']);
   });
+  it('trocar de arma muda só a arma; sem a folha dela, aparece a gasta', async () => {
+    const s = shop(files({ 'hero-m/arma-sword-3c.ves': pixel(RED, 31, 20, 50, 1) })), a = await dress(s.tailor, order()), b = await dress(s.tailor, order({ sword: 'arma-sword-3c' }));
+    expect(b.sword).not.toEqual(a.sword); expect(b.body).toEqual(a.body); expect(b.legs).toEqual(a.legs);
+    expect((await dress(s.tailor, order({ sword: 'arma-sword-5d' }))).sword).toEqual(a.sword);
+    expect(s.warned.filter((w) => w.includes('arma-sword-5d'))).toHaveLength(1);
+  });
   it('pedido cancelado não entrega nada, e o último sai inteiro', async () => {
     const got: FromWorkshop[] = [];
     await new Promise<void>((end) => {
@@ -227,12 +235,16 @@ describe.each(HEROES)('arte do vestuário de %s', (hero) => {
     expect(i.clipes).toEqual(Object.fromEntries(Object.entries(m.clips).map(([c, k]) => [c, k.frames])));
     expect(Object.keys(i.armas).sort()).toEqual([...WEAPON_IDS].sort());
   });
-  it.skipIf(!existsSync(`${DIR}/indice.json`))('rosto, roupa de viajante e armas estão inteiros', async () => {
+  it.skipIf(!existsSync(`${DIR}/indice.json`))('rosto e roupa de viajante estão inteiros', async () => {
     const i = index(), all = frameNames(i).length;
-    await check([...[FACE, ...PLACE_IDS.map(plain)].map((n): [string, number] => [n, all]), ...WEAPON_IDS.map((w): [string, number] => [weaponSheet(w), frameNames(i, w).length])]);
+    await check([FACE, ...PLACE_IDS.map(plain)].map((n) => [n, all]));
   }, 60_000);
   it.skipIf(!existsSync(`${DIR}/indice.json`) || !has((f) => /-[1-5][a-d]\.ves$/.test(f)))('toda peça do jogo tem folha, com todos os quadros', async () => {
     const all = frameNames(index()).length;
     await check(wearable.map((n) => [n, all]));
+  }, 120_000);
+  it.skipIf(!existsSync(`${DIR}/indice.json`))('toda arma do jogo tem folha, com todos os quadros dela', async () => {
+    const i = index();
+    await check(WEAPON_IDS.flatMap((w) => sheetsOf([[w, w]]).map((n): [string, number] => [n, frameNames(i, w).length])));
   }, 120_000);
 });

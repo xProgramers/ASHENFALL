@@ -32,4 +32,8 @@ O movimento dos ossos e dos panos é calculado uma vez por herói e guardado em 
 
 **No jogo:** ao vestir, `src/shared/wardrobe` abre as folhas do que está no corpo e, para cada quadro, fica com o pixel mais perto; depois aplica o vinco e o contorno. Por isso qualquer combinação encaixa sem desenho próprio. O trabalho corre fora da linha principal (`src/services/wardrobe.worker.ts`), e o visual antigo fica na tela até o novo estar inteiro. `HeroSkin` cuida das texturas no jogo; a mochila usa a mesma composição.
 
+**Armas na mão:** as 160 combinações de tipo, modelo e acabamento e os 10 lendários usam o mesmo desenho da mochila. `tools/art/roupa/arsenal.py` lê as formas de `tools/itens`, dá espessura a cada uma conforme a borda e o material, e as encaixa no punho. Mudou o desenho na mochila, `gera --so arma-sword-3c` atualiza a mão. Exceções: o livro, fechado na mochila, é esculpido aberto com os mesmos materiais; corda, flecha e virote são peças próprias, porque se mexem. Lugar de arma vazio mostra a arma gasta. Trocar de arma não refaz o corpo. O escudo vem com a espada e não muda.
+
+Para acrescentar uma arma lendária: o desenho em `tools/itens/lendarios.py`, o id em `LENDARIO` (`arsenal.py`) e em `LEGENDS` (`names.ts`), e `gera --so <id>`.
+
 Para acrescentar um lendário de armadura: a função em `LENDARIOS` do módulo do lugar, o id em `LENDARIO` (`veste.py`) e em `LEGENDS` (`names.ts`), e `gera --so <id>`. O teste `vestuario.test.ts` acusa peça sem folha.

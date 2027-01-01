@@ -1,6 +1,6 @@
 """Vestuário do herói. Cada folha é <herói>/<lugar>-<modelo><acabamento> ou <herói>/<id do lendário>.
   veste.py prova <saida.png> [--heroi hero-m,hero-f] [--so torso-3c,elmo-3c | conjunto 3c] [--dirs S,E] [--clipes idle:0,run:3] [--zoom 4] [--tira]
-  veste.py gera [--so torso,elmo-3] [--heroi ...] [--falta: só o que ainda não existe]     grava em public/assets/wardrobe
+  veste.py gera [--so torso,elmo-3,arma,arma-sword-3c] [--heroi ...] [--falta: só o que ainda não existe]     grava em public/assets/wardrobe
 Acabamento: a comum, b incomum, c raro, d épico."""
 import argparse, importlib, json, os, sys, time
 os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')   # antes do numpy: quatro processos já ocupam a máquina
@@ -31,16 +31,6 @@ def feitos():
         try: return n == 'cabeca' or n.endswith('-0') or (n in importlib.import_module(MODULO[lugar_de(n)]).LENDARIOS if n in LENDARIO else lugar_de(n) in importlib.import_module(MODULO[lugar_de(n)]).PECAS)
         except ModuleNotFoundError: return False
     return [n for n in todos() if tem(n)]
-
-def arma(id, nome):
-    """as armas de hoje (e o escudo da espada), do jeito que personagem.py as monta"""
-    import armas
-    m = motor.modelo(id); sk = m['sk']; P0 = sk.P0; L = lambda o: P0[motor.IDX[o]]
-    if nome != 'espada': return motor.Malha(id, [armas.ARMAS[nome](sk, m.get('cores'))], ajusta=False)
-    import copy; r = []
-    for p in m['arma']: p = copy.copy(p); c = L('maoR') + (0, 0, -sk.mao); p.V = c + (p.V - c) * (2.0, 1.12, 1.75); r.append(p)
-    for p in armas.escudo(sk, '#3f6d86', '#c9d3dc'): c = L('maoL'); p.V = c + (p.V - c) * 1.3; r.append(p)
-    return motor.Malha(id, [r], ajusta=False)
 
 def junta(camadas):
     """o que o jogo faz: fica o pixel mais perto; depois vinco e contorno"""
@@ -88,10 +78,12 @@ def gera(o):
             if o.falta and os.path.exists(f'{DEST}/{id}/{n}.ves'): continue
             t = time.time(); fr = motor.desenha(malha(id, n), mov=mov); av = [q for q, f in zip(motor.quadros(id), fr) if f and (f[0] == 0 or f[1] == 0 or f[0] + f[3].shape[1] == Q or f[1] + f[3].shape[0] == Q)]
             b = motor.grava(f'{DEST}/{id}/{n}', fr, base.CORES[lugar_de(n)]); tot += b; print(f'{id} {n}: {b / 1024:.0f} KB, {time.time() - t:.1f} s' + (f', ENCOSTA NA BORDA em {len(av)} quadros, ex. {av[0]}' if av else ''), flush=True)
-        import armas
+        import armas, arsenal
         for a, p in armas.PASTA.items():
-            if o.so and not any(x in ('arma', f'arma-{p}') for x in ','.join(o.so).split(',')): continue
-            b = motor.grava(f'{DEST}/{id}/arma-{p}', motor.desenha(arma(id, a), arma=a, mov=mov), 32); tot += b; print(f'{id} arma-{p}: {b / 1024:.0f} KB', flush=True)
+            for n in arsenal.nomes(a):
+                if o.so and not any(x in ('arma', f'arma-{p}', n) for x in ','.join(o.so).split(',')) or o.falta and os.path.exists(f'{DEST}/{id}/{n}.ves'): continue
+                t = time.time(); fr = motor.desenha(arsenal.malha(id, a, n), arma=a, mov=mov); av = [q for q, f in zip(motor.quadros(id, a), fr) if f and (f[0] == 0 or f[1] == 0 or f[0] + f[3].shape[1] == Q or f[1] + f[3].shape[0] == Q)]
+                b = motor.grava(f'{DEST}/{id}/{n}', fr, 40); tot += b; print(f'{id} {n}: {b / 1024:.0f} KB, {time.time() - t:.1f} s' + (f', ENCOSTA NA BORDA em {len(av)} quadros, ex. {av[0]}' if av else ''), flush=True)
     C = motor.clipes('hero-m'); json.dump(dict(quadro=Q, dirs=DIRS, clipes={c: len(v.tempos) for c, v in C.items()}, armas={p: [c for c in C if c in armas.CLIPES[a]] for a, p in armas.PASTA.items()}), open(f'{DEST}/indice.json', 'w'), separators=(',', ':'))
     print(f'{tot / 1048576:.1f} MB')
 

@@ -16,7 +16,7 @@ test.beforeEach(({ page }) => {
 test.afterEach(({ page }) => { expect(errors.get(page)).toEqual([]); });
 
 const inBag = (page: Page) => page.evaluate(() => document.querySelector<HTMLCanvasElement>('.nicho canvas')?.toDataURL() ?? null);
-/** Corpo e pernas que o jogo desenha agora, e quantas texturas do vestuário existem. */
+/** Corpo, pernas e espada que o jogo desenha agora, e quantas texturas do vestuário existem. */
 const inGame = (page: Page) => page.evaluate(() => {
   const s = window.__game.scene.getScene('game') as GameScene;
   const shot = (layer: string) => {
@@ -28,7 +28,7 @@ const inGame = (page: Page) => page.evaluate(() => {
     c.getContext('2d')?.drawImage(f.source.image as HTMLCanvasElement, -f.cutX, -f.cutY);
     return c.toDataURL();
   };
-  return { body: shot('body'), legs: shot('legs'), textures: s.textures.getTextureKeys().filter((k) => k.startsWith('roupa-')).length };
+  return { body: shot('body'), legs: shot('legs'), sword: shot('sword'), textures: s.textures.getTextureKeys().filter((k) => k.startsWith('roupa-')).length };
 });
 
 test('vestir uma peça muda o personagem na mochila e no jogo, e tirar desfaz', async ({ page }) => {
@@ -41,7 +41,7 @@ test('vestir uma peça muda o personagem na mochila e no jogo, e tirar desfaz', 
   await page.evaluate(() => {
     const w = (window.__game.scene.getScene('game') as GameScene).sim;
     w.player.level = 10;
-    w.inventory.bag.push({ uid: 101, base: 'chest-2', level: 4, rarity: 'uncommon', main: 1, affixes: [] });
+    w.inventory.bag.push({ uid: 101, base: 'chest-2', level: 4, rarity: 'uncommon', main: 1, affixes: [] }, { uid: 102, base: 'sword-3', level: 4, rarity: 'rare', main: 1, affixes: [] });
   });
   await page.keyboard.press('i');
   await expect(page.locator('.nicho canvas')).toBeVisible();
@@ -49,7 +49,7 @@ test('vestir uma peça muda o personagem na mochila e no jogo, e tirar desfaz', 
   const bag = await inBag(page), game = await inGame(page);
   expect(game.body).toMatch(/^data:/); expect(game.legs).toMatch(/^data:/);
 
-  await page.locator('.cells button.cell').first().dblclick();
+  await page.locator('.cells button.cell[aria-label^="Cota"]').dblclick();
   await expect.poll(() => inBag(page)).not.toBe(bag);
   await expect.poll(async () => (await inGame(page)).body).not.toBe(game.body);
   expect((await inGame(page)).legs).toBe(game.legs);
@@ -59,5 +59,14 @@ test('vestir uma peça muda o personagem na mochila e no jogo, e tirar desfaz', 
   await expect.poll(() => inBag(page)).toBe(bag);
   await expect.poll(async () => (await inGame(page)).body).toBe(game.body);
   // As texturas antigas foram soltas.
+  await expect.poll(async () => (await inGame(page)).textures).toBe(10);
+
+  // Trocar de arma muda só a arma, no jogo e na mochila.
+  const old = await inGame(page);
+  await page.locator('.cells button.cell[aria-label^="Espada"]').dblclick();
+  await expect.poll(() => inBag(page)).not.toBe(bag);
+  await expect.poll(async () => (await inGame(page)).sword).not.toBe(old.sword);
+  const armed = await inGame(page);
+  expect(armed.sword).toMatch(/^data:/); expect(armed.body).toBe(old.body); expect(armed.legs).toBe(old.legs);
   await expect.poll(async () => (await inGame(page)).textures).toBe(10);
 });

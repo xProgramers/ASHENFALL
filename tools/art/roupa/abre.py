@@ -21,6 +21,6 @@ def personagem(id, pose, arma, **veste):
     from veste import junta
     f = {l: veste.get(l, f'{l}-0') for l in ('elmo', 'torso', 'maos', 'pernas', 'pes')}
     baixo, zb = junta([desenho(id, f[l], pose) for l in ('pernas', 'pes')]); cima, zc = junta([desenho(id, n, pose) for n in ('cabeca', f['elmo'], f['torso'], f['maos'])])
-    mao, zm = junta([desenho(id, f'arma-{arma}', pose, arma)]); im = baixo.copy()
+    mao, zm = junta([desenho(id, f'arma-{arma}-1a', pose, arma)]); im = baixo.copy()
     for a in (cima, np.where((zm <= np.minimum(zb, zc) + 1)[..., None], mao, 0)): im[a[..., 3] > 0] = a[a[..., 3] > 0]
     return im

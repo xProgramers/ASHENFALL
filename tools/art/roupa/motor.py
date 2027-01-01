@@ -91,7 +91,9 @@ class Malha:
     def quadro(s, mov, i, d, arma=None):
         G = Rz(np.radians(CAM.giro[d])).T * np.array([1, 1, CAM.alto]); V = s.posa(mov, i)
         if arma == 'arco': V = armas.puxa(s, V, mov['RR'][i].astype(float), mov['PP'][i].astype(float), s.sk.P0, s.sk, mov['tensa'][i], mov['flecha'][i])
-        V = np.ascontiguousarray(V @ G, 'f4'); nr = len(s.cor); O = np.zeros((nr, Q, Q, 3), 'f4'); Z = np.zeros((Q, Q), 'f4'); M = np.zeros((Q, Q), 'i4'); Vc, Tc = np.zeros((1, 3), 'f4'), np.zeros((0, 3), 'i4')
+        V = V @ G
+        if arma == 'arco' and d in ('N', 'NE') and not mov['tensa'][i]: V = V + np.array([0, CAM.cosseno, -CAM.seno]) * 24      # de costas, o arco em descanso fica atrás do corpo, sem furar a capa: anda só na linha do olhar
+        V = np.ascontiguousarray(V, 'f4'); nr = len(s.cor); O = np.zeros((nr, Q, Q, 3), 'f4'); Z = np.zeros((Q, Q), 'f4'); M = np.zeros((Q, Q), 'i4'); Vc, Tc = np.zeros((1, 3), 'f4'), np.zeros((0, 3), 'i4')
         if s.sombra: Vc = np.ascontiguousarray(s.sombra.posa(mov, i) @ G, 'f4'); Tc = s.sombra.T
         LIB.quadro(ctypes.byref(_cam), len(V), ptr(V), len(s.T), ptr(s.T), nr, ptr(s.cor), ptr(s.mat), ptr(s.br), ptr(s.tipo), len(Tc), ptr(Vc), ptr(Tc), ptr(O), ptr(Z), ptr(M))
         # sem vinco: traço do rosto e olhos
