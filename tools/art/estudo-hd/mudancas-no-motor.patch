@@ -1,0 +1,437 @@
+Binary files tools/art/.cache/roupa/desenha-H.so and /tmp/claude-0/s/292001112565/scratchpad/hd/tools/art/.cache/roupa/desenha-H.so differ
+Binary files tools/art/.cache/roupa/desenha-atual.so and /tmp/claude-0/s/292001112565/scratchpad/hd/tools/art/.cache/roupa/desenha-atual.so differ
+Binary files tools/art/.cache/roupa/desenha.so and /tmp/claude-0/s/292001112565/scratchpad/hd/tools/art/.cache/roupa/desenha.so differ
+diff -ruN -x __pycache__ -x estudo-hd tools/art/cabeca_nova.py /tmp/claude-0/s/292001112565/scratchpad/hd/tools/art/cabeca_nova.py
+--- tools/art/cabeca_nova.py	1970-01-01 00:00:00.000000000 +0000
++++ /tmp/claude-0/s/292001112565/scratchpad/hd/tools/art/cabeca_nova.py	2027-01-01 20:52:32.421291358 +0000
+@@ -0,0 +1,76 @@
++"""Cabeça redesenhada do estudo: rosto lido em pixels inteiros, cabelo em poucas mechas grandes."""
++import numpy as np
++from escultura import *
++import estilo
++FINO = estilo.E == 'C'
++def fios(fem):
++    """mechas (raiz, meio, ponta, raio raiz, raio ponta): poucas e largas"""
++    T = np.array([1.0, 3.0, 17.5]); M = []
++    def sup(az, z, k=1.0):
++        q = np.sqrt(max(0, 1 - ((z - 4) / 16.8) ** 2)); a = np.radians(az); return np.array([np.sin(a) * 15.8 * q * k, 2.6 + np.cos(a) * 16.8 * q * k, z])
++    def anel(azs, zm, zp, r, abre, rp=.5):
++        for az, dz in azs:
++            m = sup(az, zm, 1.16); p = sup(az + 5, zp + dz, 1.0) + np.array([np.sin(np.radians(az)), np.cos(np.radians(az)), 0]) * abre; M.append((tuple(T + (sup(az, 15) - T) * .35), tuple(m), tuple(p), r, rp))
++    if not fem:
++        anel([(-66, 1), (-34, -2), (0, 1), (34, -2), (66, 1)], 0, -12.5, 5.2, 1.8); anel([(-86, 0), (-50, 2), (-16, -1), (18, 1), (52, -1), (86, 1)], 8, -4, 5.0, 4.4); anel([(-104, 0), (-62, 1), (-20, 0), (22, 1), (64, -1), (104, 0)], 15, 6, 5.0, 5.6)
++        # franja: três mechas varridas para a esquerda do personagem, deixando a testa e os olhos livres
++        M.extend([((-3, -3, 19), (3, -19, 22), (15.0, -17.4, 11.5), 4.4, .5), ((-5, -3, 19), (-4, -20.5, 21), (4.0, -20.4, 11.0), 4.0, .5), ((-5, -2, 19), (-14, -15, 19), (-13.6, -16.8, 9.5), 4.0, .5), ((4, 0, 18), (17, -8, 17), (18.4, -9, 4.0), 4.0, .5), ((-5, 0, 18), (-17, -7, 16), (-18.2, -8, 2.5), 4.0, .5),
++              ((0, 4, 18), (-3, 0, 27), (-10, -6, 25.5), 3.6, .5), ((2, 7, 18), (6, 8, 27), (13, 3, 25.0), 3.6, .5), ((13, -1, 6), (17, -4, 0), (15.0, -7.0, -7.5), 2.6, .4), ((-13, -1, 6), (-17, -4, 0), (-15.0, -7.0, -7.5), 2.6, .4)])
++    else:
++        N = np.array([0, 17.0, 3.0])
++        for az in (-140, -104, -70, -36, 0, 36, 70, 104, 140): M.append((tuple(sup(az, 13 if abs(az) > 100 else (5 if abs(az) > 55 else -7), .98)), tuple(sup(az * .62, 10 if abs(az) > 100 else 4, 1.09)), tuple(N), 4.4, 2.6))
++        M.extend([((-5, -5, 18), (3, -20.5, 21.5), (14.6, -17, 8.5), 4.6, .5), ((-6, -5, 18), (-12, -17, 19), (-14.6, -16, 8.0), 4.3, .5), ((-5, -5, 18.5), (-3, -20.5, 20), (3.6, -20.4, 12), 3.6, .5),
++              ((12, -5, 14), (19.4, -7.5, 2), (16.0, -9.4, -17), 3.1, .5), ((-12, -5, 14), (-19.4, -7.5, 2), (-16.0, -9.0, -19), 3.1, .5), ((14, -3, 10), (18.8, -3, -3), (16.4, -2.5, -13), 3.2, .5), ((-14, -3, 10), (-18.8, -3, -3), (-16.4, -2.5, -13), 3.2, .5)])
++    if estilo.E == 'A' and not fem:      # com a cabeça grande a franja desce até a sobrancelha
++        M = [(a, b, {(15.0, -17.4, 11.5): (15.0, -17.0, 9.0), (4.0, -20.4, 11.0): (4.0, -20.2, 8.0), (-13.6, -16.8, 9.5): (-13.6, -16.4, 6.0)}.get(c_, c_), r, q) for a, b, c_, r, q in M]
++    return M
++def cabeca(c, fem, hz):
++    e = []; C = lambda *a: (a[0], a[1], a[2] + hz); H = hexc
++    def rosto(p):
++        d = sune(6, elip(p, C(0, 1.5, 3), (14.4, 15.6, 15.5)), elip(p, C(0, -3.6, -7), (11.4 if not fem else 10.6, 11.6, 10.6)))
++        d = sune(5, d, esfera(p, C(0, -9.4, -15.0 if not fem else -14.2), 4.2 if not fem else 2.6))
++        if not fem: d = sune(4, d, cone(p, C(8.6, -1, -10.5), C(4, -8, -15), 2.8, 2.8), cone(p, C(-8.6, -1, -10.5), C(-4, -8, -15), 2.8, 2.8))
++        d = sune(1.6, d, cone(p, C(0, -15.0, -2), C(0, -18.0 if not fem else -17.2, -6.4), .7, 1.3 if not fem else 1.0))
++        for g in (1, -1): d = sune(1.5, d, elip(p, C(g * 14.6, 2.5, -3), (2.1, 3.8, 5.0)))
++        return sune(2, d, cone(p, (0, 2, hz - 30), (0, 1, hz - 6), 6.6 if not fem else 5.0, 6.2 if not fem else 4.8))
++    f = esculpe('rosto', rosto, (-19, -21, hz - 30), (19, 19, hz + 20), .5, H(c['pele']), 'cabeca', .08, 'pele'); rub = H(c['rubor']); iris = H(c['olho'])
++    tin = H('#3a2024') if not fem else H('#43242a')
++    def pinta(V, cor):
++        x, y, z = V[:, 0], V[:, 1], V[:, 2] - hz; fr = y < -4; ax = np.abs(x); so = H(c['sombra_pele'])
++        cor = mix(cor, rub, (.30 if not fem else .42) * np.exp(-(((ax - 8.4) / 2.8) ** 2 + ((z + 9.0) / 2.0) ** 2)) * fr)
++        cor = mix(cor, so, .9 * ss(-15.5, -17.5, z) * (y > -13.5))                       # pescoço na sombra do queixo
++        return cor
++        if not FINO:
++            # unidades de um pixel: 2,67 de largura por 3,4 de altura; os olhos ocupam 2 x 3
++            u, w = 2.67 / estilo.VOLUME['cabeca'] * 1.54, 3.42 / estilo.VOLUME['cabeca'] * 1.54; z0 = -2.2; r = (z - z0) / w; col = ax / u     # r cresce para cima; coluna 0 = meio
++            ol = (col > .95) & (col < 3.3) & fr
++            cor = np.where((ol & (r > 0) & (r < 1))[:, None], tin, cor)                                                # pálpebra
++            baixo = ol & (r <= 0) & (r > (-1.06 if not fem else -1.5))
++            cor = np.where((baixo & (col < 2.0))[:, None], iris, cor); cor = np.where((baixo & (col >= 2.0))[:, None], v(.97, .95, .93), cor)
++            cor = np.where(((col > 1.0) & (col < 3.3) & fr & (r > 1.35 + (0 if not fem else .25)) & (r < 2.15))[:, None], H(c['sobra']), cor)   # sobrancelha
++            cor = np.where(((col < .55) & fr & (r < -2.05) & (r > -2.7))[:, None], so, cor)                              # sob o nariz
++            cor = np.where(((col < (1.05 if not fem else .95)) & fr & (r < -3.1) & (r > -3.95))[:, None], H(c['boca']), cor)     # boca
++            return cor
++        # alta definição: olho com pálpebra, íris, pupila, brilho e branco
++        ex, ez = ax - 5.9, z + 2.4; hw, hh = 3.3, 3.5 if not fem else 4.1; el = (ex / hw) ** 2 + (ez / hh) ** 2
++        cor = np.where(((el < 1) & fr)[:, None], v(.97, .95, .93), cor); ir = ((ax - 5.5) / 1.9) ** 2 + (ez / (hh - .1)) ** 2
++        cor = np.where(((ir < 1) & fr)[:, None], iris, cor); cor = np.where(((ir < 1) & (ez > -.2) & fr)[:, None], iris * .5, cor)
++        lid = ez - hh * np.sqrt(np.clip(1 - (ex / (hw + .8)) ** 2, 0, 1)) + .2; cor = np.where(((np.abs(lid) < 1.15) & (np.abs(ex) < hw + .5) & (ez > -.3) & fr)[:, None], tin, cor)
++        br = z - 4.9 - (0 if not fem else .5) - (ax - 5.5) * .08 + ((ax - 6) / 5.5) ** 2 * 1.0; cor = np.where(((np.abs(br) < (1.05 if not fem else .8)) & (ax > 2.4) & (ax < 9.6) & fr)[:, None], H(c['sobra']), cor)
++        cor = np.where(((np.abs(ax - .0) < 1.5) & (np.abs(z + 8.6) < 1.0) & fr)[:, None], so, cor)
++        cor = np.where(((np.abs(z + 12.2 - .10 * ax) < .95) & (ax < 3.2) & fr)[:, None], H(c['boca']), cor); return cor
++    f.pinta(pinta); e.append(f); M = fios(fem)
++    def casca(p): d = ssub(1.5, elip(p, C(0, 3.0, 4.8), (15.9, 16.6, 16.0)), caixa(p, C(0, -15, -7), (19, 13.6, 17.0), 3)); return np.maximum(d, -(p[..., 2] - (hz - 10)))
++    def cab(p):
++        d = casca(p)
++        for a, b, cc, r0, r1 in M: d = sune(1.1, d, mecha(p, C(*a), C(*b), C(*cc), r0, r1, 8, barriga=.16))
++        return d
++    h = esculpe('cabelo', cab, (-28, -29, hz - 26), (28, 32, hz + 34), .55, H(c['cabelo']), 'cabeca', .18, 'cabelo')
++    def phair(V, cor):
++        best = np.full(len(V), 9e9, F); tt = np.zeros(len(V), F); idm = np.zeros(len(V), int)
++        for i, (a, b, cc, r0, r1) in enumerate(M):
++            P = bez(C(*a), C(*b), C(*cc), 14); D = np.linalg.norm(V[:, None] - P[None], axis=2) / (r0 + 1); j = D.argmin(1); m = D[np.arange(len(V)), j]; k = m < best; best[k] = m[k]; tt[k] = j[k] / 13; idm[k] = i
++        z = V[:, 2] - hz; rr = np.random.default_rng(3).random(len(M))[idm]; c1, c2, c3 = H(c['cabelo']), H(c['cabelo2']), H(c['cabelo3'])
++        cor = np.where((rr > .62)[:, None], c1 * 1.08, c1 * .97); w = 9 if not FINO else 30          # cores chapadas por mecha: nada de mistura
++        cor = np.where(((np.abs(tt - .47) < .13 + .05 * rr) & (z > 1) & (best < .8))[:, None], c2, cor); return np.where(((best > (.90 if not fem else 1.0)) | (z < -11) & (not fem) | (tt < .10) & (not fem))[:, None], c3 if not FINO else c3 * .9 + c1 * .1, cor)
++    h.pinta(phair); dist = np.linalg.norm(h.V - v(0, 2, hz + 3), axis=1); h.prende('cabeca', 'mecha', .85 * ss(17, 27, dist)); e.append(h); return e
+diff -ruN -x __pycache__ -x estudo-hd tools/art/estilo.py /tmp/claude-0/s/292001112565/scratchpad/hd/tools/art/estilo.py
+--- tools/art/estilo.py	1970-01-01 00:00:00.000000000 +0000
++++ /tmp/claude-0/s/292001112565/scratchpad/hd/tools/art/estilo.py	2027-01-01 20:59:14.767837531 +0000
+@@ -0,0 +1,112 @@
++"""Estudo visual: o que muda em cada proposta (A refinado, B heroico, C alta definição). ESTILO no ambiente; 'atual' não passa por aqui."""
++import os, numpy as np
++from esqueleto import IDX, OSSOS
++E = os.environ.get('ESTILO', 'atual')
++VOLUME = {'A': dict(cabeca=1.54, mecha=1.54, maoL=1.3, maoR=1.3, peL=1.10, peR=1.10),
++          'B': dict(cabeca=1.16, mecha=1.16, maoL=1.10, maoR=1.10, peL=1.0, peR=1.0),
++          'C': dict(cabeca=1.46, mecha=1.46, maoL=1.25, maoR=1.25, peL=1.08, peR=1.08),
++          'H': dict(cabeca=1.42, mecha=1.42, maoL=1.22, maoR=1.22, peL=1.06, peR=1.06)}.get(E)
++TONS = 6 if E in 'CH' else 4
++# corpo: perna e braço (comprimento), ombro (abertura), tronco (largura do peito, da cintura, altura), subida da cabeça
++CORPO = {'A': dict(perna=1.0, braco=1.0, ombro=0.0, peito=1.0, cint=.97, tronco=1.0, cab=5.5),
++         'B': dict(perna=1.28, braco=1.10, ombro=3.0, peito=1.10, cint=.88, tronco=1.06, cab=6.0),
++         'C': dict(perna=1.05, braco=1.0, ombro=0.5, peito=1.0, cint=.95, tronco=1.0, cab=5.0),
++         'H': dict(perna=1.12, braco=1.03, ombro=1.2, peito=1.04, cint=.93, tronco=1.02, cab=5.0)}.get(E)
++ix = IDX
++def reforma(sk, RR, PP):
++    """as mesmas rotações num corpo de outras medidas: a perna cresce por igual, então o pé continua no chão"""
++    c = CORPO; P0 = sk.P0; n = len(OSSOS); P = np.array(PP, float); S = np.ones((n, 3)); D = np.zeros((n, 3)); t = sk.torn
++    pe, br = c['perna'], c['braco']; r = lambda a, b: P0[ix[b]] - P0[ix[a]]
++    hipr = [PP[ix['pelvis']] + RR[ix['pelvis']] @ r('pelvis', 'coxa' + L) for L in 'LR']; h = np.mean(hipr, 0); nh = h * pe; nh[2] = t + (h[2] - t) * pe; P[ix['pelvis']] = PP[ix['pelvis']] + nh - h
++    for L in 'LR':
++        a, b, d = ix['coxa' + L], ix['canela' + L], ix['pe' + L]; P[a] = P[ix['pelvis']] + PP[a] - PP[ix['pelvis']]; P[b] = P[a] + (PP[b] - PP[a]) * pe; P[d] = P[b] + (PP[d] - PP[b]) * pe; S[a, 2] = S[b, 2] = pe
++    S[ix['pelvis']] = (c['cint'], c['cint'], c['tronco']); S[ix['peito']] = (c['peito'], (1 + c['peito']) / 2, c['tronco'])
++    P[ix['peito']] = P[ix['pelvis']] + (PP[ix['peito']] - PP[ix['pelvis']]) * c['tronco']
++    for b in ('cabeca', 'mecha', 'orelhaL', 'orelhaR'): P[ix[b]] = P[ix['peito']] + (PP[ix[b]] - PP[ix['peito']]) * c['tronco'] + RR[ix['peito']] @ np.array([0, 0, c['cab']])
++    for L, g in (('L', 1), ('R', -1)):
++        a, b, d = ix['braco' + L], ix['anteb' + L], ix['mao' + L]
++        P[a] = P[ix['peito']] + PP[a] - PP[ix['peito']] + RR[ix['peito']] @ np.array([g * c['ombro'], 0, (c['tronco'] - 1) * (P0[a] - P0[ix['peito']])[2]])
++        P[b] = P[a] + (PP[b] - PP[a]) * br; P[d] = P[b] + (PP[d] - PP[b]) * br; S[a, 2] = S[b, 2] = br
++    return P, S, D
++def pano(sk, p, X, RR, PP, RE):
++    b = ix[p.osso] if p.osso in ix else ix['peito']; R = RR[b]; L = (X - PP[b]) @ R; S = RE[1][b].copy(); c = CORPO
++    if p.mat.startswith('capa') or getattr(p, 'molde', p.nome) == 'capa': S[2] = 1 + (c['perna'] - 1) * .75
++    elif b == ix['pelvis']: S = np.array([(1 + c['cint']) / 2] * 2 + [1 + (c['perna'] - 1) * .3])
++    return (L * S) @ R.T + RE[0][b]
++OZ = .8 if E != 'C' else -.6
++OLHO = np.array([0, -14.6, 161 + OZ])      # meio dos olhos em repouso, antes do encolhimento
++def encaixa(m, mov, i, G, cam, K, anc, Q, d):
++    """a cabeça anda em passos de um pixel inteiro: os olhos caem sempre no mesmo lugar da grade"""
++    RR, PP = mov['RR'][i].astype(float), mov['PP'][i].astype(float); RE = reforma(m.sk, RR, PP); h = ix['cabeca']; k = (.80 if m.id == 'hero-m' else .79) * VOLUME['cabeca']
++    lado = 0 if d in ('S', 'N') else (5.4 if d == 'X' else 0); o = (OLHO + (lado, 0, 0) - (0, 1, 143)) * k + np.array([0, 1, 143.]); P0 = m.sk.P0[h]
++    w = ((o - P0) @ RR[h].T + RE[0][h]) @ G; x = w[0] * K + anc[0] * Q; y = anc[1] * Q - (w[1] * cam.seno + w[2] * cam.cosseno) * K
++    dx, dy = np.round(x) - x, np.round(y) - y; return np.array([dx / K, 0, -dy / K / cam.cosseno])
++def limpa(O, Z, M, m):
++    """tira o pixel solto: se nenhum vizinho se parece com ele e a maioria dos vizinhos se parece entre si, vira um deles"""
++    if any(p.nome.startswith(('bota', 'sola', 'pe')) for p in m.pecas):
++        a = np.pad(Z < 1e4, 1); v4 = a[:-2, 1:-1].astype(int) + a[2:, 1:-1] + a[1:-1, :-2] + a[1:-1, 2:]; k = (Z < 1e4) & (v4 <= 1); Z[k] = 1e4; M[k] = 0; O[:, k] = 0
++    C = O[0]; a = Z < 1e4; olho = M == 65; P = np.pad(C, ((1, 1), (1, 1), (0, 0))); A = np.pad(a, 1); ZP = np.pad(Z, 1)
++    V = np.stack([P[:-2, 1:-1], P[2:, 1:-1], P[1:-1, :-2], P[1:-1, 2:], P[:-2, :-2], P[:-2, 2:], P[2:, :-2], P[2:, 2:]]); W = np.stack([A[:-2, 1:-1], A[2:, 1:-1], A[1:-1, :-2], A[1:-1, 2:], A[:-2, :-2], A[:-2, 2:], A[2:, :-2], A[2:, 2:]])
++    d = np.where(W, np.abs(V - C).sum(-1), 9); so = a & ~olho & (M > 0) & (d.min(0) > .26) & (W[:4].sum(0) >= 3)
++    for y, x in zip(*np.nonzero(so)):
++        v = V[:4, y, x][W[:4, y, x]]; q = np.abs(v[:, None] - v[None]).sum(-1).sum(1); C[y, x] = v[q.argmin()]
++def traca(p):
++    """contorno que puxa a cor da peça: mais leve do lado da luz, mais fundo embaixo; vinco interno suave"""
++    from pixel import _viz, TINTA
++    Q = p['a'].shape[0]; cor, a, z = p['cor'].copy(), p['a'], p['z']; viz4 = _viz(np.where(a, z, 1e4), 1e4); perto = np.min(viz4, 0); tinta = np.array([.10, .07, .13])
++    q = z - perto; v = a & (q > 9) & (p['mat'] != 65); f = np.clip((q - 9) / 14, 0, 1)[..., None]; esc = cor * [.50, .44, .56] + tinta * .25; esc2 = cor * [.34, .29, .40] + tinta * .4; cor = np.where(v[..., None], esc * (1 - f) + esc2 * f, cor)
++    fora = ~a & np.max(_viz(a, False), 0); vz = np.stack(_viz(a, False)); P = np.pad(cor, ((1, 1), (1, 1), (0, 0))); soma = np.zeros((Q, Q, 3))
++    for k, s in enumerate((P[:-2, 1:-1], P[2:, 1:-1], P[1:-1, :-2], P[1:-1, 2:])): soma += s * vz[k][..., None]
++    md = soma / np.maximum(vz.sum(0), 1)[..., None]
++    luz = (vz[1] | vz[3]) & ~vz[0] & ~vz[2]      # em cima ou à esquerda: a peça está embaixo ou à direita
++    k = np.where(luz, .40, .26)[..., None]; g = md.mean(-1, keepdims=True); md = md * 1.0 + (md - g) * .25
++    cor[fora] = np.clip(md * k + tinta * np.where(luz, .55, .75)[..., None], 0, 1)[fora]
++    out = np.zeros((Q, Q, 4), np.uint8); t = a | fora; out[t] = np.c_[np.clip(cor[t], 0, 1) * 255, np.full(t.sum(), 255)].round(); return out, np.where(a, z, np.where(fora, perto, 1e4))
++# ---------------------------------------------------------------- traços do rosto: presos ao crânio 3D, desenhados em pixels inteiros
++GRADE = {'A': dict(h=3), 'B': dict(h=2), 'C': dict(h=4)}.get(E)
++def cara(O, Z, M, m, mov, i, G, cam, K, anc, Q, desl):
++    from heroi import CORES
++    from escultura import hexc
++    c = CORES[m.id]; fem = m.id == 'hero-f'; RR, PP = mov['RR'][i].astype(float), mov['PP'][i].astype(float); RE = reforma(m.sk, RR, PP); h = ix['cabeca']; k = (.79 if fem else .80) * VOLUME['cabeca']; P0 = m.sk.P0[h]; piv = np.array([0, 1, 143.])
++    def proj(p):
++        w = (((np.array(p, float) + (0, 0, 161) - piv) * k + piv - P0) @ RR[h].T + RE[0][h]) @ G + desl; return np.array([w[0] * K + anc[0] * Q, anc[1] * Q - (w[1] * cam.seno + w[2] * cam.cosseno) * K, w[1] * cam.cosseno - w[2] * cam.seno + 600])
++    vis = lambda n: float(((np.array(n, float) / np.linalg.norm(n)) @ RR[h].T @ np.diag([1, 1, 1]) @ G) @ np.array([0, -cam.cosseno, cam.seno]))
++    H = hexc; tin = H('#3b2026') if not fem else H('#4a2628'); iris = H(c['olho']); br = np.array([.93, .90, .91]); so = H(c['sombra_pele']); cheio = lambda y, x: 0 <= y < Q and 0 <= x < Q and Z[y, x] < 1e4
++    def poe(y, x, cor, frente=5.0, mist=1.0):
++        if cheio(y, x): O[0, y, x] = O[0, y, x] * (1 - mist) + cor * mist; Z[y, x] -= frente; M[y, x] = 65
++    nl = [vis((g * .55, -1, .0)) for g in (1, -1)]; lado = np.sign((np.array([0, -1., 0]) @ RR[h].T @ G)[0]); perfil = abs((np.array([0, -1., 0]) @ RR[h].T @ G)[0])
++    hh = GRADE['h']; larg = 3 if E == 'C' else 2
++    ys = [proj((g * 5.5, -14.6, OZ))[1] for g in (1, -1)]; ym = ys[int(np.argmax(nl))] if abs(ys[0] - ys[1]) < 1.6 else None
++    usado = []
++    for n, g in sorted(zip(nl, (1, -1)), reverse=True):
++        if n < .12 or perfil > .8 and n < max(nl): continue
++        x, y, z = proj((g * 5.5, -14.6, OZ)); y = ym or y; w = larg if n > .55 else larg - 1
++        if perfil > .80: w = larg - 1
++        fora = np.sign(proj((g * 9, -14, OZ))[0] - x) or g      # para que lado da tela fica o canto de fora
++        x0 = int(np.floor(x - w / 2 + .5)); y0 = int(np.floor(y + .5)) - 1; cols = list(range(x0, x0 + w)); cols = cols if fora > 0 else cols[::-1]      # da parte de dentro para a de fora
++        if perfil > .80:      # de lado: acha a beira do rosto e põe o olho um pixel para dentro
++            li = [np.flatnonzero(Z[min(y0 + r, Q - 1)] < 1e4) for r in range(hh)]; li = [l.max() if lado > 0 else l.min() for l in li if len(l)]
++            if not li: continue
++            b_ = int(min(li) if lado > 0 else max(li)) - int(lado); cols = [b_ - int(lado) * q for q in range(larg - 1)]
++        if usado:      # o olho de longe deixa ao menos um pixel de nariz entre os dois
++            cols = [q for q in cols if min(abs(q - u) for u in usado) > 1] or [usado[0 if fora > 0 else 0] + 0]; w = max(len(cols), 1) if E != 'C' else w
++            if set(cols) & set(usado): continue
++        usado += cols
++        for j, xx in enumerate(cols):
++            poe(y0, xx, tin)
++            for r in range(1, hh):
++                if E == 'C': cor = (iris * .45 if r == 1 else iris * (.8 if r == 2 else 1.25)) if j < 2 and w == 3 else (br * (.86 if r == 1 else 1))
++                else: cor = (iris * (.62 if r == 1 and hh > 2 else 1.1)) if j == 0 else br * (.90 if r == 1 else 1)
++                if E == 'C' and w < 3: cor = iris * (.45 if r == 1 else 1.0) if j == 0 else br
++                poe(y0 + r, xx, np.clip(cor, 0, 1))
++            if E == 'C' and j == 1 and w == 3: poe(y0 + 1, xx, np.ones(3))
++        if fem and n > .4: poe(y0, cols[-1] + int(fora), tin, 5, .8)            # cílio
++        yb = y0 - (2 if not (E == 'C') else 2) - (1 if fem and E == 'C' else 0)
++        if n < .5 and perfil <= .8: pass
++        for xx in cols: poe(yb, xx, H(c['sobra']), 5 if not fem else 2, .85)
++    n = vis((0, -1, 0))
++    if n > .25:
++        x, y, z = proj((0, -16, -12.6)); x0 = int(np.floor(x - 1 + .5)); yy = int(np.floor(y)); w = 2 if E != 'C' else 3
++        if perfil > .5: x0 += int(lado > 0) if E != 'C' else 0; w -= 1
++        for xx in range(x0, x0 + w): poe(yy, xx, H(c['boca']), 0, .85)
++        x, y, z = proj((0, -17.6, -6.4)); xx = int(np.floor(x)) + (0 if perfil < .3 else int(-lado)); poe(int(np.floor(y)), xx, so, 0, .55)
+diff -ruN -x __pycache__ -x estudo-hd tools/art/heroi.py /tmp/claude-0/s/292001112565/scratchpad/hd/tools/art/heroi.py
+--- tools/art/heroi.py	2026-12-31 10:42:48.094906679 +0000
++++ /tmp/claude-0/s/292001112565/scratchpad/hd/tools/art/heroi.py	2027-01-01 20:52:31.739964903 +0000
+@@ -12,6 +12,11 @@
+     'hero-f': dict(ROUPA, pele='#efc09c', rubor='#d97f6e', cabelo='#b9803f', cabelo2='#efc981', olho='#4c7a44', testeira='#7d4a3a'),
+ }
+ 
++import estilo
++if estilo.VOLUME:
++    CORES['hero-m'].update(pele='#f0bd94', sombra_pele='#b87a68', rubor='#dc8a70', cabelo='#7c4a2e', cabelo2='#bd8350', cabelo3='#4a2a26', olho='#3f6f8f', sobra='#5a3527', boca='#a85a50', luva='#7a5034')
++    CORES['hero-f'].update(pele='#f7cba8', sombra_pele='#c48673', rubor='#e78f80', cabelo='#cf9144', cabelo2='#f6d68c', cabelo3='#a06232', olho='#3f8a5e', sobra='#9a6434', boca='#c0605c', luva='#7a5034')
++    for c_ in CORES.values(): c_.update(tunica='#6f9150', tunica2='#48683a', couro='#8e5a38', couro2='#55342a', couro3='#b07c4e', calca='#5c4c44', bota='#7a4c32', bota2='#a06c46', faixa_b='#8a5c3e', capa='#3f7f8c', capa2='#27545f')
+ def fios(fem):
+     """mechas (raiz, meio, ponta, raio na raiz, raio na ponta) em camadas que saem do topo da cabeça"""
+     rg = np.random.default_rng(11 if not fem else 5); M = []; topo = np.array([1.5, 3.5, 17.0])
+@@ -37,6 +42,7 @@
+     return M
+ 
+ def cabeca(c, fem, hz):
++    if estilo.VOLUME: import cabeca_nova; return cabeca_nova.cabeca(c, fem, hz)
+     e = []; C = lambda *a: (a[0], a[1], a[2] + hz)
+     def rosto(p):
+         d = sune(6, elip(p, C(0, 1.5, 3), (14.2, 15.4, 15.5)), elip(p, C(0, -3.2, -8), (10.6 if not fem else 9.3, 11, 11)))
+@@ -111,7 +117,7 @@
+     t = esculpe('tunica', torso, lo, hi, .75, H(c['tunica']), 'pelvis', .02, 'tunica').grad(94, 134, .74, 1.12); t.prende('pelvis', 'peito', lat(t.V))
+     def frente(V, C):   # carcela creme com alamares
+         x, y, z = V.T; fr = y < -2; C = mix(C, H(c['barra']), ss(2.9, 2.4, np.abs(x)) * fr); C = mix(C, H(c['barra']) * .62, ss(.6, .3, np.abs(x)) * fr)
+-        al = np.min([np.abs(z - q) for q in (106.5, 113)], 0); return mix(C, H(c['couro2']), ss(1.15, .7, al) * (np.abs(x) < 4.6) * fr)
++        al = np.min([np.abs(z - q) for q in (106.5, 113)], 0); return mix(C, H(c['capa2']), ss(131, 133, z)) if estilo.VOLUME else mix(C, H(c['couro2']), ss(1.15, .7, al) * (np.abs(x) < 4.6) * fr)
+     t.pinta(frente); pc.append(t)
+     def casca(nome, mask, cor, esp, z0, z1, br=.12, mat=None, passo=.65, base=torso0):
+         q = esculpe(nome, lambda p: np.maximum(base(p) - esp, mask(p)), lo, hi, passo, H(cor), 'pelvis', br, mat or nome); q.prende('pelvis', 'peito', lat(q.V)); q.grad(z0, z1, .80, 1.10, .10, 5); pc.append(q); return q
+@@ -219,6 +225,11 @@
+         return np.maximum(np.maximum(np.abs(w) - la, np.abs(n) - 1.1), np.abs(u) - 6.2) * .8
+     fo = esculpe('broche', folha, (xb - 9, yb2 - 5, zb2 - 9), (xb + 9, yb2 + 5, zb2 + 9), .4, H('#e8c155'), 'peito', .7, 'broche')
+     fo.pinta(lambda V, C: C * (.86 + .22 * np.cos(((V - v(xb, yb2, zb2)) @ nzv((-.55, .10, .83)) - 1.1 * np.abs((V - v(xb, yb2, zb2)) @ nzv((.83, 0, .55)))) * 2.1))[:, None]); pc.append(fo)
++    if estilo.VOLUME:      # roupa de viajante com menos miudezas: cada forma ocupa pixels suficientes para ser lida
++        for p_ in pc:      # a mão é uma luva inteira, sem pontas de dedo de outra cor
++            if p_.nome in ('maoL', 'maoR'): p_.cor[:] = H(c['luva']); p_.grad(zw - 16, zw, .9, 1.15)
++            if p_.nome == 'capuz': p_.V = ((p_.V - v(0, 1, 136)) * v(.96, .96, .72) + v(0, 1, 134)).astype(F)
++        pc = [p_ for p_ in pc if p_.nome not in ('correia2', 'fivela2', 'ponta', 'pergaminho', 'saquinho', 'cinto2', 'alca', 'gola')]
+     # ================= panos
+     nc = 34; ang = np.linspace(0, 2 * np.pi, nc, endpoint=False); frente_ = -np.pi / 2
+     dA = lambda a: (a - frente_ + np.pi) % (2 * np.pi) - np.pi
+@@ -250,7 +261,7 @@
+     rm = np.array([[manto(a, w) for w in np.linspace(0, 1, 7)] for a in am])
+     def cor_manto(uv, V):
+         a = uv[:, 0] * 2 * np.pi; w = uv[:, 1]; C = H(c['capa'])[None] * (1.10 - .10 * w + .15 * np.cos(a * 9 + 3 * w) * ss(.2, .8, w))[:, None]
+-        for k_f, m_f, f_f in ((13, 2.4, 0.), (9, -1.7, 2.)): C = C * (1 - .24 * ss(.55, .98, np.sin(w * k_f + m_f * np.sin(a + f_f) + 1.3 * np.sin(a * 2 + f_f))) * ss(0, .15, w))[:, None]
++        for k_f, m_f, f_f in ((13, 2.4, 0.), (9, -1.7, 2.)): C = C * (1 - (.10 if estilo.VOLUME else .24) * ss(.55, .98, np.sin(w * k_f + m_f * np.sin(a + f_f) + 1.3 * np.sin(a * 2 + f_f))) * ss(0, .15, w))[:, None]
+         C = mix(C, C * v(1.10, 1.03, .86), .3 * ss(.0, .7, ruido(V, 9, 2))); return mix(C, H(c['capa2']), .75 * ss(.92, .95, w))
+     panos.append(Pano('manto', rm, 'peito', cor_manto, anel=True, iters=6, puxa=[0, .16, .12, .09, .07, .05, .04], mat='manto', arrasto=3.2, vento=.35, dobra=.35, raio=1.6, sub=(3, 4)))
+     if fem:  # trança comprida
+diff -ruN -x __pycache__ -x estudo-hd tools/art/pixel.py /tmp/claude-0/s/292001112565/scratchpad/hd/tools/art/pixel.py
+--- tools/art/pixel.py	2026-12-30 22:32:32.790912446 +0000
++++ /tmp/claude-0/s/292001112565/scratchpad/hd/tools/art/pixel.py	2027-01-01 20:52:31.740237897 +0000
+@@ -37,7 +37,12 @@
+ def _viz(v, fora):
+     P = np.pad(v, 1, constant_values=fora); return P[:-2, 1:-1], P[2:, 1:-1], P[1:-1, :-2], P[1:-1, 2:]
+ 
++import os
+ def traca(p, salto=9.0, olhos=()):
++    if os.environ.get('ESTILO', 'atual') != 'atual':
++        import estilo; return estilo.traca(p)
++    return _traca(p, salto, olhos)
++def _traca(p, salto=9.0, olhos=()):
+     """vinco escuro onde uma parte passa na frente de outra e contorno externo de um pixel -> RGBA uint8, com a profundidade do traço"""
+     cor, a, z = p['cor'].copy(), p['a'], p['z']; perto = np.min(_viz(np.where(a, z, 1e4), 1e4), 0)
+     v = a & (z - perto > salto) & ~np.isin(p['mat'], [65, *olhos]); cor[v] = cor[v] * [.42, .36, .46] + TINTA * .35
+diff -ruN -x __pycache__ -x estudo-hd tools/art/render3d.py /tmp/claude-0/s/292001112565/scratchpad/hd/tools/art/render3d.py
+--- tools/art/render3d.py	2026-12-31 10:42:48.095328806 +0000
++++ /tmp/claude-0/s/292001112565/scratchpad/hd/tools/art/render3d.py	2027-01-01 20:52:32.421311491 +0000
+@@ -2,7 +2,7 @@
+ import os, tempfile, numpy as np, bpy, OpenEXR
+ from tipos import rig
+ Q = int(os.environ.get('QUADRO', 96)); ESC = 6            # lado do quadro em pixels de arte; amostras por pixel de arte
+-VQ = Q * 256 / 96              # lado do mesmo quadro na escala em que as poses e passadas foram escritas
++LUPA = int(os.environ.get('LUPA', 1)); VQ = 256.0 * LUPA; 
+ MUNDO = 2 * Q / VQ        # um pixel de arte cobre 2 unidades do mundo (ART_SCALE do cenário)
+ ANC = (0.5, 0.69)          # pés dentro do quadro
+ class Camera:
+diff -ruN -x __pycache__ -x estudo-hd tools/art/roupa/desenha.c /tmp/claude-0/s/292001112565/scratchpad/hd/tools/art/roupa/desenha.c
+--- tools/art/roupa/desenha.c	2027-01-01 17:41:00.071149433 +0000
++++ /tmp/claude-0/s/292001112565/scratchpad/hd/tools/art/roupa/desenha.c	2027-01-01 20:52:31.746888418 +0000
+@@ -5,6 +5,19 @@
+ #define ESC 6
+ #define SM 700          /* lado do mapa de sombra */
+ #define CEL 0.55f       /* unidades por célula da sombra */
++#ifdef NOVO
++#if TONS == 6
++static const float CT[5] = {.28f,.42f,.55f,.70f,.88f}, CM[5] = {.34f,.48f,.62f,.76f,.90f};
++static const float RN[6][3] = {{.40f,.34f,.52f},{.58f,.52f,.68f},{.78f,.73f,.82f},{.97f,.95f,.95f},{1.11f,1.07f,.99f},{1.27f,1.20f,1.04f}};
++static const float MN[6][3] = {{.30f,.31f,.46f},{.50f,.53f,.70f},{.70f,.74f,.88f},{.88f,.91f,.98f},{1.04f,1.05f,1.04f},{1.26f,1.24f,1.16f}};
++static const float PN[6][3] = {{.62f,.44f,.47f},{.78f,.61f,.60f},{.91f,.80f,.76f},{1.00f,.97f,.94f},{1.05f,1.04f,1.01f},{1.12f,1.11f,1.06f}};
++#else
++static const float CT[3] = {.36f,.55f,.84f}, CM[3] = {.40f,.61f,.84f};
++static const float RN[4][3] = {{.46f,.40f,.58f},{.72f,.67f,.79f},{1.00f,.97f,.96f},{1.24f,1.18f,1.02f}};
++static const float MN[4][3] = {{.36f,.37f,.53f},{.64f,.68f,.84f},{.92f,.94f,.98f},{1.20f,1.18f,1.10f}};
++static const float PN[4][3] = {{.66f,.47f,.48f},{.87f,.72f,.68f},{1.02f,1.00f,.97f},{1.10f,1.09f,1.04f}};
++#endif
++#endif
+ typedef struct { float esc, cx, cy, seno, cosseno, sol[3]; int q; } Cam;
+ static const float RAMPA[4][3] = {{.40f,.33f,.47f},{.66f,.59f,.72f},{.96f,.93f,.95f},{1.22f,1.16f,1.02f}};
+ static const float PELE[4][3] = {{.60f,.42f,.44f},{.82f,.66f,.64f},{1.02f,.99f,.96f},{1.14f,1.10f,1.04f}};
+@@ -61,9 +74,16 @@
+     bx0 = mx(0, bx0 - 2) / ESC; by0 = mx(0, by0 - 2) / ESC; bx1 = mn(L - 1, bx1 + 2) / ESC; by1 = mn(L - 1, by1 + 2) / ESC;
+     int X0 = bx0 * ESC, Y0 = by0 * ESC, W = (bx1 - bx0 + 1) * ESC, H = (by1 - by0 + 1) * ESC; float *G = malloc(W*H*4), *A = malloc(W*H*4), *tmp = malloc(W*H*4);
+     for (int j = 0; j < H; j++) for (int i = 0; i < W; i++) { int p = (j+Y0)*L+i+X0, o = j*W+i; A[o] = id[p] != -1; G[o] = A[o] ? z[p] - 600 : 0; }
++#ifdef NOVO
++    float *LU = calloc(q*q, 4); int *ME = calloc(q*q, 4);
++#endif
+     borra(G, W, H, tmp); borra(A, W, H, tmp);
+     for (int py = by0; py <= by1; py++) for (int px = bx0; px <= bx1; px++) {
+-      int nA = 0, ma[36], to[36]; float zs[36], *C = malloc(36 * nr * 3 * 4), voto[67] = {0};
++      int nA = 0, ma[36], to[36];
++#ifdef NOVO
++      float lzs[36]; int met[36] = {0};
++#endif
++      float zs[36], *C = malloc(36 * nr * 3 * 4), voto[67] = {0};
+       for (int k = 0; k < 36; k++) {
+         int i = px*ESC + k % 6, j = py*ESC + k / 6, p = j*L+i; ma[k] = -1; if (id[p] == -1) continue;
+         int frente = id[p] >= 0, t = frente ? id[p] : ~(id[p] + 1); const int *f = T + 3*t; float b = bc[2*p], g = bc[2*p+1], a = 1-b-g, n[3], P[3], l = 0;
+@@ -75,9 +95,28 @@
+         int o = (j-Y0)*W + i-X0; float oc = mn(mx((z[p] - 600 - G[o] / (A[o] + 1e-6f)) * .035f, 0), .35f), lz = mn(ndl*.5f+.5f, .36f+.70f*som) - oc + .05f*n[2], B = a*br[f[0]] + b*br[f[1]] + g*br[f[2]];
+         int m = mat[a > b ? (a > g ? f[0] : f[2]) : (b > g ? f[1] : f[2])], tom;
+         if (B > .6f) { lz += .10f * sinf(n[0]*6 + n[2]*4); tom = (lz >= .30f) + (lz >= .46f) + (lz >= .66f); } else tom = (lz >= .34f) + (lz >= .56f) + (lz >= .86f);
+-        ma[k] = m; to[k] = tom; zs[k] = z[p]; nA++; voto[m] += tipo[m] & 2 ? 3 : 1;
++        ma[k] = m; to[k] = tom;
++#ifdef NOVO
++        met[k] = B > .6f; if (tipo[m] & 1) { lz = mn(ndl*.5f+.5f, .50f+.50f*som) - .4f*oc + .05f*n[2]; } else if (B > .6f) lz = mn(ndl*.5f+.5f, .36f+.70f*som) - oc + .05f*n[2] + .05f * sinf(n[0]*5 + n[2]*4);
++        lzs[k] = lz;
++#endif
++        zs[k] = z[p]; nA++; voto[m] += tipo[m] & 2 ? 3 : 1;
+         for (int r = 0; r < nr; r++) for (int e = 0; e < 3; e++) { const float *cr = cor + r*nv*3; C[(k*nr+r)*3+e] = a*cr[3*f[0]+e] + b*cr[3*f[1]+e] + g*cr[3*f[2]+e]; }
+       }
++#ifdef NOVO
++      if (nA >= .46f * 36) {
++        int m = 1, o = py*q+px; for (int k = 1; k < 66; k++) if (voto[k] > voto[m]) m = k;
++        /* cor: a amostra mais parecida com as outras (nada de misturar olho com pele) */
++        int ix[36], n = 0; float l = 0, zt = 0; for (int k = 0; k < 36; k++) if (ma[k] == m) { ix[n++] = k; l += lzs[k]; zt += zs[k]; }
++        float melhor = 1e9f; int b = 0; 
++        for (int a = 0; a < n; a++) { float d = 0; for (int e = 0; e < n; e++) { const float *x = C + ix[a]*nr*3, *y = C + ix[e]*nr*3; d += sqrtf((x[0]-y[0])*(x[0]-y[0]) + (x[1]-y[1])*(x[1]-y[1]) + (x[2]-y[2])*(x[2]-y[2])); } if (d < melhor) { melhor = d; b = ix[a]; } }
++        int nb = 0; const float *x = C + b*nr*3;
++        for (int a = 0; a < n; a++) { const float *y = C + ix[a]*nr*3; if (fabsf(x[0]-y[0]) + fabsf(x[1]-y[1]) + fabsf(x[2]-y[2]) < .22f) { nb++; for (int e = 0; e < 3*nr; e++) O[(e/3*q*q+o)*3+e%3] += y[e]; } }
++        for (int e = 0; e < 3*nr; e++) O[(e/3*q*q+o)*3+e%3] /= nb;
++        Z[o] = zt / n; M[o] = m; LU[o] = l / n; ME[o] = met[b];
++        if ((tipo[m] & 1) && O[o*3] + O[o*3+1] + O[o*3+2] < 1.15f) M[o] = 65;
++      }
++#else
+       if (nA >= .42f * 36) {
+         int m = 1; for (int k = 1; k < 66; k++) if (voto[k] > voto[m]) m = k;
+         int n = 0, ne = 0, nt_[4] = {0}, o = py*q+px; float zt = 0, zb = 0; int nb = 0;
+@@ -94,8 +133,18 @@
+           Z[o] = zb / nb; M[o] = m;
+         }
+       }
++#endif
+       free(C);
+     }
++#ifdef NOVO
++    for (int y = by0; y <= by1; y++) for (int x = bx0; x <= bx1; x++) {
++      int o = y*q+x, m = M[o]; if (!m || m == 65) continue;
++      float l = LU[o] * 2, w = 2; for (int d = 0; d < 4; d++) { int a = x + (d==0) - (d==1), b = y + (d==2) - (d==3), k = b*q+a; if (a < 0 || b < 0 || a >= q || b >= q || M[k] != m || fabsf(Z[k]-Z[o]) > 6) continue; l += LU[k]; w++; }
++      l /= w; int t = 0; for (int k = 0; k < TONS - 1; k++) t += l >= (ME[o] ? CM[k] : CT[k]);
++      const float *R = tipo[m] & 1 ? PN[t] : ME[o] ? MN[t] : RN[t]; for (int e = 0; e < 3*nr; e++) { float *v = O + (e/3*q*q+o)*3+e%3; *v = mn(1, *v * R[e%3]); }
++    }
++    free(LU); free(ME);
++#endif
+     free(G); free(A); free(tmp);
+   }
+   free(N); free(S); free(z); free(bc); free(id);
+diff -ruN -x __pycache__ -x estudo-hd tools/art/roupa/motor.py /tmp/claude-0/s/292001112565/scratchpad/hd/tools/art/roupa/motor.py
+--- tools/art/roupa/motor.py	2027-01-01 19:48:54.534203113 +0000
++++ /tmp/claude-0/s/292001112565/scratchpad/hd/tools/art/roupa/motor.py	2027-01-01 20:52:31.746366934 +0000
+@@ -8,23 +8,25 @@
+ CACHE = os.path.join(AQUI, '../.cache/roupa'); os.makedirs(CACHE, exist_ok=True)
+ from escultura import ruido
+ from esqueleto import IDX, Rz
+-from render3d import camera, Q, VQ, ANC, SOL
++from render3d import camera, Q, VQ, ANC, SOL, LUPA
+ from clipes import clipes
+ import armas, modelos
+ DIRS = ['S', 'SE', 'E', 'NE', 'N']; HEROIS = ('hero-m', 'hero-f'); INTEIROS = ('dodge', 'death')
+-VOLUME = dict(cabeca=1.56, mecha=1.56, maoL=1.4, maoR=1.4, peL=1.22, peR=1.22)
++ESTILO = os.environ.get('ESTILO', 'atual'); NOVO = ESTILO != 'atual'
++import estilo
++VOLUME = estilo.VOLUME or dict(cabeca=1.56, mecha=1.56, maoL=1.4, maoR=1.4, peL=1.22, peR=1.22)
+ PELE = ('pele', 'rosto', 'mao')      # materiais que usam a rampa de pele (todo nome que começa assim); 'olho' no nome: voto triplo e sem vinco
+ NP = 4
+ fork = get_context('fork')
+ 
+ def _lib():
+-    so = os.path.join(CACHE, 'desenha.so'); c = os.path.join(AQUI, 'desenha.c')
++    so = os.path.join(CACHE, f'desenha-{ESTILO}.so'); c = os.path.join(AQUI, 'desenha.c')
+     if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(c):
+-        t = f'{so}.{os.getpid()}'; subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-shared', '-fPIC', '-o', t, c, '-lm'], check=True); os.replace(t, so)
++        t = f'{so}.{os.getpid()}'; subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', *(['-DNOVO', f'-DTONS={estilo.TONS}'] if NOVO else []), '-shared', '-fPIC', '-o', t, c, '-lm'], check=True); os.replace(t, so)
+     return ctypes.CDLL(so)
+ LIB = _lib()
+ class Cam(ctypes.Structure): _fields_ = [('esc', ctypes.c_float), ('cx', ctypes.c_float), ('cy', ctypes.c_float), ('seno', ctypes.c_float), ('cosseno', ctypes.c_float), ('sol', ctypes.c_float * 3), ('q', ctypes.c_int)]
+-CAM = camera('heroi'); K = CAM.escala * Q / VQ
++CAM = camera('heroi'); K = CAM.escala * Q / VQ * LUPA
+ _cam = Cam(K, ANC[0] * Q, ANC[1] * Q, CAM.seno, CAM.cosseno, (ctypes.c_float * 3)(*SOL), Q)
+ ptr = lambda a: a.ctypes.data_as(ctypes.c_void_p)
+ 
+@@ -82,21 +84,29 @@
+         for m_, i in mats.items(): s.tipo[i] = (m_.startswith(PELE)) | (2 if 'olho' in m_ else 0)
+         s.sombra = sombra; s.pecas = [p for p in pecas if hasattr(p, 'ossos')]
+     def posa(s, mov, i):
+-        RR, PP, P0 = mov['RR'][i], mov['PP'][i], s.sk.P0
++        RR, PP, P0 = mov['RR'][i], mov['PP'][i], s.sk.P0; RE = estilo.reforma(s.sk, RR, PP) if NOVO else None
+         # por par de ossos: uma mistura de matrizes por trecho contínuo
+         out = np.empty((s.nr, 3))
+         for a, b, i0, i1 in s.trechos:
+-            V, w = s.V[i0:i1], s.bw[i0:i1]; A = (V - P0[a]) @ RR[a].T + PP[a]; out[i0:i1] = A if a == b else w[:, :1] * A + w[:, 1:] * ((V - P0[b]) @ RR[b].T + PP[b])
+-        return np.concatenate([out if s.nr else np.zeros((0, 3))] + [p.malha(mov['X'][j][i].astype(float)) for p, j in s.pano]) if s.pano else out
++            V, w = s.V[i0:i1], s.bw[i0:i1]
++            if RE: f = lambda o: (((V - P0[o]) * RE[1][o] + RE[2][o])) @ RR[o].T + RE[0][o]
++            else: f = lambda o: (V - P0[o]) @ RR[o].T + PP[o]
++            A = f(a); out[i0:i1] = A if a == b else w[:, :1] * A + w[:, 1:] * f(b)
++        return np.concatenate([out if s.nr else np.zeros((0, 3))] + [p.malha(estilo.pano(s.sk, p, mov['X'][j][i].astype(float), RR, PP, RE) if RE else mov['X'][j][i].astype(float)) for p, j in s.pano]) if s.pano else out
+     def quadro(s, mov, i, d, arma=None):
+         G = Rz(np.radians(CAM.giro[d])).T * np.array([1, 1, CAM.alto]); V = s.posa(mov, i)
+         if arma == 'arco': V = armas.puxa(s, V, mov['RR'][i].astype(float), mov['PP'][i].astype(float), s.sk.P0, s.sk, mov['tensa'][i], mov['flecha'][i])
+         V = V @ G
+         if arma == 'arco' and d in ('N', 'NE') and not mov['tensa'][i]: V = V + np.array([0, CAM.cosseno, -CAM.seno]) * 24      # de costas, o arco em descanso fica atrás do corpo, sem furar a capa: anda só na linha do olhar
++        cab = NOVO and s.trechos and all(a in (IDX['cabeca'], IDX['mecha']) for a, *_ in s.trechos)
++        desl = estilo.encaixa(s, mov, i, G, CAM, K, ANC, Q, d) if cab else 0
++        if cab: V = V + desl
+         V = np.ascontiguousarray(V, 'f4'); nr = len(s.cor); O = np.zeros((nr, Q, Q, 3), 'f4'); Z = np.zeros((Q, Q), 'f4'); M = np.zeros((Q, Q), 'i4'); Vc, Tc = np.zeros((1, 3), 'f4'), np.zeros((0, 3), 'i4')
+         if s.sombra: Vc = np.ascontiguousarray(s.sombra.posa(mov, i) @ G, 'f4'); Tc = s.sombra.T
+         LIB.quadro(ctypes.byref(_cam), len(V), ptr(V), len(s.T), ptr(s.T), nr, ptr(s.cor), ptr(s.mat), ptr(s.br), ptr(s.tipo), len(Tc), ptr(Vc), ptr(Tc), ptr(O), ptr(Z), ptr(M))
+         # sem vinco: traço do rosto e olhos
++        if NOVO: estilo.limpa(O, Z, M, s)
++        if cab and any(p.nome == 'rosto' for p in s.pecas): estilo.cara(O, Z, M, s, mov, i, G, CAM, K, ANC, Q, desl)
+         return O, Z, (M == 65) | ((s.tipo[M] & 2) > 0)
+ 
+ # ---------------------------------------------------------------- folha

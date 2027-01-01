@@ -27,6 +27,7 @@ Pedidos anotados, fora da ordem das etapas. Marcar quando entrar numa versão.
 
 ## Em pausa, por decisão do usuário
 
+- [ ] **Herói em HD:** amostra pronta em `tools/art/estudo-hd`; o usuário deixou para decidir depois. As linhas A, B, C e a "Albion" (3D) foram descartadas.
 Primeiro o jogo fica redondo e otimizado com as duas regiões que já existem. **Lembrar o usuário destas quando isso estiver pronto:**
 
 - [ ] **Terras de Ashkar** (41 a 60), **Montanhas de Vhaldor** (61 a 80) e **Abismo de Nox** (81 a 100), uma versão para cada; depois, o instalador final.
