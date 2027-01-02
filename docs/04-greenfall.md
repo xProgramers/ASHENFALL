@@ -42,7 +42,7 @@ Na 0.7.0 estes mapas foram refeitos muito maiores. Passagens, marcos de viagem, 
 - Um papel lido antes de aceitar a missão já conta. Se a recompensa é uma peça e a mochila está cheia, o aviso diz isso e o quadro abre quando houver espaço.
 - Arma de recompensa é sempre do tipo que está na mão.
 - A história aparece só em falas curtas, missões e quatorze papéis. Nada interrompe a caça.
-- **J** abre o diário.
+- **J** abre o diário. Nele também se aceitam missões novas (0.14.2), sem ir ao morador, desde que ele more num mapa onde o jogador já esteve.
 
 ### Formas de missão (0.14.0)
 

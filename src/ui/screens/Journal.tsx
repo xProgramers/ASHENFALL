@@ -42,16 +42,17 @@ export const Price = ({ quest }: { quest: QuestView }) => <>{quest.effect && <p 
 /** Missões aceitas, concluídas e papéis já lidos. */
 export function JournalScreen() {
   const journal = useUi((s) => s.journal);
+  const request = useUi((s) => s.request);
   const [picked, setPicked] = useState<string | null>(null);
   const area = useRef<HTMLDivElement>(null);
   useKeepFocus(area, '.linha[aria-pressed="true"]', '.linha');
   if (!journal) return null;
-  const active = journal.quests.filter((q) => q.stage !== 'done'), done = journal.quests.filter((q) => q.stage === 'done');
+  const active = journal.quests.filter((q) => q.stage === 'active' || q.stage === 'ready'), open = journal.quests.filter((q) => q.stage === 'open'), done = journal.quests.filter((q) => q.stage === 'done');
   const quest = journal.quests.find((q) => q.id === picked), doc = journal.documents.find((d) => d.id === picked);
-  const shown = quest ?? (doc ? undefined : active[0]);
+  const shown = quest ?? (doc ? undefined : active[0] ?? open[0]);
   const row = (q: QuestView) => (
     <li key={q.id}><button type="button" className={`linha ${q.stage}`} aria-pressed={shown?.id === q.id} onClick={() => setPicked(q.id)}>
-      {q.stage !== 'active' && <Mini id={q.stage === 'done' ? 'certo' : 'missao'} />}<span>{q.title}</span><small>{q.stage === 'ready' ? 'Recompensa a recolher' : q.stage === 'done' ? 'Concluída' : q.where}</small>
+      {q.stage !== 'active' && <Mini id={q.stage === 'done' ? 'certo' : 'missao'} />}<span>{q.title}</span><small>{q.stage === 'ready' ? 'Recompensa a recolher' : q.stage === 'done' ? 'Concluída' : q.stage === 'open' ? `${q.giver}, nível ${q.level}` : q.where}</small>
     </button></li>
   );
   return (
@@ -59,7 +60,8 @@ export function JournalScreen() {
       <div className="colunas" ref={area}>
         <section className="recuo lista" aria-label="Lista">
           <h3>Em andamento</h3>
-          {active.length ? <ul>{active.map(row)}</ul> : <p className="sub">Nenhuma missão aceita. Quem tem um “!” sobre a cabeça precisa de ajuda.</p>}
+          {active.length ? <ul>{active.map(row)}</ul> : <p className="sub">Nenhuma missão aceita.</p>}
+          {open.length > 0 && <><h3>Missões novas</h3><ul>{open.map(row)}</ul></>}
           {done.length > 0 && <><h3>Concluídas</h3><ul>{done.map(row)}</ul></>}
           <h3>Papéis encontrados <small>{journal.documents.length} de {journal.documentsTotal}</small></h3>
           {journal.documents.length ? <ul>{journal.documents.map((d) => <li key={d.id}><button type="button" className="linha" aria-pressed={doc?.id === d.id} onClick={() => setPicked(d.id)}><span>{d.title}</span><small>{d.author}</small></button></li>)}</ul> : <p className="sub">Nenhum ainda. Eles ficam pelo chão, longe das estradas.</p>}
@@ -73,7 +75,7 @@ export function JournalScreen() {
             <p className="fala">{shown.text}</p>
             <div><h3>Objetivos</h3><Goals quest={shown} /></div>
             <div><h3>{shown.stage === 'done' ? 'Recompensa recebida' : 'Recompensa'}</h3><Rewards quest={shown} /></div>
-            {shown.stage === 'ready' ? <div className="seguir"><Collect quest={shown} bagFull={journal.bagFull} /></div> : <Follow quest={shown} />}
+            {shown.stage === 'open' ? <><Price quest={shown} /><div className="seguir"><button type="button" className="botao principal" onClick={() => request({ type: 'accept', quest: shown.id })}>Aceitar missão</button></div></> : shown.stage === 'ready' ? <div className="seguir"><Collect quest={shown} bagFull={journal.bagFull} /></div> : <Follow quest={shown} />}
           </article>
         ) : <p className="nada">Escolha uma missão ou um papel para ler.</p>}
       </div>

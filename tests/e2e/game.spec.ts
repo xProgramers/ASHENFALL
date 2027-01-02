@@ -326,6 +326,12 @@ test('aceita uma missão, cumpre e recebe a recompensa', async ({ page }) => {
   await page.keyboard.press('KeyJ');
   await page.getByRole('button', { name: 'Recolher recompensa' }).click();
   await expect(page.getByRole('button', { name: /Água turva/ })).toContainText('Concluída');
+  // A seguinte se aceita dali mesmo, e a janela sai da frente. De quem mora onde não se esteve, nada aparece.
+  await expect(page.getByRole('button', { name: /A roda parada/ })).toContainText('Ilda, nível 4');
+  await page.getByRole('button', { name: /A roda parada/ }).click();
+  await page.getByRole('button', { name: 'Aceitar missão' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(tracker).toContainText('A roda parada');
 });
 
 test('a recompensa espera a luta acabar e se recolhe com uma tecla, sem voltar à vila', async ({ page }) => {

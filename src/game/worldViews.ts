@@ -70,9 +70,16 @@ export function talkView(w: World, id: string, chat: SmallTalk): TalkView | null
 
 export const documentView = (id: string): DocumentView | null => { const d = DOCUMENTS[id]; return d ? { id: d.id, title: d.title, author: d.author, text: d.text } : null; };
 
-export function journalView(w: World): JournalView {
+const visited = (w: World, map: string): boolean => w.map.id === map || [...w.places].some((p) => p.startsWith(`${map}/`));
+/** Missões que dá para aceitar de longe: as abertas de quem mora num mapa onde o jogador já esteve. */
+export const offered = (w: World, load: Load): QuestDef[] => {
+  const near = new Set(Object.keys(MAPS).filter((m) => visited(w, m)).flatMap((m) => load(m).npcs.map((n) => n.id)));
+  return Object.values(QUESTS).filter((q) => near.has(q.giver) && w.quests.stage(q) === 'open');
+};
+
+export function journalView(w: World, load: Load): JournalView {
   const order = { ready: 0, active: 1, open: 2, done: 3 };
-  const quests = Object.values(QUESTS).filter((q) => w.quests.active.has(q.id) || (w.quests.done.has(q.id) && !q.repeat)).map((q) => questView(w, q)).sort((a, b) => order[a.stage] - order[b.stage] || a.level - b.level);
+  const open = offered(w, load), quests = Object.values(QUESTS).filter((q) => open.includes(q) || w.quests.active.has(q.id) || (w.quests.done.has(q.id) && !q.repeat)).map((q) => questView(w, q)).sort((a, b) => order[a.stage] - order[b.stage] || a.level - b.level);
   return { bagFull: w.inventory.full, quests, documents: [...w.documents].flatMap((id) => documentView(id) ?? []), documentsTotal: Object.keys(DOCUMENTS).length };
 }
 
@@ -103,7 +110,7 @@ function pinsOf(w: World, id: string, def: MapIndex, load: Load): MapPin[] {
 export function mapViews(w: World, load: Load): MapView[] {
   const g = w.compass.guide;
   return Object.entries(MAPS).map(([id, info]) => {
-    const here = w.map.id === id, known = here || [...w.places].some((p) => p.startsWith(`${id}/`)), def: MapIndex = here ? w.map : load(id);
+    const here = w.map.id === id, known = visited(w, id), def: MapIndex = here ? w.map : load(id);
     const pins = known ? pinsOf(w, id, def, load) : [], p = w.player.pos;
     if (known) for (const l of def.places) if (l.stone && !w.places.has(`${id}/${l.id}`)) pins.unshift({ kind: 'stone', name: '', x: l.x / def.width, y: l.y / def.height, unlit: true });
     if (here) pins.push({ kind: 'player', name: 'Você', x: p.x / def.width, y: p.y / def.height });

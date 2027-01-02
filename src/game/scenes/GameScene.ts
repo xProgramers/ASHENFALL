@@ -37,7 +37,7 @@ import { bodyOf, warnOf } from '../effects/foeSounds';
 import { HOLD } from '../../data/balance/finds';
 import { targetOf } from '../../sim/quests/target';
 import { MAPS } from '../../data/world/maps';
-import { documentView, journalView, harmView, mapViews, radarView, questView, talkView } from '../worldViews';
+import { documentView, journalView, offered, harmView, mapViews, radarView, questView, talkView } from '../worldViews';
 import { PERKS, WEAPON_MASTER } from '../../data/balance/ascension';
 import { QUESTS } from '../../data/world/quests';
 import { DOCUMENTS } from '../../data/world/documents';
@@ -552,9 +552,10 @@ export class GameScene extends Phaser.Scene {
         if (done) this.lead(r.quest, 'done');
         if (done) {
           // Sem a volta à vila, é aqui que se fica sabendo quem tem algo novo a pedir.
-          const next = [...new Set(Object.values(QUESTS).filter((q) => q.requires?.includes(r.quest) && w.quests.stage(q) === 'open').map((q) => NPCS[q.giver]?.name ?? ''))].filter(Boolean);
+          const fresh = Object.values(QUESTS).filter((q) => q.requires?.includes(r.quest) && w.quests.stage(q) === 'open'), far = offered(w, (id) => this.index(id));
+          const next = [...new Set(fresh.map((q) => NPCS[q.giver]?.name ?? ''))].filter(Boolean), how = fresh.some((q) => far.includes(q)) ? ' Aperte J para ver.' : '';
           const got = `Você recebeu ${done.item ? `${itemName(done.item)} e ` : ''}${done.quest.reward.coins} moedas.`;
-          useUi.getState().notify(`${done.quest.title}: concluída`, next.length ? `${got} ${next.join(' e ')} ${next.length > 1 ? 'têm' : 'tem'} missão nova.` : got);
+          useUi.getState().notify(`${done.quest.title}: concluída`, next.length ? `${got} ${next.join(' e ')} ${next.length > 1 ? 'têm' : 'tem'} missão nova.${how}` : got);
           if (useUi.getState().panel === 'reward') useUi.getState().setPanel(null);
         }
         break;
@@ -571,7 +572,7 @@ export class GameScene extends Phaser.Scene {
   /** O desenho acompanha o que está vestido. */
   private dressHero(): void { const { arsenal, inventory } = this.sim; HeroSkin.of(this.game).wear(heroId(), lookOf(inventory.gear), arsenal.current, arsenal.quick); }
 
-  private refreshViews(): void { this.dressHero(); useUi.setState({ arsenal: this.arsenalView(), heroView: buildHeroView(this.sim), journal: journalView(this.sim), maps: mapViews(this.sim, (id) => this.index(id)), talk: this.talkingTo ? talkView(this.sim, this.talkingTo, this.chat) : null }); }
+  private refreshViews(): void { this.dressHero(); useUi.setState({ arsenal: this.arsenalView(), heroView: buildHeroView(this.sim), journal: journalView(this.sim, (id) => this.index(id)), maps: mapViews(this.sim, (id) => this.index(id)), talk: this.talkingTo ? talkView(this.sim, this.talkingTo, this.chat) : null }); }
 
   private footsteps(dt: number): void {
     const p = this.sim.player;
