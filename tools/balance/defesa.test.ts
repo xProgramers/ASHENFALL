@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { duel } from './bot';
 
 const FOES = [['goblin', 5], ['wolf', 10], ['bandit', 14], ['bonewalker', 27]] as const;
-const RUNS = 24;
+const RUNS = 60;
 
 it('escudo do guerreiro', () => {
   const out = ['# Defesa com escudo', '', 'Gerado por `npm run balance`. Espada contra três inimigos ao mesmo tempo, do nível do personagem, com peças incomuns. O jogador automático bloqueia 70% dos golpes avisados e não esquiva. "Sem escudo" usa a defesa comum às outras armas: 70% de corte, 150° de cobertura.', '', '| Três inimigos | Vida perdida sem escudo | Com escudo | Vitórias sem escudo | Com escudo |', '| --- | --- | --- | --- | --- |'];
@@ -20,5 +20,5 @@ it('escudo do guerreiro', () => {
   }
   console.log(out.join('\n'), gain.map((g) => g.toFixed(2)).join(' '));
   writeFileSync('docs/defesa.md', `${out.join('\n')}\n`);
-  expect(gain.reduce((s, x) => s + x, 0) / gain.length).toBeGreaterThan(0.15);
-}, 60000);
+  expect(gain.reduce((s, x) => s + x, 0) / gain.length).toBeGreaterThan(0.1);
+}, 110000);

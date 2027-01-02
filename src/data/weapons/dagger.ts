@@ -14,12 +14,18 @@ export const daggerBasic3 = action({
   effect: { kind: 'line', length: 86, width: 40, damage: 0.88, behind: 0.3, ...light },
 });
 
+/** Passa pelo alvo e termina nas costas dele. */
+const daggerDodge = action({
+  ...daggerBasic1, id: 'dagger.dodge', name: 'Corte de passagem', clip: 'dagger2', windupMs: 40, activeMs: 100, lunge: 105,
+  effect: { kind: 'arc', range: 82, angleDeg: 160, damage: 0.57, behind: 0.3, ...cut },
+});
+
 /** Velocidade: golpes curtos que se encadeiam, feridas que se somam e prêmio para quem ataca pelas costas. */
 export const dagger: WeaponDef = {
   id: 'dagger', name: 'Adagas', title: 'Par de adagas', icon: 'dagger',
   // Sem escudo, a defesa é não estar lá.
   dodge: { cooldownMs: 200, distance: 215 },
-  basicCombo: [daggerBasic1, daggerBasic2, daggerBasic3],
+  basicCombo: [daggerBasic1, daggerBasic2, daggerBasic3], dodgeStrike: daggerDodge,
   skills: tree([
     action({
       id: 'dagger.twin', name: 'Presas Gêmeas', icon: 'twin', clip: 'dagger1', fx: 'twin',

@@ -97,6 +97,62 @@ describe('esquiva', () => {
     r.step({ dodgePressed: true });
     expect(r.p.action?.def.id).toBe('sword.thrust');
   });
+  it('pedida cedo demais, espera um pouco, sai logo que dá e não fica para muito depois', () => {
+    const late = (at: number) => {
+      const r = new Rig(undefined, 1, undefined, 'hammer'); r.know('hammer.leap'); r.world.mana = 999;
+      r.step({ skillPressed: 0 }); r.run(at); expect(r.p.action?.def.id).toBe('hammer.leap');
+      for (let t = 0; t < 1500; t += STEP_MS) { r.step({ dodgePressed: t === 0 }); if (r.p.state === 'dodging') return t; }
+      return Infinity;
+    };
+    expect(late(200)).toBeLessThanOrEqual(350);
+    expect(late(0)).toBe(Infinity);
+  });
+  it('corta os golpes que faltam de uma sequência', () => {
+    const r = new Rig(undefined, 1, undefined, 'sword'); r.know('sword.dance'); r.world.mana = 999;
+    r.step({ skillPressed: 0 });
+    while (r.p.action?.phase === 'windup') r.step();
+    r.step({ dodgePressed: true }); r.run(350);
+    expect(r.count('dodge')).toBe(1);
+  });
+  it('clicar para atacar não apaga a esquiva pedida', () => {
+    const r = new Rig();
+    r.step({ attackPressed: true }); r.run(110);
+    r.step({ dodgePressed: true }); r.step({ attackPressed: true, attack: true }); r.run(120, { attack: true });
+    expect(r.count('dodge')).toBe(1);
+  });
+  it('atacar na esquiva solta o golpe próprio da arma, uma vez; sem ele, o básico', () => {
+    for (const [w, id] of [['sword', 'sword.dodge'], ['dagger', 'dagger.dodge'], ['hammer', 'hammer.dodge'], ['bow', 'bow.basic']] as const) {
+      const r = new Rig(undefined, 1, undefined, w);
+      r.step({ dodgePressed: true }); r.run(60); r.step({ attackPressed: true });
+      const acts = () => r.events.flatMap((e) => (e.type === 'actionStart' ? [e.actionId] : []));
+      expect(acts()).toEqual([]);
+      r.run(1200, { attack: true });
+      expect(acts()[0], w).toBe(id);
+      expect(acts()[1], w).not.toBe('sword.dodge'); expect(acts().filter((a) => a.endsWith('.dodge')).length).toBeLessThanOrEqual(1);
+    }
+  });
+  it('escapar de um golpe no instante certo fortalece o próximo, um prêmio por esquiva', () => {
+    const r = new Rig(), g = r.goblin(60), smash = g.def.attacks[0]?.action, cut = r.world.data.weapons.sword.basicCombo[0];
+    if (!smash || !cut) throw new Error('sem golpe');
+    g.def.attacks.length = 0;
+    const hurt = () => { const hp = g.actor.hp; r.world.applyHit(r.p, g.actor, cut, 0, r.p); return hp - g.actor.hp; };
+    const plain = hurt();
+    r.run(300); r.step({ dodgePressed: true }); r.run(80);
+    r.world.applyHit(g.actor, r.p, smash, 0, g.actor); r.world.applyHit(g.actor, r.p, smash, 0, g.actor); r.step();
+    expect(r.events.flatMap((e) => (e.type === 'evade' ? [e.perfect] : []))).toEqual([true, false]);
+    expect(hurt() / plain).toBeCloseTo(r.world.data.player.dodgeStrike.perfectDamage, 1);
+    expect(hurt()).toBe(plain);
+  });
+  it('só o último de um grupo para o tempo um pouco mais', () => {
+    const r = new Rig(), cut = r.world.data.weapons.sword.basicCombo[0], a = r.goblin(60), b = r.goblin(80);
+    if (!cut) throw new Error('sem golpe');
+    a.onHurt(); b.onHurt(); r.step();
+    for (const e of [a, b]) { e.actor.hp = 1; r.world.applyHit(r.p, e.actor, cut, 0, r.p); r.step(); }
+    expect(r.count('finish')).toBe(1);
+    expect(b.actor.hitstopMs).toBeGreaterThan(a.actor.hitstopMs);
+    const lone = new Rig(), c = lone.goblin(60); c.onHurt(); lone.step(); c.actor.hp = 1; lone.world.applyHit(lone.p, c.actor, cut, 0, lone.p); lone.step();
+    expect(lone.count('finish')).toBe(0);
+  });
   it('só protege dentro da janela', () => {
     const r = new Rig();
     r.step({ dodgePressed: true });

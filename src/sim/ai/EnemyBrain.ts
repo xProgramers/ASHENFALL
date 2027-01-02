@@ -34,6 +34,8 @@ export class EnemyBrain {
   private via: Vec2 | null = null;
   /** Fase do chefe: 0 no começo. */
   phase = 0;
+  /** Ao virar de fase, para e encara. */
+  private breatheMs = 0;
   /** Golpe obrigatório ao trocar de fase. */
   private opening: string | null = null;
   private readonly resting = new Map<string, number>();
@@ -91,6 +93,8 @@ export class EnemyBrain {
       this.attackCooldownMs = (this.def.attackIntervalMs * this.w.rng.range(0.8, 1.3)) / this.pace;
     }
 
+    if (this.breatheMs > 0) { this.breatheMs -= STEP_MS; setState(a, 'idle'); a.facing = angleTo(a.pos, p.pos); return; }
+
     const d = dist(a.pos, p.pos), alive = p.state !== 'dead';
     const sees = alive && d <= (this.raid ? RAID_SIGHT : this.def.detectRange) && this.w.collision.lineOfSight(a.pos, p.pos);
     if (this.mode === 'patrol' && sees) this.alert();
@@ -110,6 +114,7 @@ export class EnemyBrain {
     this.phase++;
     this.opening = next.opening ?? null;
     this.attackCooldownMs = Math.min(this.attackCooldownMs, 300);
+    if (next.breatheMs) { this.breatheMs = next.breatheMs; if (a.action) setState(a, 'idle'); }
     this.w.emit({ type: 'phase', actorId: a.id, phase: this.phase, say: next.say });
   }
 

@@ -11,6 +11,7 @@ import type { LayerId } from '../../shared/wardrobe/tailor';
 import { choosePose } from './pose';
 
 const CORPSE_FADE_FROM = 2000;
+const FLINCH_MS = 110;
 /** Altura da barra de vida sobre os pés, por desenho. */
 const HEAD: Record<string, number> = { slime: 50, lobo: 62, javali: 60, cavaleiro: 128, aranha: 62, sapo: 58, morvana: 140 };
 
@@ -29,6 +30,8 @@ export class ActorView {
   private readonly size: number;
   private readonly tint: number | null;
   private flashMs = 0;
+  private flinchMs = 0;
+  private flinchAngle = 0;
   private flashColor = 0xffffff;
   private barShown = 0;
   private barHp = 1;
@@ -50,6 +53,8 @@ export class ActorView {
     this.level = actor.kind === 'enemy' ? scene.add.text(x, y, title, { fontFamily: 'Alegreya Sans, sans-serif', fontStyle: '700', fontSize: 15, color: '#f3ead2', stroke: '#1b1714', strokeThickness: 4, resolution: 2 }).setOrigin(1, 0.5).setVisible(false) : null;
   }
 
+  /** Sobressalto de quem levou o golpe e não parou. */
+  flinch(angle: number): void { this.flinchMs = FLINCH_MS; this.flinchAngle = angle; }
   flash(color: number, ms = 90): void { this.flashColor = color; this.flashMs = ms; }
 
   /** Passa às texturas do que o herói veste agora, no mesmo quadro: vale também com o jogo parado. */
@@ -83,10 +88,12 @@ export class ActorView {
     // Tremor só no desenho, durante a pausa de impacto.
     const shake = a.hitstopMs > 0 && a.state === 'hit' ? Math.sin(a.hitstopMs * 1.1) * 3 : 0;
     this.flashMs = Math.max(0, this.flashMs - dtMs);
+    this.flinchMs = Math.max(0, this.flinchMs - dtMs);
+    const jolt = (this.flinchMs / FLINCH_MS) * 4, jx = Math.cos(this.flinchAngle) * jolt, jy = Math.sin(this.flinchAngle) * jolt;
     for (const [s, part, dx, dy, above] of [[this.legs, pose.legs, 0, 0, 0], [this.body, pose.body, sx, sy, 0.05], [this.weapon, pose.body, sx, sy, 0.1]] as const) {
       if (!s) continue;
       if (!part || !s.texture.has(part.name) || (s === this.weapon && !this.armed())) { s.setVisible(false); continue; }
-      s.setFrame(part.name).setVisible(true).setFlipX(part.flip).setPosition(x + shake + dx, y + dy).setDepth(depth + above).setAlpha(fade);
+      s.setFrame(part.name).setVisible(true).setFlipX(part.flip).setPosition(x + shake + jx + dx, y + jy + dy).setDepth(depth + above).setAlpha(fade);
       if (this.flashMs <= 0 && a.slow && COLD.test(a.slow.by)) { s.setTint(0x16345c).setTintMode(Phaser.TintModes.ADD); continue; }
       if (this.flashMs > 0) s.setTint(this.flashColor).setTintMode(Phaser.TintModes.ADD);
       else if (this.tint !== null) s.setTint(this.tint).setTintMode(Phaser.TintModes.MULTIPLY);

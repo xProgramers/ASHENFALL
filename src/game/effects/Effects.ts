@@ -359,11 +359,12 @@ export class Effects {
 
   areaEnd(id: number): void { const r = this.areas.get(id); this.areas.delete(id); r?.fx.forEach((f) => f.stop()); }
 
-  blast(visual: string, at: Vec2, radius: number): void {
+  /** `behind`: atrás dos corpos, para não cobrir a luta. */
+  blast(visual: string, at: Vec2, radius: number, behind = false): void {
     const s = this.sprites, y = at.y - CHEST * 0.6;
     if (visual === 'net') { s.play('net-open', at.x, at.y, { ms: 260, life: 2300, fadeOut: 300, depth: FLOOR + 0.2, scale: radius / 100 }); this.puff(at.x, at.y, 8); return; }
     if (visual === 'frostArrow') { s.play('blast-frost', at.x, y, { ms: 420, depth: at.y + 60, scale: radius / 100 }); this.ring(at.x, y, radius * 2.6, 260, 0x9be0f5); return; }
-    s.play('blast-fire', at.x, y, { ms: 520, depth: at.y + 60, scale: radius / 88 });
+    s.play('blast-fire', at.x, y, { ms: 520, depth: at.y + (behind ? -90 : 60), scale: radius / 88 });
     s.play('scorch', at.x, at.y, { life: 1800, fadeOut: 900, depth: FLOOR - 0.1, scale: 0.4 });
     this.embers.explode(24, at.x, y); this.ring(at.x, y, radius * 3.4, 280, 0xff9a3c);
   }

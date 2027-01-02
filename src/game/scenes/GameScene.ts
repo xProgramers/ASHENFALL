@@ -44,7 +44,7 @@ import { DOCUMENTS } from '../../data/world/documents';
 import { isMap } from '../../data/world/maps';
 import { NPCS } from '../../data/world/npcs';
 import { SmallTalk } from '../../sim/quests/SmallTalk';
-import type { Guide, MapIndex } from '../../shared/types';
+import type { Guide, MapIndex, WeaponId } from '../../shared/types';
 
 /** Após uma pausa longa (janela minimizada), o tempo perdido é descartado, não simulado de uma vez. */
 const MAX_FRAME_MS = 100;
@@ -60,6 +60,8 @@ const SIGHT = { x: 1500, y: 950 } as const;
 const ARROW = /arrow|quarrel|shard|ricochet|ballista|knife|net|javelin/i;
 /** De mais longe do que isto, um golpe sendo preparado não se ouve. */
 const WARN_RANGE = 620;
+/** Tremor da câmera num acerto, pelo peso da arma. O deslocamento cresce com o quadrado. */
+const WEIGHT: Record<WeaponId, number> = { dagger: 0, sword: 0.23, spear: 0.23, hammer: 0.41, bow: 0.1, crossbow: 0.16, staff: 0.1, book: 0.1 };
 const HEAVY = new Set(['smash', 'ironSpin', 'breaker', 'spearWheel']);
 
 export class GameScene extends Phaser.Scene {
@@ -283,8 +285,10 @@ export class GameScene extends Phaser.Scene {
         if (mine) this.lately.hurt = true;
         this.fx.impact(e.pos, e.angle, e.crit || e.countered, e.blocked);
         v?.flash(mine ? 0x7a1c12 : 0x6b6152);
-        this.shake(mine ? (e.blocked ? 0.22 : 0.5) : e.crit || e.countered ? 0.38 : e.actionId === 'sword.thrust' ? 0.32 : 0.16);
-        const weapon = weaponOf(e.actionId), target = sim.enemies.get(e.targetId)?.def;
+        const weapon = weaponOf(e.actionId), target = sim.enemies.get(e.targetId)?.def, weight = weapon ? WEIGHT[weapon] : 0.16, struck = actor(e.targetId);
+        this.shake(mine ? (e.blocked ? 0.22 : 0.5) : e.crit || e.countered ? Math.max(0.38, weight + 0.1) : e.actionId === 'sword.thrust' ? 0.32 : weight);
+        // Aguentou o golpe: um sobressalto, sem parar o que fazia.
+        if (!mine && struck && struck.state !== 'hit' && struck.state !== 'dead') v?.flinch(e.angle);
         if (!mine && weapon && SPELL_WEAPONS.includes(weapon)) { const s = this.spellAction(e.actionId); this.sfx.spellHit(s.element, s.tick, e.crit); }
         else if (!mine && weapon) this.sfx.strike(weapon, target ? coating(target) : null, e.blocked, e.crit || e.countered, basicSound(e.actionId, 'hit'));
         else this.sfx.play(e.blocked ? 'block' : mine ? 'hurt' : e.crit || e.countered ? 'crit' : 'hit');
@@ -296,7 +300,11 @@ export class GameScene extends Phaser.Scene {
         this.fx.counter(e.pos, e.angle); this.fx.text(e.pos, 'Contra-ataque!', '#9fe3ff', false);
         this.actors.get(e.actorId)?.flash(0x4a7f9f, 140); this.shake(0.3); this.sfx.play('counter');
         break;
-      case 'evade': this.fx.text(e.pos, 'Esquivou', '#cfe6c4'); break;
+      case 'evade':
+        this.fx.text(e.pos, e.perfect ? 'Na hora certa!' : 'Esquivou', e.perfect ? '#9fe3ff' : '#cfe6c4', false);
+        if (e.perfect) { this.actors.get(e.actorId)?.flash(0x4a7f9f, 140); this.sfx.play('counter'); }
+        break;
+      case 'finish': this.shake(e.boss ? 0.9 : 0.35); break;
       case 'dodge': if (e.actorId === sim.player.id) this.lately.dodged = true; this.fx.puff(sim.player.pos.x, sim.player.pos.y, 9); this.sfx.play('dodge'); break;
       case 'projectileSpawn': { const p = sim.projectiles.get(e.id); if (p) this.fx.boltSpawn(p); const el = elementOf(e.visual), own = p && p.ownerId === sim.player.id ? basicSound(p.def.id, 'attack') : null; if (own) this.sfx.spell(own, 0.85); else if (el) this.sfx.spell(CAST[el], 0.85); else this.sfx.play(ARROW.test(e.visual) ? 'bow' : e.visual === 'hammer' ? 'heavySwing' : e.visual === 'shockwave' ? 'impact' : e.visual === 'lightning' ? 'thunder' : 'cast'); break; }
       case 'projectileEnd': this.fx.boltEnd(e.id, e.pos, e.reason); { const arrow = ARROW.test(e.visual), el = elementOf(e.visual); if (el) { if (e.reason === 'wall') this.sfx.spell(LAND[el], 0.35); } else if (e.reason === 'wall') this.sfx.play(arrow ? 'thud' : 'impact'); else if (e.reason === 'hit' && !arrow) this.sfx.play('impact'); } break;
@@ -373,7 +381,7 @@ export class GameScene extends Phaser.Scene {
       case 'saved': this.fx.levelUp(sim.player); this.fx.text(e.pos, 'Vigília!', '#ffd75e', true); this.sfx.play('counter'); break;
       case 'phase': {
         const a = actor(e.actorId), d = sim.enemies.get(e.actorId)?.def;
-        if (a) { this.fx.blast('fireball', a.pos, 150); this.actors.get(e.actorId)?.flash(0x8f3a1c, 260); }
+        if (a) { this.fx.blast('fireball', a.pos, 75, true); this.actors.get(e.actorId)?.flash(0x8f3a1c, 260); }
         this.shake(0.8); this.sfx.play('meteor');
         if (d) useUi.getState().notify(d.name.split(',')[0] ?? d.name, `“${e.say}”`);
         break;

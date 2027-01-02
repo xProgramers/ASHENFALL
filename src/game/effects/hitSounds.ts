@@ -16,7 +16,7 @@ export const BASIC: Record<WeaponId, { attack?: HitSound; hit?: HitSound }> = {
 /** O som próprio do ataque básico; nulo nas habilidades, nos inimigos e no que não tem um. */
 export function basicSound(actionId: string, when: 'attack' | 'hit'): HitSound | null {
   const w = weaponOf(actionId);
-  return w && /\.basic\d*$/.test(actionId) ? BASIC[w][when] ?? null : null;
+  return w && /\.(basic\d*|dodge)$/.test(actionId) ? BASIC[w][when] ?? null : null;
 }
 
 const ARMORED = new Set(['aldric', 'oathbound', 'bandit-shield', 'bandit-marshal', 'bone-captain']);

@@ -41,7 +41,7 @@ O bloqueio e a esquiva são do personagem (`src/data/balance/player.ts`), mas ca
 
 ## Habilidade guardada
 
-Apertar uma habilidade no meio de um golpe não a perde: ela sai assim que o golpe acaba, se isso for em até 0,6 s (`skillBufferMs`). Ataque e esquiva seguem com 0,12 s. Sem mana ou em recarga, nada fica guardado.
+Apertar uma habilidade no meio de um golpe não a perde: ela sai assim que o golpe acaba, se isso for em até 0,6 s (`skillBufferMs`). O ataque segue com 0,12 s. Sem mana ou em recarga, nada fica guardado.
 
 ## Livro guardado
 
@@ -63,3 +63,22 @@ O livro só aparece na mão durante a luta: abre no primeiro golpe, habilidade o
 - O melhor dano possível de cada arma num alvo único fica a até 15% da média (`npm run balance`; resultado em [balanceamento.md](balanceamento.md)).
 - As oito armas vencem cada tipo de inimigo de Greenfall, e Sir Aldric entre dois e quatro minutos ([lutas-greenfall.md](lutas-greenfall.md)).
 - As 80 habilidades são usadas em sequência, sem acumular objetos nem memória (`npm run test:e2e`).
+
+## Esquiva que responde e peso do golpe (0.15)
+
+Números em `src/data/balance/player.ts`; os golpes, em `dodgeStrike` de cada arma.
+
+**A esquiva pedida não se perde.** O pedido vale 0,35 s (`dodgeBufferMs`; eram 0,12 s), não corre durante a pausa de impacto e não é apagado por um clique de ataque. Numa habilidade de vários golpes, a esquiva pedida corta os que ainda não saíram. O golpe em curso e a preparação das habilidades pesadas continuam comprometidos. Toques perdidos durante habilidades, apertando em todos os momentos de todas elas:
+
+| | Espada | Adagas | Martelo | Lança | Arco | Besta | Cajado | Livro |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Antes | 40% | 32% | 36% | 28% | 19% | 23% | 9% | 12% |
+| 0.15 | 7% | 0% | 11% | 6% | 2% | 9% | 5% | 3% |
+
+O que resta são as habilidades finais, de preparação longa.
+
+**Golpe de esquiva.** Atacar durante a esquiva (a partir de 0,24 s) ou até 0,15 s depois dela solta um golpe próprio, com 1,1 vez o dano do básico. Espada: estocada que avança. Adagas: corte que passa pelo alvo. Martelo: pancada rápida que empurra. As outras armas soltam o básico.
+
+**Na hora certa.** Com essas três armas, se um golpe atravessa a esquiva, o próximo acerto em até 1,2 s vale 1,5 vez e interrompe inimigos comuns. Um prêmio por esquiva; não soma com o contra-ataque. Poças e nuvens não contam.
+
+**Peso.** O tremor do acerto depende da arma (`WEIGHT` em `GameScene.ts`): adagas nenhum, espada e lança leve, martelo forte. Quem aguenta o golpe dá um sobressalto sem parar o que faz. O abate para o tempo de quem bateu de perto por mais 0,04 s, 0,12 s no último de um grupo e 0,25 s num chefe.

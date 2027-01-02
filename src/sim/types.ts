@@ -100,7 +100,10 @@ export type SimEvent =
   | { type: 'hit'; sourceId: number; targetId: number; amount: number; crit: boolean; blocked: boolean; countered: boolean; absorbed: boolean; angle: number; pos: Vec2; hitstopMs: number; actionId: string }
   | { type: 'propHit'; pos: Vec2; angle: number }
   | { type: 'counter'; actorId: number; sourceId: number; pos: Vec2; angle: number }
-  | { type: 'evade'; actorId: number; pos: Vec2 }
+  /** `perfect`: rendeu o prêmio da esquiva na hora certa. */
+  | { type: 'evade'; actorId: number; pos: Vec2; perfect: boolean }
+  /** Caiu o último de um grupo, ou um chefe. */
+  | { type: 'finish'; boss: boolean }
   | { type: 'dodge'; actorId: number; angle: number }
   | { type: 'blockStart'; actorId: number }
   | { type: 'projectileSpawn'; id: number; visual: string; pos: Vec2; angle: number }

@@ -82,6 +82,8 @@ export class World {
   readonly enemies = new Map<number, EnemyBrain>();
   /** Os que agem neste passo. */
   awake: EnemyBrain[] = [];
+  /** Quantos caíram na luta atual, antes do último. */
+  private felled = 0;
   readonly projectiles = new Map<number, Projectile>();
   readonly areas = new Map<number, Area>();
   readonly arsenal: Arsenal;
@@ -569,7 +571,7 @@ export class World {
       if (act.phaseMs >= act.def.activeMs) {
         act.phaseMs -= act.def.activeMs;
         if (landing(act.def)) this.release(a, act.def, act.angle);
-        if (act.strike + 1 < (act.def.strikes ?? 1)) {
+        if (act.strike + 1 < (act.def.strikes ?? 1) && !(a.kind === 'player' && this.controller.wantsOut())) {
           act.strike++; act.fired = false; act.hitIds.clear();
           // Cada golpe da sequência volta a procurar o alvo.
           const t = a.kind === 'player' ? this.controller.targeting.current : null;
@@ -732,7 +734,7 @@ export class World {
     const e = def.effect, pd = this.data.player, guard = this.block;
     const targetIsPlayer = t.kind === 'player';
     if (t.state === 'dead') return;
-    if (t.invulnerableMs > 0) { if (t.state === 'dodging') this.emit({ type: 'evade', actorId: t.id, pos: { ...t.pos } }); return; }
+    if (t.invulnerableMs > 0) { if (t.state === 'dodging') this.emit({ type: 'evade', actorId: t.id, pos: { ...t.pos }, perfect: e.staggerMs > 0 && this.controller.gainEvade() }); return; }
 
     let blocked = false;
     if (targetIsPlayer && t.state === 'blocking') {
@@ -748,7 +750,7 @@ export class World {
       }
     }
 
-    const boosted = source.kind === 'player' && this.controller.consumeCounter(), weapon = source.kind === 'player' ? weaponOf(def) : null;
+    const opening = source.kind === 'player' ? this.controller.consumeOpening() : 1, boosted = opening > 1, weapon = source.kind === 'player' ? weaponOf(def) : null;
     // Vale a arma que fez o golpe, mesmo que a mão já esteja com outra.
     const mine = source.kind === 'player' ? this.statsBy[weapon ?? this.arsenal.current] : null, basic = mine !== null && isBasic(def);
     const sure = e.sureCrit || (basic && mine.effects.has('openHand') && this.basicHits >= UNIQUE.openHand.every);
@@ -758,7 +760,7 @@ export class World {
     if (mine) this.masterMs = 0;
     const { amount: raw, crit } = rollDamage({
       power: mine ? mine.power * this.uniqueDamage(mine, t) * edge : source.power * (1 - (source.weak?.damage ?? 0)), attackerLevel: source.level, defense: t.defense * (1 - (e.ignoreDefense ?? 0)),
-      multiplier: e.damage * (boosted ? guard.counterDamage : 1) * (weapon ? this.arsenal.bonus(weapon) : 1) * (1 + (e.execute ?? 0) * (1 - t.hp / t.maxHp)),
+      multiplier: e.damage * opening * (weapon ? this.arsenal.bonus(weapon) : 1) * (1 + (e.execute ?? 0) * (1 - t.hp / t.maxHp)),
       critChance: !mine ? 0 : sure ? 1 : mine.crit, critMultiplier: mine?.critDamage ?? 1, variance: pd.damageVariance,
     }, this.rng);
     // Escudo de inimigo e resistências.
@@ -781,7 +783,11 @@ export class World {
     // Só os golpes sem custo devolvem mana.
     if (source.kind === 'player' && def.manaCost === 0) this.mana = Math.min(this.maxMana, this.mana + pd.manaOnHit);
 
-    if (t.hp === 0) { this.kill(t, angle, e.knockback); return; }
+    if (t.hp === 0) {
+      this.kill(t, angle, e.knockback);
+      if (foe) this.killPause(t, foe, melee);
+      return;
+    }
     if (basic) { this.elements(t, mine, weapon); if (t.hp === 0) return; }
     if (mine && crit && mine.effects.has('critFreeze')) t.slow = { scale: 1 - (foe?.def.poise ?? 1), leftMs: UNIQUE.critFreeze.ms, by: 'staff.freeze' };
     if (targetIsPlayer) {
@@ -960,6 +966,16 @@ export class World {
     if (!setState(a, 'hit', ms)) return;
     a.stunned = stunned;
     this.push(a, angle, speed);
+  }
+
+  /** O abate pesa mais que um acerto: um instante parado, maior no último do grupo e no fim de um chefe. Não soma com outras mortes. */
+  private killPause(a: Actor, foe: EnemyBrain, melee: Actor | null): void {
+    const { each, last, boss } = this.data.player.killPause, more = this.hunted;
+    const ms = foe.def.phases ? boss : !more && this.felled > 0 ? last : each;
+    this.felled = more ? this.felled + 1 : 0;
+    a.hitstopMs += ms;
+    if (melee) melee.hitstopMs = Math.max(melee.hitstopMs, a.hitstopMs);
+    if (ms !== each) this.emit({ type: 'finish', boss: ms === boss });
   }
 
   private kill(a: Actor, angle: number, knockback: number): void {

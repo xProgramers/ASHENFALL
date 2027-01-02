@@ -10,6 +10,7 @@ import type { Place } from '../../src/shared/types';
 import { xpToNext } from '../../src/sim/progression/levels';
 import { scaleEnemy } from '../../src/sim/progression/scaling';
 import { QuestLog } from '../../src/sim/quests/QuestLog';
+import { Rig } from './helpers';
 import { NO_COMMAND } from '../../src/sim/types';
 import { World } from '../../src/sim/world/World';
 
@@ -140,5 +141,18 @@ describe('saves de antes da história do vale', () => {
   it('“Água turva” pela metade ganha o objetivo novo, já cumprido para quem leu o marco', () => {
     expect(abrir({ 'q-slimes': [4] }, []).active.get('q-slimes')).toEqual([4, 0]);
     expect(abrir({ 'q-slimes': [6] }, [], ['d-marco']).active.get('q-slimes')).toEqual([6, 1]);
+  });
+});
+
+describe('a virada de Grukk', () => {
+  it('ele para e respira antes do próximo golpe, e abre com a cabeçada', () => {
+    const r = new Rig(), def = r.world.data.enemies['goblin-captain']; if (!def) throw new Error('sem Grukk');
+    const g = r.world.spawnEnemy(def, { x: r.p.pos.x + 150, y: r.p.pos.y }); g.onHurt(); r.step();
+    g.actor.hp = g.actor.maxHp * 0.49; r.events = []; r.step();
+    expect(r.count('phase')).toBe(1);
+    r.p.hp = r.p.maxHp; r.run(700);
+    expect(r.count('actionStart')).toBe(0);
+    r.run(500);
+    expect(r.events.find((e) => e.type === 'actionStart')).toMatchObject({ actionId: 'goblin.charge' });
   });
 });

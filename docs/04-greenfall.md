@@ -80,3 +80,7 @@ Números em `src/data/balance/finds.ts`; regras em `src/sim/quests/Errands.ts`.
 ## Salvamento
 
 Ver [07-mundo-grande.md](07-mundo-grande.md).
+
+## A virada de Grukk (0.15)
+
+Na metade da vida ele interrompe o que fazia, fala e fica 0,8 s sem atacar (`breatheMs`), antes da cabeçada. A explosão tem metade do tamanho e fica atrás dos corpos; isso vale também para os chefes de Mourning. O racha-chão agora racha o chão em toda a área que acerta. A morte dele para o tempo por 0,25 s, com tremor forte.

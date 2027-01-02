@@ -22,6 +22,11 @@ export class PlayerController {
   /** Segunda esquiva, para quem ascendeu três vezes. */
   private spareDodge = true;
   private dodgeAngle = 0;
+  /** Depois da esquiva, por quanto tempo o ataque ainda sai como golpe de esquiva. */
+  private afterDodgeMs = 0;
+  private evadeBuffMs = 0;
+  /** A esquiva atual já rendeu o prêmio? Um só por esquiva. */
+  private evaded = false;
   private sinceBlockMs = 9999;
   /** O bloqueio atual foi erguido com a janela de contra-ataque armada? */
   private counterArmed = false;
@@ -42,13 +47,27 @@ export class PlayerController {
   constructor(private readonly w: World) { this.targeting = new Targeting(w); }
 
   reset(): void {
-    this.buffer = null; this.comboIndex = 0; this.dodgeCooldownMs = 0; this.counterBuffMs = 0; this.afterBlockMs = 0; this.counterArmed = false; this.sinceBlockMs = 9999;
+    this.buffer = null; this.comboIndex = 0; this.dodgeCooldownMs = 0; this.counterBuffMs = 0; this.evadeBuffMs = 0; this.afterDodgeMs = 0; this.afterBlockMs = 0; this.counterArmed = false; this.sinceBlockMs = 9999;
     this.targeting.clear();
   }
 
   canCounter(): boolean { return this.counterArmed && this.w.player.stateMs <= this.w.block.counterWindowMs; }
   gainCounter(): void { this.counterBuffMs = this.w.block.counterBuffMs; this.counterArmed = false; }
-  consumeCounter(): boolean { const had = this.counterBuffMs > 0; this.counterBuffMs = 0; return had; }
+  /** Quanto o próximo golpe ganha por um contra-ataque ou por uma esquiva na hora certa; não se somam. */
+  consumeOpening(): number {
+    const k = Math.max(this.counterBuffMs > 0 ? this.w.block.counterDamage : 1, this.evadeBuffMs > 0 ? this.w.data.player.dodgeStrike.perfectDamage : 1);
+    this.counterBuffMs = this.evadeBuffMs = 0;
+    return k;
+  }
+  /** Um golpe atravessou a esquiva. Devolve se foi o primeiro, que vale o prêmio. */
+  gainEvade(): boolean {
+    if (this.evaded || !this.w.arsenal.weapon.dodgeStrike) return false;
+    this.evaded = true; this.evadeBuffMs = this.w.data.player.dodgeStrike.perfectMs;
+    return true;
+  }
+  private dodgeReady(): boolean { return this.dodgeCooldownMs <= 0 || (this.spareDodge && this.w.perk('doubleDodge')); }
+  /** Há uma esquiva pronta à espera: a sequência de golpes para no que já saiu. */
+  wantsOut(): boolean { return this.buffer?.cmd.kind === 'dodge' && this.dodgeReady(); }
 
   /** Levar um golpe também corta a corrida. */
   breakSprint(): void { this.sprintRestMs = this.w.data.player.sprint.breakMs; }
@@ -77,6 +96,8 @@ export class PlayerController {
     if (this.dodgeCooldownMs === 0) this.spareDodge = true;
     this.comboLeftMs = Math.max(0, this.comboLeftMs - STEP_MS);
     this.counterBuffMs = Math.max(0, this.counterBuffMs - STEP_MS);
+    this.evadeBuffMs = Math.max(0, this.evadeBuffMs - STEP_MS);
+    this.afterDodgeMs = Math.max(0, this.afterDodgeMs - STEP_MS);
     this.sinceBlockMs += STEP_MS;
     this.sprintRestMs = Math.max(0, this.sprintRestMs - STEP_MS);
     if (cmd.potionPressed) this.w.drink(cmd.potionPressed);
@@ -87,13 +108,15 @@ export class PlayerController {
     this.blockHeld = cmd.block;
     const skillWaits = this.buffer?.cmd.kind === 'skill';
     // Habilidade pedida no meio de um golpe não se perde: o tempo dela só corre quando o golpe acaba.
-    if (this.buffer && !(skillWaits && this.w.player.action) && (this.buffer.leftMs -= STEP_MS) <= 0) this.buffer = null;
-    const { inputBufferMs: leftMs, skillBufferMs } = this.w.data.player;
-    if (cmd.dodgePressed) this.buffer = { cmd: { kind: 'dodge' }, leftMs };
+    // O ataque pedido na esquiva espera a hora de sair dela, e a pausa de impacto não gasta a memória.
+    const held = this.w.player.hitstopMs > 0 || (skillWaits && this.w.player.action) || (this.buffer?.cmd.kind === 'attack' && this.w.player.state === 'dodging');
+    if (this.buffer && !held && (this.buffer.leftMs -= STEP_MS) <= 0) this.buffer = null;
+    const { inputBufferMs: leftMs, skillBufferMs, dodgeBufferMs } = this.w.data.player;
+    if (cmd.dodgePressed) this.buffer = { cmd: { kind: 'dodge' }, leftMs: dodgeBufferMs };
     else if (cmd.skillPressed !== null) { if (this.checkSkill(cmd.skillPressed)) this.buffer = { cmd: { kind: 'skill', slot: cmd.skillPressed }, leftMs: skillBufferMs }; }
     else if (cmd.weaponPressed !== null) { const id = this.w.arsenal.quick[cmd.weaponPressed]; if (id !== this.w.arsenal.current) this.buffer = { cmd: { kind: 'weapon', id }, leftMs: 600 }; }
-    // Clicar de novo para atacar não toma o lugar da habilidade que já está na fila.
-    else if (cmd.attackPressed && this.buffer?.cmd.kind !== 'skill') this.buffer = { cmd: { kind: 'attack' }, leftMs };
+    // Clicar de novo para atacar não toma o lugar da habilidade nem da esquiva que já está na fila.
+    else if (cmd.attackPressed && this.buffer?.cmd.kind !== 'skill' && this.buffer?.cmd.kind !== 'dodge') this.buffer = { cmd: { kind: 'attack' }, leftMs };
   }
 
   update(cmd: PlayerCommand): void {
@@ -109,7 +132,9 @@ export class PlayerController {
       else return;
     }
     if (p.state === 'dodging') {
-      if (p.stateMs < this.w.dodge.durationMs) { this.driveDodge(); return; }
+      const striking = this.w.arsenal.weapon.dodgeStrike && p.stateMs >= d.dodgeStrike.fromMs && (this.buffer ? this.buffer.cmd.kind === 'attack' : cmd.attack && !cmd.block);
+      if (p.stateMs < this.w.dodge.durationMs && !striking) { this.driveDodge(); return; }
+      this.afterDodgeMs = d.dodgeStrike.afterMs;
       setState(p, 'idle');
     }
     if (p.action) {
@@ -154,12 +179,13 @@ export class PlayerController {
 
   private tryStart(move: Vec2, cmd: PlayerCommand): boolean {
     const p = this.w.player, want = this.buffer?.cmd;
-    if (want?.kind === 'dodge' && (this.dodgeCooldownMs <= 0 || (this.spareDodge && this.w.perk('doubleDodge'))) && canCancel(p)) {
+    if (want?.kind === 'dodge' && this.dodgeReady() && canCancel(p)) {
       if (this.dodgeCooldownMs > 0) this.spareDodge = false;
       this.buffer = null;
       this.dodgeAngle = move.x || move.y ? Math.atan2(move.y, move.x) : p.facing + (this.targeting.current ? Math.PI : 0); // parado diante do alvo, recua
       this.dodgeCooldownMs = this.w.dodge.durationMs + this.w.dodge.cooldownMs * this.w.dodgeCooldownScale;
       this.comboIndex = 0;
+      this.evaded = false;
       setState(p, 'dodging', this.w.dodge.durationMs);
       this.w.emit({ type: 'dodge', actorId: p.id, angle: this.dodgeAngle });
       this.driveDodge();
@@ -189,7 +215,9 @@ export class PlayerController {
     if (want?.kind === 'attack' || (cmd.attack && !cmd.block)) {
       this.buffer = null;
       if (this.comboLeftMs <= 0) this.comboIndex = 0;
-      const def = this.w.arsenal.weapon.basicCombo[this.comboIndex] as ActionDef;
+      const { basicCombo, dodgeStrike } = this.w.arsenal.weapon;
+      const def = this.afterDodgeMs > 0 && dodgeStrike ? dodgeStrike : basicCombo[this.comboIndex] as ActionDef;
+      this.afterDodgeMs = 0;
       this.blockFresh = false;
       return this.begin(def, cmd.aim);
     }

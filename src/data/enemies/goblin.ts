@@ -22,9 +22,9 @@ export const goblinCaptain: EnemyDef = {
   xp: 70, loot: eliteLoot('goblin-ear'), look: { scale: 1.42, tint: 0xffc9a0 },
   attacks: [
     { action: { ...smash, id: 'goblin.heavy', windupMs: 560, lunge: 60, effect: { kind: 'arc', range: 104, angleDeg: 110, ...impact({ damage: 1.1, knockback: 340, hitstopMs: 70 }) } }, minRange: 0, range: 96, weight: 3, cooldownMs: 0, phase: 0 },
-    { action: strike({ id: 'goblin.quake', name: 'Racha-chão', clip: 'attack1', windupMs: 1000, activeMs: 120, recoveryMs: 700, telegraph: true, effect: { kind: 'arc', range: 165, angleDeg: 360, ...impact({ damage: 1.6, knockback: 420, hitstopMs: 80 }) } }), minRange: 0, range: 130, weight: 2, cooldownMs: 7000, phase: 0 },
+    { action: strike({ id: 'goblin.quake', name: 'Racha-chão', clip: 'attack1', fx: 'quake', windupMs: 1000, activeMs: 120, recoveryMs: 700, telegraph: true, effect: { kind: 'arc', range: 165, angleDeg: 360, ...impact({ damage: 1.6, knockback: 420, hitstopMs: 80 }) } }), minRange: 0, range: 130, weight: 2, cooldownMs: 7000, phase: 0 },
     { action: strike({ id: 'goblin.call', name: 'Grito de guerra', clip: 'attack1', windupMs: 900, activeMs: 80, recoveryMs: 600, effect: summon('goblin', 2, 3) }), minRange: 0, range: 420, weight: 2, cooldownMs: 16000, phase: 0 },
     { action: strike({ id: 'goblin.charge', name: 'Cabeçada', clip: 'attack1', windupMs: 900, activeMs: 420, recoveryMs: 700, lunge: 330, telegraph: true, crashMs: 1900, effect: { kind: 'line', length: 62, width: 56, ...impact({ damage: 1.3, knockback: 420, hitstopMs: 80 }) } }), minRange: 90, range: 360, weight: 3, cooldownMs: 5500, phase: 1 },
   ],
-  phases: [{ below: 0.5, say: 'GRUKK CONTOU ATÉ DEZ. ACABOU O DEZ.', pace: 1.15, opening: 'goblin.charge' }],
+  phases: [{ below: 0.5, say: 'GRUKK CONTOU ATÉ DEZ. ACABOU O DEZ.', pace: 1.15, opening: 'goblin.charge', breatheMs: 800 }],
 };

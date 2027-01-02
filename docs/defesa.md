@@ -4,7 +4,7 @@ Gerado por `npm run balance`. Espada contra três inimigos ao mesmo tempo, do n�
 
 | Três inimigos | Vida perdida sem escudo | Com escudo | Vitórias sem escudo | Com escudo |
 | --- | --- | --- | --- | --- |
-| Goblin (5) | 22% | 16% | 100% | 100% |
-| Lobo cinzento (10) | 27% | 23% | 100% | 100% |
-| Bandido da estrada (14) | 44% | 40% | 100% | 100% |
-| Ossada (27) | 52% | 46% | 100% | 100% |
+| Goblin (5) | 20% | 16% | 100% | 100% |
+| Lobo cinzento (10) | 27% | 24% | 100% | 100% |
+| Bandido da estrada (14) | 48% | 42% | 100% | 100% |
+| Ossada (27) | 57% | 50% | 100% | 100% |

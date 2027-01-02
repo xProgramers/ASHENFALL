@@ -197,7 +197,7 @@ export const enemySchema = z.object({
   /** Aparência sobre o mesmo desenho: tamanho e tom. */
   look: z.object({ scale: z.number().min(0.5).max(3), tint: z.number().int().min(0).max(0xffffff).optional() }).optional(),
   /** Fases do chefe, em ordem. Ao cruzar `below` da vida, abre com o golpe `opening`. */
-  phases: z.array(z.object({ below: z.number().min(0).max(1), say: z.string(), pace: z.number().min(0.5).max(2), opening: z.string().optional() })).optional(),
+  phases: z.array(z.object({ below: z.number().min(0).max(1), say: z.string(), pace: z.number().min(0.5).max(2), opening: z.string().optional(), /** Para, sem atacar, por este tempo ao virar. */ breatheMs: ms.optional() })).optional(),
 });
 
 const dodgeSchema = z.object({ durationMs: ms, distance: z.number().positive(), invulnerableFromMs: ms, invulnerableToMs: ms, cooldownMs: ms });
@@ -227,6 +227,12 @@ export const playerSchema = z.object({
   inputBufferMs: ms,
   /** O mesmo para habilidades. Durante um golpe a contagem espera: a habilidade sai assim que ele acaba. */
   skillBufferMs: ms,
+  /** O mesmo para a esquiva, que também corta os golpes restantes de uma sequência. */
+  dodgeBufferMs: ms,
+  /** Golpe que sai da esquiva: a partir de quando, e por quanto tempo depois dela. Escapar de um golpe no instante certo fortalece o próximo. */
+  dodgeStrike: z.object({ fromMs: ms, afterMs: ms, perfectMs: ms, perfectDamage: z.number().min(1).max(3) }),
+  /** Pausa a mais de quem morre e de quem matou de perto: abate comum, último do grupo e chefe. */
+  killPause: z.object({ each: ms, last: ms, boss: ms }),
   /** Depois de bloquear, por quanto tempo valem as habilidades de resposta. */
   afterBlockMs: ms,
   hitStaggerMs: ms, hitGraceMs: ms,
@@ -238,6 +244,8 @@ export const weaponSchema = z.object({
   /** O que muda na defesa e na esquiva com esta arma na mão; o resto vale o do personagem. */
   block: blockSchema.partial().optional(), dodge: dodgeSchema.partial().optional(),
   basicCombo: z.array(actionSchema).min(1),
+  /** Golpe próprio de quem ataca saindo da esquiva. */
+  dodgeStrike: actionSchema.optional(),
   /** Exatamente dez, com o nível de proficiência que libera cada uma. */
   skills: z.array(z.object({ unlock: z.number().int().min(1), action: actionSchema })).length(10),
 });

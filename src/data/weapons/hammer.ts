@@ -13,10 +13,15 @@ export const hammerBasic2 = action({
   effect: { kind: 'arc', range: 106, angleDeg: 190, damage: 2.05, ...heavy },
 });
 
+const hammerDodge = action({
+  ...hammerBasic1, id: 'hammer.dodge', name: 'Encontrão', clip: 'hammer2', windupMs: 150, lunge: 34,
+  effect: { kind: 'arc', range: 100, angleDeg: 120, damage: 2.25, ...heavy, knockback: 560 },
+});
+
 /** Alto impacto: lento, mas cada golpe interrompe, empurra ou atordoa. */
 export const hammer: WeaponDef = {
   id: 'hammer', name: 'Martelo', title: 'Martelo de guerra', icon: 'hammer',
-  basicCombo: [hammerBasic1, hammerBasic2],
+  basicCombo: [hammerBasic1, hammerBasic2], dodgeStrike: hammerDodge,
   skills: tree([
     action({
       id: 'hammer.smash', name: 'Esmagar', icon: 'smash', clip: 'hammer1', fx: 'smash',
